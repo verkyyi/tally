@@ -86,7 +86,7 @@
 
 - [x] M0-1 人类和爬虫分开：声称是浏览器、却缺少 Accept-Language 或 Sec-Fetch-Mode 的请求记为 `unnamed-scraper`（PR #4）
 - [x] M0-1b GSC 读取状态进 snapshot（`search_console.last_read`）；生产环境一直没有凭证，`/tally/gsc-key` 不存在，等操作者授权
-- [ ] M0-2 GSC 收录覆盖率（sitemaps API 按类型的已提交/已收录数）进 snapshot（凭证已就绪：tally-gsc 服务账号，2026-11-28 接通）
+- [x] M0-2 收录覆盖率：sitemaps API 的 indexed 字段已经停用（一直是 0），改成每天用 URL Inspection API 抽查 250 个页面，各类型均匀抽样，14 天窗口；snapshot 里是 `search_console.coverage`（PR #8）
 - [x] M0-3 sitemap 改成索引，按类型分文件（pages/subjects/compare/numbers/years，每个文件最多 4 万个 URL），GSC 可以按类型看收录率（PR #5）；部署脚本的健康检查改成最多等 60 秒
 - [x] M0-4 已经有了：标题直接回答查询，页面带 Dataset + FAQPage + 面包屑；/compare 已经是 noindex
 - [ ] M0-5 页面缓存（CloudFront 或应用内静态缓存）
@@ -107,3 +107,4 @@
 | 2026-11-28 | ~180 | 134 | 37 | — | — | ? | 1,580 | M0-3：sitemap 索引 + 分类型文件；GSC 凭证授权进行中 |
 | 2026-11-28 | ~180 | 134 | 37 | 3,958（11-26） | 4 | ? | 1,580 | GSC 接通（9 天，2,297 行）；M1-1 SEC 全集 + 15 项指标；开始分批回填 |
 | 2026-11-28 | ~180 | 134 | 37 | 3,958 | 4 | ? | 2,465 | 回填第 1 批：前 100 家，新增 883 个数字、39,441 个历史点（11 分钟）；修正倒序的公司名；开始第 2 批（第 101–500 家）|
+| 2026-11-28 | ~180 | 134 | 37 | 3,958 | 4 | 抽样中 | ~2,465 → 第 2 批进行中 | M0-2：URL Inspection 抽样（Nvidia 股本页已收录；新的 Apple 研发页 Google 还不知道） |
