@@ -8,6 +8,7 @@
 """
 import env  # noqa: F401
 import json
+import time
 import os
 import sys
 from datetime import datetime, timedelta, timezone
@@ -486,6 +487,63 @@ def stocks():
     print("numbers created:", made, "| history points:", pts, "| search aliases:", db.one("SELECT COUNT(*) n FROM aliases")["n"])
 
 
+def export_free():
+    """Write the free-source numbers made since a time, with their points and the search names of their subjects, to one file:
+    the result of a run done on a copy of the database, to bring into the live one with import_free.
+    Usage: export_free SINCE OUT.json [SKILL_PREFIX, default free|sec|]"""
+    since, out = sys.argv[2], sys.argv[3]
+    prefix = sys.argv[4] if len(sys.argv) > 4 else "free|sec|"
+    ms = db.q("SELECT * FROM metrics WHERE skill LIKE ? AND created_at>=? ORDER BY id", (prefix + "%", since))
+    subjects = {m["company"] for m in ms if m["company"]}
+    bundle = {"since": since, "prefix": prefix, "numbers": [], "aliases": [a for a in db.q("SELECT * FROM aliases") if a["subject"] in subjects]}
+    for m in ms:
+        obs = db.q("SELECT value, as_of, evidence_url, origin, seeded, quote, label, collected_at FROM observations WHERE metric_id=? ORDER BY as_of, id", (m["id"],))
+        bundle["numbers"].append({"metric": {k: v for k, v in m.items() if k != "id"}, "points": obs})
+    json.dump(bundle, open(out, "w"))
+    print(len(ms), "numbers |", sum(len(n["points"]) for n in bundle["numbers"]), "points |", len(bundle["aliases"]), "aliases ->", out)
+
+
+def import_free():
+    """Bring a file written by export_free into this database. A number whose source or title is already here keeps its id and
+    its own live readings; only its points from the source's records are replaced. Nothing else is touched. Written in
+    batches of BATCH numbers, one transaction each, so the live site waits at most a moment for any one of them.
+    Usage: import_free FILE.json [--write]   (without --write it only reports what it would do)"""
+    import sqlite3
+    import recipes
+    bundle, write = json.load(open(sys.argv[2])), "--write" in sys.argv
+    BATCH, cols_o = 200, ("value", "as_of", "evidence_url", "origin", "seeded", "quote", "label", "collected_at")
+    ins_o = f"INSERT INTO observations(metric_id,{','.join(cols_o)}) VALUES(?{',?' * len(cols_o)})"
+    new = old = pts = 0
+    made = []
+    c = sqlite3.connect(db.DB_PATH, timeout=60)
+    nums = [n for n in bundle["numbers"] if (n["metric"].get("skill") or "").startswith("free|")]
+    for i in range(0, len(nums), BATCH):
+        with c:  # one transaction per batch
+            for n in nums[i:i + BATCH]:
+                m = n["metric"]
+                row = c.execute("SELECT id FROM metrics WHERE skill=?", (m["skill"],)).fetchone() or c.execute("SELECT id FROM metrics WHERE lower(title)=?", (m["title"].lower(),)).fetchone()
+                if row:
+                    hist = [p for p in n["points"] if p["origin"] == "source_history"]
+                    old, pts = old + 1, pts + len(hist)
+                    if write:
+                        c.execute("DELETE FROM observations WHERE metric_id=? AND origin='source_history'", (row[0],))
+                        c.executemany(ins_o, [(row[0],) + tuple(p[k] for k in cols_o) for p in hist])
+                    continue
+                new, pts = new + 1, pts + len(n["points"])
+                if write:
+                    cols = [k for k in m if k not in ("telem_monitor_id", "monitor_cursor")]
+                    mid = c.execute(f"INSERT INTO metrics({','.join(cols)}) VALUES({','.join('?' * len(cols))})", tuple(m[k] for k in cols)).lastrowid
+                    c.executemany(ins_o, [(mid,) + tuple(p[k] for k in cols_o) for p in n["points"]])
+                    made.append(mid)
+            if write and i == 0:
+                c.executemany("INSERT OR REPLACE INTO aliases(alias,subject,kind) VALUES(?,?,?)", [(a["alias"], a["subject"], a["kind"]) for a in bundle["aliases"]])
+        time.sleep(0.05)  # let the site's own writes in between batches
+    c.close()
+    for mid in made:
+        recipes.live(core.metric(mid))
+    print(("written" if write else "would write") + f": {new} new numbers, {old} already here, {pts} points, {len(bundle['aliases'])} aliases")
+
+
 def scout():
     """Survey the open web for the numbers about a company worth recording, and save the list (nothing is created). Usage: scout "Anthropic" [out.json]"""
     import agent
@@ -655,4 +713,4 @@ def snapshot():
 
 if __name__ == "__main__":
     db.init()
-    {"monitors": monitors, "build": build, "presets": presets, "seed": seed, "tick": tick, "rehold": rehold, "reset": reset, "curate": curate, "prewarm": prewarm, "yc": yc, "aggregates": aggregates, "free": free, "jobs": jobs, "round_history": round_history, "price_history": price_history, "archive_history": price_history, "periods": periods, "stocks": stocks, "growth": growth, "gsc": gsc, "gsc_pull": gsc_pull, "snapshot": snapshot, "requests": requests, "market_caps": market_caps, "cited_history": cited_history, "resource": resource, "create_numbers": create_numbers, "scout": scout, "add_popular": add_popular, "yc_history": yc_history, "retire": retire, "period_history": period_history}[sys.argv[1]]()
+    {"monitors": monitors, "build": build, "presets": presets, "seed": seed, "tick": tick, "rehold": rehold, "reset": reset, "curate": curate, "prewarm": prewarm, "yc": yc, "aggregates": aggregates, "free": free, "jobs": jobs, "round_history": round_history, "price_history": price_history, "archive_history": price_history, "periods": periods, "stocks": stocks, "growth": growth, "gsc": gsc, "gsc_pull": gsc_pull, "snapshot": snapshot, "requests": requests, "market_caps": market_caps, "cited_history": cited_history, "resource": resource, "create_numbers": create_numbers, "scout": scout, "export_free": export_free, "import_free": import_free, "add_popular": add_popular, "yc_history": yc_history, "retire": retire, "period_history": period_history}[sys.argv[1]]()
