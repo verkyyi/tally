@@ -433,12 +433,21 @@ def gsc():
 
 def stocks():
     """Listed companies, from what each reports to the SEC: revenue, income and shares for every period on record, plus the ticker people search by.
-    No search and no model are involved. Usage: stocks [TICKER ...]   (default: the whole list)"""
+    No search and no model are involved. Usage: stocks [TICKER ...]   (default: the hand-named list)
+                                            stocks --top N [--skip K]   (the N largest SEC filers after the first K)"""
     import free_sources as fs
     import recipes
-    want = {t.upper() for t in sys.argv[2:]}
+    args = sys.argv[2:]
+    if "--top" in args:
+        top = int(args[args.index("--top") + 1])
+        skip = int(args[args.index("--skip") + 1]) if "--skip" in args else 0
+        companies, want = fs.universe(top, skip), set()
+    else:
+        companies, want = fs.STOCKS, {t.upper() for t in args}
     made = pts = 0
-    for ticker, name, cik_n in fs.STOCKS:
+    from datetime import datetime as _dt, timedelta as _td
+    stale = (_dt.utcnow() - _td(days=548)).strftime("%Y-%m-%d")
+    for ticker, name, cik_n in companies:
         if want and ticker not in want:
             continue
         cik = f"{cik_n:010d}"
@@ -455,7 +464,9 @@ def stocks():
                     found.append((p[-1][0], c))
             if not found:
                 print("  not reported:", name, what); continue
-            found.sort()  # the label in use most recently goes last, so its values win where two labels overlap
+            found.sort()
+            if found[-1][0] < stale:  # the company stopped filing it under these labels: an old figure would pass for its current one
+                print("  no longer reported:", name, what, found[-1][0]); continue  # the label in use most recently goes last, so its values win where two labels overlap
             tax = "dei" if found[0][1].startswith("dei:") else "us-gaap"
             best = (f"free|sec|{cik}|{tax}:{'+'.join(c.split(':')[-1] for _, c in found)}|{kind}|{unit}", None)
             old = db.one("SELECT id FROM metrics WHERE lower(title)=?", (f"{name} · {what}".lower(),))

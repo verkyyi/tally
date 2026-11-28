@@ -12,6 +12,8 @@ import re
 import httpx
 
 _cache = {}
+SEC_GAP = 0.15
+_last_sec = [0.0]
 
 
 def _get(url, ttl=1800):
@@ -19,7 +21,10 @@ def _get(url, ttl=1800):
     if hit and time.time() - hit[0] < ttl:
         return hit[1]
     for attempt in range(5):  # a polite client: wait when asked to, then try again
-        r = httpx.get(url, timeout=30, headers={"User-Agent": "tally-catalog", "Accept": "application/json"}, follow_redirects=True)
+        if ".sec.gov/" in url:  # the SEC asks for no more than ten requests a second from one client
+            time.sleep(max(0.0, _last_sec[0] + SEC_GAP - time.time()))
+            _last_sec[0] = time.time()
+        r = httpx.get(url, timeout=30, headers={"User-Agent": "tally-catalog https://tallycatalog.com", "Accept": "application/json"}, follow_redirects=True)
         if r.status_code != 429:
             break
         time.sleep(min(float(r.headers.get("retry-after") or 0) or 6 * (attempt + 1), 30))
@@ -294,12 +299,64 @@ STOCKS = [("NVDA", "Nvidia", 1045810), ("MSFT", "Microsoft", 789019), ("AAPL", "
           ("NTNX", "Nutanix", 1618732), ("RBRK", "Rubrik", 1943896)]
 ALSO_KNOWN_AS = {"Alphabet": ["google", "goog"], "Meta": ["facebook", "fb"], "Berkshire Hathaway": ["brk", "brk.b", "brkb"], "Anthropic": ["ant"], "JPMorgan Chase": ["jpmorgan", "chase"], "Pegasystems": ["pega"]}
 REVENUE = ("RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "RevenuesNetOfInterestExpense", "SalesRevenueNet", "RevenueFromContractWithCustomerIncludingAssessedTax")
-# what is tracked for each: name after the dot, question, candidate concepts, kind, unit, shown unit
+TICKERS = "https://www.sec.gov/files/company_tickers.json"
+_SUFFIX = {"inc", "inc.", "corp", "corp.", "corporation", "co", "co.", "company", "ltd", "ltd.", "limited", "plc", "llc", "lp", "l.p.", "n.v.", "nv", "s.a.", "sa", "ag", "se", "/de/", "/de", "de", "holdings", "holding", "public", "adr"}
+_SMALL = {"of", "and", "the", "&"}
+_WORDS = {"eli", "new", "air", "oil", "gas", "car", "one", "bio", "sun", "art", "box", "big", "dr", "st"}  # short words that are words, not abbreviations
+
+
+def clean_name(title):
+    """A company's everyday name from the SEC's register entry: "ATMOS ENERGY CORP" -> "Atmos Energy", "Meta Platforms, Inc." -> "Meta Platforms".
+    A short all-capital word stays as written (DTE, CSX, IBM); a word that was already in mixed case is kept."""
+    words = [re.split(r"[/\\]", w)[0] for w in title.replace(",", " ").split()]  # "/DE/", "Ltd/cn", "Inc/": the state or country of the filing
+    words = [w for w in words if w]
+    while len(words) > 1 and (words[-1].lower() in _SUFFIX or words[-1] == "&"):
+        words.pop()
+    shouting = " ".join(words).upper() == " ".join(words)
+    out = []
+    for i, w in enumerate(words):
+        if not shouting or (w.isalpha() and w.lower() not in _SMALL | _WORDS and (len(w) <= 3 or not re.search(r"[AEIOUY]", w))):
+            out.append(w)  # mixed case as filed, or an abbreviation (DTE, IBM, HDFC)
+        elif w.lower() in _SMALL and i:
+            out.append(w.lower())
+        else:
+            out.append("-".join(re.sub(r"^Mc(\w)", lambda m: "Mc" + m.group(1).upper(), x[:1].upper() + x[1:].lower()) for x in w.split("-")))
+    return " ".join(out).strip()
+
+
+def universe(top, skip=0):
+    """[(ticker, name, cik)] for the largest listed companies, in the SEC's own order (by size), one entry per company. The
+    hand-named list wins for the companies on it (its names are the ones the site already uses)."""
+    named = {cik: (t, n, cik) for t, n, cik in STOCKS}
+    out, seen = [], set()
+    for x in _get(TICKERS, ttl=24 * 3600).values():
+        cik = int(x["cik_str"])
+        if cik in seen:
+            continue
+        seen.add(cik)
+        out.append(named.get(cik) or (x["ticker"], clean_name(x["title"]), cik))
+    return out[skip:skip + top]
+
+
+# what is tracked for each: name after the dot (one definition per figure: a label with a different scope, such as cash with
+# restricted cash or profit with minority interests, is not a fallback, since it would splice two figures into one history), question, candidate concepts, kind, unit, shown unit
 STOCK_NUMBERS = [("quarterly revenue", "What was {}'s revenue in its most recently reported quarter?", REVENUE, "q", "USD", "USD"),
                  ("annual revenue", "What was {}'s revenue in its most recent full fiscal year?", REVENUE, "a", "USD", "USD"),
                  ("quarterly net income", "What was {}'s net income in its most recently reported quarter?", ("NetIncomeLoss",), "q", "USD", "USD"),
                  ("quarterly operating income (loss)", "What was {}'s operating income or loss in its most recently reported quarter?", ("OperatingIncomeLoss",), "q", "USD", "USD"),
-                 ("shares outstanding", "How many shares of {} are outstanding?", ("dei:EntityCommonStockSharesOutstanding",), "i", "shares", "shares")]
+                 ("shares outstanding", "How many shares of {} are outstanding?", ("dei:EntityCommonStockSharesOutstanding",), "i", "shares", "shares"),
+                 ("annual net income", "What was {}'s net income in its most recent full fiscal year?", ("NetIncomeLoss",), "a", "USD", "USD"),
+                 ("annual operating income (loss)", "What was {}'s operating income or loss in its most recent full fiscal year?", ("OperatingIncomeLoss",), "a", "USD", "USD"),
+                 ("annual gross profit", "What was {}'s gross profit in its most recent full fiscal year?", ("GrossProfit",), "a", "USD", "USD"),
+                 ("annual research and development expense", "How much did {} spend on research and development in its most recent full fiscal year?",
+                  ("ResearchAndDevelopmentExpense",), "a", "USD", "USD"),
+                 ("annual operating cash flow", "How much cash did {}'s operations provide in its most recent full fiscal year?", ("NetCashProvidedByUsedInOperatingActivities",), "a", "USD", "USD"),
+                 ("annual capital expenditure", "How much did {} pay for property, plant and equipment in its most recent full fiscal year?", ("PaymentsToAcquirePropertyPlantAndEquipment",), "a", "USD", "USD"),
+                 ("annual diluted earnings per share", "What were {}'s diluted earnings per share in its most recent full fiscal year?", ("EarningsPerShareDiluted",), "a", "USD/shares", "USD/share"),
+                 ("cash and cash equivalents", "How much cash and cash equivalents did {} hold at the end of its most recent reported period?",
+                  ("CashAndCashEquivalentsAtCarryingValue",), "i", "USD", "USD"),
+                 ("total assets", "What were {}'s total assets at the end of its most recent reported period?", ("Assets",), "i", "USD", "USD"),
+                 ("stockholders' equity", "What was {}'s stockholders' equity at the end of its most recent reported period?", ("StockholdersEquity",), "i", "USD", "USD")]
 
 # Companies whose public job board answers without a key: the name the record uses, the board's provider, the board's name there.
 JOBS = [("Anduril", "greenhouse", "andurilindustries"), ("Brex", "greenhouse", "brex"), ("Cognition", "ashby", "cognition"), ("Cohere", "ashby", "cohere"),

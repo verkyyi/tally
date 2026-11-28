@@ -2295,6 +2295,7 @@ def _autosync():
             try:
                 core.sync_all()
                 core.refresh_free()
+                core.refresh_sec()
                 core.roll_periods()
                 if os.environ.get("TALLY_DAILY_READ", "1") != "0":
                     core.refresh_searched()
