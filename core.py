@@ -1079,17 +1079,25 @@ def value_on(m, pts, day):
             "next_change": {"date": after["at"][:10], "value": after["value"]} if after else None}
 
 
-def refresh_free(limit=3, older_than_hours=20):
-    """Re-read the free numbers that have not been read today, a few at a time (GitHub allows 60 unauthenticated calls an hour)."""
+def refresh_free(limit=3, older_than_hours=20, sec=False):
+    """Re-read the free numbers that have not been read today, a few at a time (GitHub allows 60 unauthenticated calls an hour).
+    Figures filed with the SEC change once a quarter: they have their own, larger, weekly round (refresh_sec), so the thousands
+    of them never crowd out the daily ones."""
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=older_than_hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
     n = 0
-    for m in db.q("SELECT * FROM metrics WHERE skill LIKE 'free|%' AND (last_checked_at IS NULL OR last_checked_at<?) ORDER BY last_checked_at LIMIT ?", (cutoff, limit)):
+    which = "skill LIKE 'free|sec|%'" if sec else "skill LIKE 'free|%' AND skill NOT LIKE 'free|sec|%'"
+    for m in db.q(f"SELECT * FROM metrics WHERE {which} AND (last_checked_at IS NULL OR last_checked_at<?) ORDER BY last_checked_at LIMIT ?", (cutoff, limit)):
         ex = free_sources.read(m["skill"])
         if ex:
             record_direct(m, ex, "monitor")
             n += 1
         db.run("UPDATE metrics SET last_checked_at=? WHERE id=?", (db.now(), m["id"]))
     return n
+
+
+def refresh_sec(limit=25):
+    """The weekly round of SEC figures: 25 every five minutes is 50,000 a week, a request or two each, well inside the SEC's limit."""
+    return refresh_free(limit, 24 * 7, sec=True)
 
 
 def sync_all():
