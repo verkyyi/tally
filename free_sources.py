@@ -315,13 +315,19 @@ def clean_name(title):
     shouting = " ".join(words).upper() == " ".join(words)
     out = []
     for i, w in enumerate(words):
-        if not shouting or (w.isalpha() and w.lower() not in _SMALL | _WORDS and (len(w) <= 3 or not re.search(r"[AEIOUY]", w))):
+        if not shouting or any(ch.isdigit() for ch in w) or (w.isalpha() and w.lower() not in _SMALL | _WORDS and (len(w) <= 3 or not re.search(r"[AEIOUY]", w))):
             out.append(w)  # mixed case as filed, or an abbreviation (DTE, IBM, HDFC)
         elif w.lower() in _SMALL and i:
             out.append(w.lower())
         else:
             out.append("-".join(re.sub(r"^Mc(\w)", lambda m: "Mc" + m.group(1).upper(), x[:1].upper() + x[1:].lower()) for x in w.split("-")))
-    return " ".join(out).strip()
+    name = " ".join(out).strip()
+    return RENAMED.get(name, name)
+
+
+# The register files some names surname first, or under a form nobody uses
+RENAMED = {"Schwab Charles": "Charles Schwab", "Horton D R": "D.R. Horton", "Berkley W R": "W. R. Berkley", "Price T Rowe Group": "T. Rowe Price",
+           "Hunt J B Transport Services": "J.B. Hunt", "J M Smucker": "J.M. Smucker", "Novo Nordisk A S": "Novo Nordisk", "ARM": "Arm", "DOW": "Dow"}
 
 
 def universe(top, skip=0):
