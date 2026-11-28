@@ -51,5 +51,43 @@ class SecRoundTests(unittest.TestCase):
             self.assertEqual([s.split("|")[1] for s in read], ["gh", "sec"])
 
 
+class DeltaTests(unittest.TestCase):
+    """A run done on a copy of the database comes back as a file, and goes in without disturbing what the live one holds."""
+
+    def test_export_then_import_is_idempotent_and_keeps_live_readings(self):
+        import sys
+        import setup_demo
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        src, dst, f = tmp.name + "/src.db", tmp.name + "/dst.db", tmp.name + "/d.json"
+        def number(path, live):
+            with patch("db.DB_PATH", path):
+                db.init()
+                mid, _ = db.run("INSERT INTO metrics(question,title,kind,unit,skill,company,created_at) VALUES('q','Acme · total assets','direct','USD',"
+                                "'free|sec|0000000009|us-gaap:Assets|i|USD','Acme','2026-11-29T00:00:00Z')")
+                db.run("INSERT INTO observations(metric_id,value,as_of,origin,seeded) VALUES(?,?,?,?,0)", (mid, 1.0, "2024-12-31T00:00:00Z", "source_history"))
+                if live:
+                    db.run("INSERT INTO observations(metric_id,value,as_of,origin,seeded) VALUES(?,?,?,?,0)", (mid, 3.0, "2026-11-29T00:00:00Z", "monitor"))
+                db.run("INSERT INTO aliases(alias,subject,kind) VALUES('acme','Acme','ticker')")
+        number(src, live=False)
+        with patch("db.DB_PATH", src):
+            db.run("INSERT INTO observations(metric_id,value,as_of,origin,seeded) VALUES(1,2.0,'2025-12-31T00:00:00Z','source_history',0)")
+            with patch.object(sys, "argv", ["x", "export_free", "2026-11-28", f]):
+                setup_demo.export_free()
+        with patch("db.DB_PATH", dst):
+            db.init()
+            for _ in range(2):
+                with patch.object(sys, "argv", ["x", "import_free", f, "--write"]):
+                    setup_demo.import_free()
+            self.assertEqual(db.one("SELECT COUNT(*) n FROM metrics")["n"], 1)
+            self.assertEqual([r["value"] for r in db.q("SELECT value FROM observations ORDER BY as_of")], [1.0, 2.0])
+            self.assertEqual(db.one("SELECT subject FROM aliases WHERE alias='acme'")["subject"], "Acme")
+        number(tmp.name + "/live.db", live=True)  # already on the live site, with a reading of its own
+        with patch("db.DB_PATH", tmp.name + "/live.db"):
+            with patch.object(sys, "argv", ["x", "import_free", f, "--write"]):
+                setup_demo.import_free()
+            self.assertEqual([(r["value"], r["origin"]) for r in db.q("SELECT value, origin FROM observations ORDER BY as_of")],
+                             [(1.0, "source_history"), (2.0, "source_history"), (3.0, "monitor")])
+
+
 if __name__ == "__main__":
     unittest.main()
