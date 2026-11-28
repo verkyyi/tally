@@ -107,6 +107,7 @@ systemctl enable -q --now tally-watchdog.timer
 systemctl enable -q tally caddy
 systemctl restart tally
 systemctl reload caddy 2>/dev/null || systemctl restart caddy
-sleep 2
+# The app opens a large database before it answers: wait for it rather than reporting a failed deploy.
+for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8000/api/me && break; sleep 2; done
 curl -s -o /dev/null -w "local app: %{http_code}\n" http://127.0.0.1:8000/api/me
 git -C "$APP" log --oneline | head -1

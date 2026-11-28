@@ -128,6 +128,18 @@ class GrowthTests(unittest.TestCase):
     def test_sitemap_does_not_list_what_robots_keeps_out(self):
         self.assertNotIn("/track<", main._sitemap_body())
 
+    def test_sitemap_is_an_index_of_files_by_kind_each_within_the_limit(self):
+        parts = {"pages": [("/", "2026-11-28")], "subjects": [], "compare": [], "numbers": [(f"/c/x/n{i}", "") for i in range(5)], "years": []}
+        main._sitemap.update(at=0.0, files={})
+        with patch("main._sitemap_parts", lambda: parts), patch("main.SHARD", 2):
+            index = self.c.get("/sitemap.xml").text
+            self.assertIn("<sitemapindex", index)
+            self.assertEqual(index.count("<sitemap>"), 4)  # pages-1, numbers-1..3; empty kinds have no file
+            self.assertIn("/sitemaps/numbers-3.xml</loc>", index)
+            self.assertIn("/c/x/n4</loc>", self.c.get("/sitemaps/numbers-3.xml").text)
+            self.assertEqual(self.c.get("/sitemaps/subjects-1.xml").status_code, 404)
+        main._sitemap.update(at=0.0, files={})
+
 
 if __name__ == "__main__":
     unittest.main()
