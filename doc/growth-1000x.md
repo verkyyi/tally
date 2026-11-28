@@ -84,7 +84,8 @@
 
 ## 7. Backlog（按顺序）
 
-- [ ] M0-1 人类和爬虫分开：把未识别的 UA 和请求模式归到爬虫，`visitors` 只统计人
+- [x] M0-1 人类和爬虫分开：声称是浏览器、却缺少 Accept-Language 或 Sec-Fetch-Mode 的请求记为 `unnamed-scraper`（PR #4）
+- [x] M0-1b GSC 读取状态进 snapshot（`search_console.last_read`）；生产环境一直没有凭证，`/tally/gsc-key` 不存在，等操作者授权
 - [ ] M0-2 GSC 收录覆盖率（URL Inspection / sitemaps API）进 snapshot
 - [ ] M0-3 sitemap 索引分片 + lastmod 准确
 - [ ] M0-4 数字页加 Dataset JSON-LD，标题改成「{公司} {指标} {年份}: {值}」
@@ -102,3 +103,4 @@
 | 时间 | 真实/天 | Google/天 | 助手/天 | GSC 展示/天 | 点击/天 | 已收录 | 数字数 | 本轮做了什么 |
 |---|---|---|---|---|---|---|---|---|
 | 2026-11-28 | ~180 | 134 | 37 | 717 | 1 | ? | 1,580 | 建立基线和计划 |
+| 2026-11-28 | ~180 | 134 | 37 | —（GSC 未连上） | — | ? | 1,580 | M0-1：浏览器头判定爬虫；GSC 状态可见 |

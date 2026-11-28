@@ -158,6 +158,9 @@ def daily(found, record_totals=None):
         out["asks"] = to_asks(found)
     except Exception as e:  # a revoked key or Google being down must not stop the rest of the daily work
         out["error"] = f"{type(e).__name__}: {str(e)[:160]}"
+    if out.get("gsc") is None and "error" not in out:
+        out["error"] = "no Search Console credential (TALLY_GSC_KEY)"
+    db.run("INSERT INTO settings(k,v) VALUES('growth_last',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (json.dumps({"at": db.now(), **out}),))
     db.run("DELETE FROM landings WHERE day<?", (_ago(KEEP),))
     db.run("DELETE FROM gsc_rows WHERE day<?", (_ago(KEEP),))
     return out
@@ -173,6 +176,8 @@ def snapshot(days=7):
     out = {
         "generated_at": db.now(), "since": since,
         "search_console": {
+            # the last daily read: when, how many days and rows it wrote, or why it could not read
+            "last_read": json.loads((db.one("SELECT v FROM settings WHERE k='growth_last'") or {}).get("v") or "null"),
             "by_day": q("SELECT day, clicks, impressions FROM gsc WHERE day>=? ORDER BY day", (since,)),
             "queries": q("SELECT query, SUM(clicks) clicks, SUM(impressions) impressions, ROUND(SUM(position*impressions)/MAX(SUM(impressions),1),1) position "
                          "FROM gsc_rows WHERE day>=? GROUP BY query ORDER BY impressions DESC LIMIT 40", (since,)),

@@ -75,6 +75,15 @@ def _bot(ua):
         own = next((x.group(1).lower() for x in (r.search(ua) for r in _NAMED) if x and x.group(1).lower() != "mozilla"), None)
         name = own or name
     return name
+def _browserless(headers):
+    """"unnamed-scraper" when a request says it is a browser but lacks what every current browser sends with a page it opens:
+    the reader's languages, and the Sec-Fetch-Mode header (Chrome 76, Firefox 90, Safari 16.4 and later). Scripts that copy a browser's
+    user agent rarely copy these, and they were most of the "visitors" on days like 2026-11-23 (31,000 against 135 from Google)."""
+    if not headers.get("accept-language") or not headers.get("sec-fetch-mode"):
+        return "unnamed-scraper"
+    return None
+
+
 # Answer engines: the crawlers that read pages for an assistant's index or on a person's behalf, and the sites their links arrive from.
 AI_AGENTS = ("oai-searchbot", "chatgpt-user", "gptbot", "claude-searchbot", "claude-user", "claudebot", "anthropic-ai", "perplexity-user", "perplexitybot",
              "mistralai-user", "cohere-ai", "meta-externalagent", "duckassistbot", "amazonbot", "bytespider")
@@ -103,6 +112,8 @@ async def count_visit(request: Request, call_next):
             group = "/n" if path.startswith("/c/") and path.count("/") == 3 else next((g.rstrip("/") for g in _GROUPS if path.startswith(g)), path)  # /c/<subject>/<number> is a number's page
             ua = request.headers.get("user-agent", "")
             bot = _bot(ua)
+            if not bot:
+                bot = _browserless(request.headers)
             if not bot and path.startswith("/compare") and not request.headers.get("referer"):
                 bot = "unnamed-scraper"  # /compare is reached only from a page of this site; with no referring page it is a script walking id pairs (15,000 a day from 12,000 addresses on 2026-11-23)
             host = (_urlsplit(request.headers.get("referer", "")).hostname or "").lower()
