@@ -13,7 +13,7 @@ import demand
 import growth
 import main
 
-BROWSER = {"user-agent": "Mozilla/5.0 (Macintosh) Safari/605"}
+BROWSER = {"user-agent": "Mozilla/5.0 (Macintosh) Safari/605", "accept-language": "en-US", "sec-fetch-mode": "navigate"}
 
 
 class GrowthTests(unittest.TestCase):
@@ -37,6 +37,13 @@ class GrowthTests(unittest.TestCase):
         self.c.get("/terms", headers=BROWSER)  # direct
         self.c.get("/compare?a=1&b=2", headers={**BROWSER, "referer": "https://www.google.com/"})  # never reached from a search result
         self.assertEqual(self.landings(), {("/privacy", "www.google.com"): 2, ("/terms", "bot:chatgpt-user"): 1})
+
+    def test_a_browser_user_agent_without_browser_headers_is_a_scraper(self):
+        self.c.get("/privacy", headers={"user-agent": BROWSER["user-agent"], "referer": "https://www.google.com/"})
+        self.c.get("/privacy", headers={**BROWSER, "referer": "https://www.google.com/"})
+        people = {r["ref"]: r["n"] for r in db.q("SELECT ref, SUM(n) n FROM visits WHERE path='*visitors' GROUP BY ref")}
+        self.assertEqual(people, {"www.google.com": 1})
+        self.assertEqual(self.landings(), {("/privacy", "www.google.com"): 1})
 
     def test_token_is_a_signed_request(self):
         from cryptography.hazmat.primitives import hashes, serialization
@@ -91,8 +98,9 @@ class GrowthTests(unittest.TestCase):
     def test_no_key_reads_nothing_and_daily_runs_once(self):
         with patch.dict(os.environ, {"TALLY_GSC_KEY": ""}):
             self.assertIsNone(growth.pull())
-            self.assertEqual(growth.daily(lambda q: False), {"gsc": None, "asks": 0})
+            self.assertEqual(growth.daily(lambda q: False), {"gsc": None, "asks": 0, "error": "no Search Console credential (TALLY_GSC_KEY)"})
             self.assertIsNone(growth.daily(lambda q: False))
+            self.assertIn("credential", growth.snapshot()["search_console"]["last_read"]["error"])
 
     def test_daily_survives_a_failing_read(self):
         with patch("growth.pull", side_effect=RuntimeError("revoked")):
