@@ -1,6 +1,7 @@
-"""SQLite storage for Tally. One file, one connection per call."""
+"""SQLite storage for Tally. One file; reads keep one connection per thread, writes open their own."""
 import os
 import sqlite3
+import threading
 from datetime import datetime, timezone
 
 DB_PATH = os.environ.get("TALLY_DB", os.path.join(os.path.dirname(__file__), "tally.db"))
@@ -109,6 +110,11 @@ MIGRATIONS = [
     "CREATE TABLE IF NOT EXISTS inspections(path TEXT, kind TEXT, day TEXT, verdict TEXT, coverage TEXT, crawled TEXT, PRIMARY KEY(path, day))",  # Google's view of a sample of pages, per kind of page (growth.inspect_some)
     "CREATE TABLE IF NOT EXISTS gsc_rows(day TEXT, query TEXT, path TEXT, clicks INTEGER, impressions INTEGER, position REAL, PRIMARY KEY(day, query, path))",  # Search Console by query and page (growth.py)
     "CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY, metric_id INTEGER, change_id INTEGER, user TEXT, action TEXT, at TEXT)",
+    # Every page reads a number's points and changes by its id: without these, each read scanned the whole table, and with
+    # 190,000 points the home page took two minutes (2026-11-28, the day the SEC figures were added).
+    "CREATE INDEX IF NOT EXISTS obs_metric ON observations(metric_id, as_of)",
+    "CREATE INDEX IF NOT EXISTS changes_metric ON changes(metric_id, at)",
+    "CREATE INDEX IF NOT EXISTS board_items_metric ON board_items(metric_id)",
 ]
 
 
@@ -124,12 +130,29 @@ def init():
     c.close()
 
 
+_local = threading.local()
+READ_CACHE_KB = 4000  # each reading thread's page cache: small, since the server runs a few dozen threads on a 2 GB machine
+
+
+def _reader():
+    """This thread's reading connection. Opening and closing one per query was most of a page's time once the catalog grew
+    (a page runs thousands of small queries); a cache this size keeps the memory that closing used to give back bounded."""
+    c = getattr(_local, "c", None)
+    if c is None or _local.path != DB_PATH:
+        if c is not None:
+            c.close()
+        c = conn()
+        c.execute(f"PRAGMA cache_size=-{READ_CACHE_KB}")
+        _local.c, _local.path = c, DB_PATH
+    return c
+
+
 def q(sql, args=()):
-    c = conn()
-    try:  # "with" on a connection only commits: closing it is what gives its memory back, and a page runs a hundred queries
-        return [dict(r) for r in c.execute(sql, args).fetchall()]
-    finally:
-        c.close()
+    try:
+        return [dict(r) for r in _reader().execute(sql, args).fetchall()]
+    except sqlite3.ProgrammingError:  # the connection was closed under us: open it again once
+        _local.c = None
+        return [dict(r) for r in _reader().execute(sql, args).fetchall()]
 
 
 def one(sql, args=()):

@@ -1628,8 +1628,17 @@ document.addEventListener("click",async ev=>{const a=ev.target.closest(".rv"); i
                  f"/n/{m['id']}/recipe", css + body)
 
 
+_groups = {"key": None, "g": {}}
+
+
 def groups():
-    g = {}
-    for m in db.q(f"SELECT id, title, company FROM metrics WHERE NOT ({core.FOLDED}) ORDER BY id"):
-        g.setdefault(subject(m), []).append(m["id"])
-    return g
+    """{subject: [number ids]}. Asked for hundreds of times while a page or the site map is built: worked out again only when
+    the numbers themselves have changed (a number added, renamed, folded or removed)."""
+    rows = db.q(f"SELECT id, title, company FROM metrics WHERE NOT ({core.FOLDED}) ORDER BY id")
+    key = (db.DB_PATH, tuple((r["id"], r["title"], r["company"]) for r in rows))
+    if _groups["key"] != key:
+        g = {}
+        for m in rows:
+            g.setdefault(subject(m), []).append(m["id"])
+        _groups.update(key=key, g=g)
+    return {k: list(v) for k, v in _groups["g"].items()}

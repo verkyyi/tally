@@ -1457,10 +1457,16 @@ CLASSIC = [("OpenAI", "Anthropic"), ("OpenAI", "Mistral AI"), ("OpenAI", "Perple
 _HEAD = ("latest valuation", "total funding raised", "annual revenue", "github stars", "employee count", "headcount")
 
 
+NEAR, KEEP_ALIKE = 40, 12   # neighbours by size looked at per headline number, and the most alike kept per subject
+
+
 def _alike():
-    """For every subject: {other: (kinds of number shared, how far apart in size)}. Size is the gap, in powers of ten, on
-    the first headline number both have, so a company is put beside ones of its own scale and not beside whichever comes
-    first in the alphabet."""
+    """For every subject: {other: (kinds of number shared, how far apart in size)}, for at most KEEP_ALIKE others. Size is the
+    gap, in powers of ten, on the first headline number both have, so a company is put beside ones of its own scale and not
+    beside whichever comes first in the alphabet. Only the NEAR closest in size on each headline number are compared (with
+    thousands of listed companies sharing the same fifteen figures, comparing every pair was millions of comparisons, nearly
+    all kept); a subject with no headline number is compared with every other."""
+    import bisect
     import math
     if time.time() - _alike_cache["at"] < 3600 and _alike_cache["rows"]:
         return _alike_cache["rows"]
@@ -1475,23 +1481,31 @@ def _alike():
             if k in _HEAD and k not in head[n]:
                 v = (core.latest_obs(m["id"]) or {}).get("value")
                 if v and v > 0:
-                    head[n][k] = v
+                    head[n][k] = math.log10(v)
+    ladder = {k: sorted((h[k], n) for n, h in head.items() if k in h) for k in _HEAD}  # every subject on each headline number, by size
     out = {}
     for a in kinds:
-        out[a] = {}
-        for b in kinds:
+        if head[a]:
+            cands = set()
+            for k, v in head[a].items():
+                i = bisect.bisect_left(ladder[k], (v, a))
+                cands.update(n for _, n in ladder[k][max(0, i - NEAR):i + NEAR + 1])
+        else:
+            cands = kinds.keys()
+        near = {}
+        for b in cands:
             shared = len(kinds[a] & kinds[b]) if a != b else 0
             if shared >= 3:
-                gap = next((abs(math.log10(head[a][k] / head[b][k])) for k in _HEAD if k in head[a] and k in head[b]), 9.0)
-                out[a][b] = (shared, gap)
+                near[b] = (shared, next((abs(head[a][k] - head[b][k]) for k in _HEAD if k in head[a] and k in head[b]), 9.0))
+        out[a] = dict(sorted(near.items(), key=lambda x: (x[1][1] > 1.0, -x[1][0], x[1][1], x[0]))[:KEEP_ALIKE])
     _alike_cache.update(at=time.time(), rows=out)
     return out
 
 
-def _closest(name, limit, alike=None):
+def _closest(name, limit, alike=None, _names=None):
     """The subjects worth putting beside this one: those it is searched against by name first, then the most alike."""
     near = (alike or _alike()).get(name, {})
-    names = {n.lower(): n for n in pp.groups()}
+    names = _names or {n.lower(): n for n in pp.groups()}
     first = [names[y.lower()] for x, y in CLASSIC + [(b, a) for a, b in CLASSIC] if x.lower() == name.lower() and y.lower() in names]
     rest = sorted((b for b in near if b not in first), key=lambda b: (near[b][1] > 1.0, -near[b][0], near[b][1], b))
     return (first + rest)[:limit]
@@ -1503,9 +1517,10 @@ def _pairs(per=3):
     if time.time() - _pairs_cache["at"] < 3600 and _pairs_cache["rows"]:
         return _pairs_cache["rows"]
     alike = _alike()
+    names = {n.lower(): n for n in pp.groups()}
     out = set()
     for a in alike:
-        for b in _closest(a, per, alike):
+        for b in _closest(a, per, alike, names):
             out.add(tuple(sorted((a, b), key=pp.slug)))
     _pairs_cache.update(at=time.time(), rows=sorted(out))
     return _pairs_cache["rows"]
