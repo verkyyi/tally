@@ -87,7 +87,7 @@
 - [x] M0-1 人类和爬虫分开：声称是浏览器、却缺少 Accept-Language 或 Sec-Fetch-Mode 的请求记为 `unnamed-scraper`（PR #4）
 - [x] M0-1b GSC 读取状态进 snapshot（`search_console.last_read`）；生产环境一直没有凭证，`/tally/gsc-key` 不存在，等操作者授权
 - [ ] M0-2 GSC 收录覆盖率（URL Inspection / sitemaps API）进 snapshot
-- [ ] M0-3 sitemap 索引分片 + lastmod 准确
+- [x] M0-3 sitemap 改成索引，按类型分文件（pages/subjects/compare/numbers/years，每个文件最多 4 万个 URL），GSC 可以按类型看收录率（PR #5）；部署脚本的健康检查改成最多等 60 秒
 - [ ] M0-4 数字页加 Dataset JSON-LD，标题改成「{公司} {指标} {年份}: {值}」
 - [ ] M0-5 页面缓存（CloudFront 或应用内静态缓存）
 - [ ] M1-1 `free|sec|<cik>|<concept>` 读取器 + 历史回填（季度和年度分开）
@@ -104,3 +104,4 @@
 |---|---|---|---|---|---|---|---|---|
 | 2026-11-28 | ~180 | 134 | 37 | 717 | 1 | ? | 1,580 | 建立基线和计划 |
 | 2026-11-28 | ~180 | 134 | 37 | —（GSC 未连上） | — | ? | 1,580 | M0-1：浏览器头判定爬虫；GSC 状态可见 |
+| 2026-11-28 | ~180 | 134 | 37 | — | — | ? | 1,580 | M0-3：sitemap 索引 + 分类型文件；GSC 凭证授权进行中 |

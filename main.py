@@ -88,7 +88,7 @@ def _browserless(headers):
 AI_AGENTS = ("oai-searchbot", "chatgpt-user", "gptbot", "claude-searchbot", "claude-user", "claudebot", "anthropic-ai", "perplexity-user", "perplexitybot",
              "mistralai-user", "cohere-ai", "meta-externalagent", "duckassistbot", "amazonbot", "bytespider")
 AI_SITES = ("chatgpt.com", "chat.openai.com", "perplexity.ai", "claude.ai", "copilot.microsoft.com", "gemini.google.com", "you.com", "phind.com", "kagi.com")
-_DATA = _re.compile(r"\.(json|md|csv)$|^/(llms\.txt|sitemap\.xml|robots\.txt)$")
+_DATA = _re.compile(r"\.(json|md|csv)$|^/(llms\.txt|sitemap\.xml|robots\.txt)$|^/sitemaps/")
 _GROUPS = ("/n/", "/c/", "/b/", "/top/")
 # Distinct visitors per day: a salted fingerprint kept only in memory, so one person reloading is not ten people.
 # The salt is random per process and the fingerprints are never written anywhere; only the day's count is stored.
@@ -1551,26 +1551,38 @@ def _gsc_totals():
             core.record_direct(core.metric(r["id"]), free_sources.read(f"free|tally|{what}"), "monitor")
 
 
-_sitemap = {"at": 0.0, "body": ""}
+SHARD = 40000
+_sitemap = {"at": 0.0, "files": {}}
 _sitemap_lock = threading.Lock()
 
 
 @app.get("/sitemap.xml")
 def sitemap():
-    with _sitemap_lock:  # building it reads every number and takes seconds: once every fifteen minutes, and never twice at a time
-        if time.time() - _sitemap["at"] > 900 or not _sitemap["body"]:
-            _sitemap.update(body=_sitemap_body(), at=time.time())
-    return RawResponse(_sitemap["body"], media_type="application/xml", headers={"Cache-Control": "public, max-age=900"})
+    files = _sitemaps()
+    body = ('<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+            + "".join(f"<sitemap><loc>{pp.SITE}/sitemaps/{name}.xml</loc>{f'<lastmod>{d}</lastmod>' if (d := max((x for _, x in urls), default='')) else ''}</sitemap>"
+                      for name, urls in files.items()) + "</sitemapindex>")
+    return RawResponse(body, media_type="application/xml", headers={"Cache-Control": "public, max-age=900"})
 
 
-def _sitemap_body():
+@app.get("/sitemaps/{name}.xml")
+def sitemap_file(name: str):
+    urls = _sitemaps().get(name)
+    if urls is None:
+        raise HTTPException(404, "no such site map")
+    return RawResponse(_urlset(urls), media_type="application/xml", headers={"Cache-Control": "public, max-age=900"})
+
+
+def _sitemap_parts():
+    """The site map's addresses by kind: hub pages, subjects, comparisons, numbers, year pages. Separate files let Search
+    Console report how much of each kind Google keeps, the figure each growth stage is judged by (doc/growth-1000x.md)."""
     changed = _changed()
     groups = pp.groups()
     of = lambda name: max((changed.get(i, "") for i in groups.get(name, [])), default="")
     today = db.now()[:10]
     urls = [("/", today), ("/numbers", today), ("/changes", today), ("/this-week", today), ("/corrections", today), ("/growth", today), ("/findings", today), ("/coverage", today), ("/findings/ai-hiring", today), ("/findings/open-source-stars", today), ("/findings/ai-valuations", today), ("/top", today)] + [(f"/top/{sl}", max((changed.get(t["id"], "") for t in ts), default="")) for _, sl, ts in _rankings()]
-    urls += [(pp.subject_path(n), of(n)) for n in groups]
-    urls += [(pp.versus_path(a, b), max(of(a), of(b))) for a, b in _pairs()]
+    subjects = [(pp.subject_path(n), of(n)) for n in groups]
+    vs = [(pp.versus_path(a, b), max(of(a), of(b))) for a, b in _pairs()]
     names = {n.lower(): n for n in groups}
     for x, y in CLASSIC:  # for the comparisons people search by name, each headline number has its own page
         if x.lower() in names and y.lower() in names:
@@ -1578,16 +1590,41 @@ def _sitemap_body():
             rx, ry = _subject_rows(pp.slug(x))[1], _subject_rows(pp.slug(y))[1]
             for k in _HEAD + ("run-rate revenue",):
                 if _of_kind(rx, x, pp.slug(k)) and _of_kind(ry, y, pp.slug(k)):
-                    urls.append((pp.versus_kind_path(x, y, k), max(of(x), of(y))))
-    urls += [(pp.number_path(m), changed.get(m["id"], "")) for m in db.q(f"SELECT id, title FROM metrics WHERE NOT ({core.FOLDED}) ORDER BY id")]
+                    vs.append((pp.versus_kind_path(x, y, k), max(of(x), of(y))))
+    numbers = [(pp.number_path(m), changed.get(m["id"], "")) for m in db.q(f"SELECT id, title FROM metrics WHERE NOT ({core.FOLDED}) ORDER BY id")]
+    years = []
     many = {r["id"]: r["n"] for r in db.q("SELECT metric_id id, COUNT(DISTINCT substr(as_of,1,4)) n FROM observations WHERE seeded=0 AND value IS NOT NULL GROUP BY metric_id")}
     for r in db.q("SELECT o.metric_id id, substr(o.as_of,1,4) y, m.title, m.update_json FROM observations o JOIN metrics m ON m.id=o.metric_id "
                   f"WHERE o.seeded=0 AND o.value IS NOT NULL AND m.kind='direct' AND NOT ({core.FOLDED}) GROUP BY o.metric_id, y"):
         if not publication.pending(r["id"]) and many.get(r["id"], 0) >= 2 and (r["y"] or "").isdigit() and (r["id"], int(r["y"])) in _indexed_years():  # each year of a number with a past is a page people look for ("langchain github stars 2024")
-            urls.append((f'{pp.number_path(r)}/{r["y"]}', changed.get(r["id"], "") if r["y"] == today[:4] else ""))
-    body = ('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+            years.append((f'{pp.number_path(r)}/{r["y"]}', changed.get(r["id"], "") if r["y"] == today[:4] else ""))
+    return {"pages": urls, "subjects": subjects, "compare": vs, "numbers": numbers, "years": years}
+
+
+def _urlset(urls):
+    return ('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
             + "".join(f"<url><loc>{pp.SITE}{pp.esc(u)}</loc>{f'<lastmod>{d}</lastmod>' if d else ''}</url>" for u, d in urls) + "</urlset>")
-    return body
+
+
+def _shards():
+    """{file name: addresses}: each kind in files of at most SHARD addresses (the protocol allows 50,000)."""
+    out = {}
+    for kind, urls in _sitemap_parts().items():
+        for i in range(0, len(urls), SHARD):
+            out[f"{kind}-{i // SHARD + 1}"] = urls[i:i + SHARD]
+    return out
+
+
+def _sitemap_body():
+    """Every address in one list (tests and tools); crawlers read the index and its files."""
+    return _urlset([u for urls in _shards().values() for u in urls])
+
+
+def _sitemaps():
+    with _sitemap_lock:  # building it reads every number and takes seconds: once every fifteen minutes, and never twice at a time
+        if time.time() - _sitemap["at"] > 900 or not _sitemap["files"]:
+            _sitemap.update(files=_shards(), at=time.time())
+    return _sitemap["files"]
 
 
 @app.get("/ops/traffic.json")
