@@ -45,6 +45,27 @@ class GrowthTests(unittest.TestCase):
         self.assertEqual(people, {"www.google.com": 1})
         self.assertEqual(self.landings(), {("/privacy", "www.google.com"): 1})
 
+    def test_inspections_sample_every_kind_and_stop_at_the_day_limit(self):
+        import random
+        kinds = {"numbers": [f"/c/x/n{i}" for i in range(30)], "years": ["/c/x/n1/2024", "/c/x/n2/2025"], "pages": []}
+        ok = MagicMock(status_code=200); ok.json.return_value = {"inspectionResult": {"indexStatusResult": {"verdict": "PASS", "coverageState": "Submitted and indexed"}}}
+        no = MagicMock(status_code=200); no.json.return_value = {"inspectionResult": {"indexStatusResult": {"verdict": "NEUTRAL", "coverageState": "URL is unknown to Google"}}}
+        answers = iter([ok, no] * 50)
+        with patch("growth._key", lambda: {"type": "authorized_user"}), patch("growth._token", lambda k: "t"), \
+             patch("growth.httpx.post", lambda *a, **k: next(answers)), patch("growth.PER_DAY", 12):
+            self.assertEqual(growth.inspect_some(kinds, random.Random(1)), 10)
+            self.assertEqual(growth.inspect_some(kinds, random.Random(2)), 2)   # the day's limit
+            self.assertEqual(growth.inspect_some(kinds, random.Random(3)), 0)
+        by = {r["kind"]: r["n"] for r in db.q("SELECT kind, COUNT(*) n FROM inspections GROUP BY kind")}
+        self.assertEqual(by, {"years": 2, "numbers": 10})  # both years pages, never one twice; the rest from numbers
+        cov = {c["kind"]: c for c in growth.coverage()}
+        self.assertEqual(cov["years"]["inspected"], 2)
+        self.assertIn("URL is unknown to Google", cov["numbers"]["not_indexed"])
+
+    def test_no_key_inspects_nothing(self):
+        with patch.dict(os.environ, {"TALLY_GSC_KEY": ""}):
+            self.assertEqual(growth.inspect_some({"numbers": ["/c/x/n"]}), 0)
+
     def test_token_is_a_signed_request(self):
         from cryptography.hazmat.primitives import hashes, serialization
         from cryptography.hazmat.primitives.asymmetric import padding, rsa

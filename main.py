@@ -1615,6 +1615,14 @@ def _shards():
     return out
 
 
+def _sitemap_kinds():
+    """{kind of page: [path]} from the site map's files ("numbers-1", "numbers-2" -> "numbers")."""
+    out = {}
+    for name, urls in _sitemaps().items():
+        out.setdefault(name.rsplit("-", 1)[0], []).extend(u for u, _ in urls)
+    return out
+
+
 def _sitemap_body():
     """Every address in one list (tests and tools); crawlers read the index and its files."""
     return _urlset([u for urls in _shards().values() for u in urls])
@@ -2296,6 +2304,10 @@ def _autosync():
                 core.sync_all()
                 core.refresh_free()
                 core.refresh_sec()
+                try:
+                    growth.inspect_some(_sitemap_kinds())
+                except Exception as e:  # Google being slow or a revoked key must not hold up the round
+                    print("inspection failed:", str(e)[:120])
                 core.roll_periods()
                 if os.environ.get("TALLY_DAILY_READ", "1") != "0":
                     core.refresh_searched()

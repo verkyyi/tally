@@ -130,6 +130,59 @@ def pull(days=DAYS):
     return len(totals), len(rows)
 
 
+INSPECT = "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect"
+PER_DAY, PER_TICK = 250, 10   # Google allows 2,000 inspections a day per property; a tick must not hold up the rest of the round
+FRESH = 14                    # days a page's inspection stands before it may be sampled again, and the window the shares are taken over
+
+
+def inspect_some(kinds, rng=None):
+    """Ask Google about a few pages, PER_TICK at a time up to PER_DAY a day, sampling evenly across the kinds of page in the site
+    map (kinds: {kind: [path]}). The share of each kind Google has indexed is what each growth stage is judged by: the Search
+    Console site-map report no longer counts indexed pages. Returns how many were inspected; no key, nothing."""
+    import random
+    key = _key()
+    if not key or not kinds:
+        return 0
+    today = _today()
+    done = (db.one("SELECT COUNT(*) n FROM inspections WHERE day=?", (today,)) or {}).get("n", 0)
+    if done >= PER_DAY:
+        return 0
+    rng = rng or random.Random()
+    recent = {r["path"] for r in db.q("SELECT path FROM inspections WHERE day>=?", (_ago(FRESH),))}
+    by_kind = {r["kind"]: r["n"] for r in db.q("SELECT kind, COUNT(*) n FROM inspections WHERE day=? GROUP BY kind", (today,))}
+    token, n = _token(key), 0
+    site = os.environ.get("TALLY_GSC_SITE", "sc-domain:tallycatalog.com")
+    while n < min(PER_TICK, PER_DAY - done):
+        kind = min((k for k in kinds if kinds[k]), key=lambda k: by_kind.get(k, 0), default=None)
+        if kind is None:
+            break
+        fresh = [p for p in kinds[kind] if p not in recent]
+        if not fresh:
+            kinds = {k: v for k, v in kinds.items() if k != kind}
+            continue
+        path = rng.choice(fresh)
+        r = httpx.post(INSPECT, json={"inspectionUrl": SITE + path, "siteUrl": site}, headers={"Authorization": f"Bearer {token}"}, timeout=60)
+        if r.status_code == 429:
+            break
+        r.raise_for_status()
+        st = (r.json().get("inspectionResult") or {}).get("indexStatusResult") or {}
+        db.run("INSERT OR REPLACE INTO inspections(path,kind,day,verdict,coverage,crawled) VALUES(?,?,?,?,?,?)",
+               (path, kind, today, st.get("verdict", ""), st.get("coverageState", "")[:80], (st.get("lastCrawlTime") or "")[:10]))
+        recent.add(path)
+        by_kind[kind] = by_kind.get(kind, 0) + 1
+        n += 1
+    return n
+
+
+def coverage():
+    """Per kind of page, over the last FRESH days: pages inspected, the share Google has indexed, and its most common reasons for the rest."""
+    out = []
+    for r in db.q("SELECT kind, COUNT(*) n, SUM(verdict='PASS') ok FROM inspections WHERE day>=? GROUP BY kind ORDER BY kind", (_ago(FRESH),)):
+        why = db.q("SELECT coverage, COUNT(*) n FROM inspections WHERE day>=? AND kind=? AND verdict!='PASS' GROUP BY coverage ORDER BY n DESC LIMIT 3", (_ago(FRESH), r["kind"]))
+        out.append({"kind": r["kind"], "inspected": r["n"], "indexed_share": round((r["ok"] or 0) / r["n"], 3), "not_indexed": {w["coverage"]: w["n"] for w in why}})
+    return out
+
+
 def to_asks(found):
     """Queries Google showed Tally for on SHOWN days or more, that read like a number and that the record does not answer, are
     asked for once a day each (via 'google'), so demand.py weighs them with the same rules as searches on the site."""
@@ -163,6 +216,7 @@ def daily(found, record_totals=None):
     db.run("INSERT INTO settings(k,v) VALUES('growth_last',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (json.dumps({"at": db.now(), **out}),))
     db.run("DELETE FROM landings WHERE day<?", (_ago(KEEP),))
     db.run("DELETE FROM gsc_rows WHERE day<?", (_ago(KEEP),))
+    db.run("DELETE FROM inspections WHERE day<?", (_ago(KEEP),))
     return out
 
 
@@ -178,6 +232,7 @@ def snapshot(days=7):
         "search_console": {
             # the last daily read: when, how many days and rows it wrote, or why it could not read
             "last_read": json.loads((db.one("SELECT v FROM settings WHERE k='growth_last'") or {}).get("v") or "null"),
+            "coverage": coverage(),
             "by_day": q("SELECT day, clicks, impressions FROM gsc WHERE day>=? ORDER BY day", (since,)),
             "queries": q("SELECT query, SUM(clicks) clicks, SUM(impressions) impressions, ROUND(SUM(position*impressions)/MAX(SUM(impressions),1),1) position "
                          "FROM gsc_rows WHERE day>=? GROUP BY query ORDER BY impressions DESC LIMIT 40", (since,)),
