@@ -637,7 +637,7 @@ def import_free():
     import sqlite3
     import recipes
     bundle, write = json.load(open(sys.argv[2])), "--write" in sys.argv
-    BATCH, cols_o = 50, ("value", "as_of", "evidence_url", "origin", "seeded", "quote", "label", "collected_at")
+    BATCH, cols_o = 25, ("value", "as_of", "evidence_url", "origin", "seeded", "quote", "label", "collected_at")
     ins_o = f"INSERT INTO observations(metric_id,{','.join(cols_o)}) VALUES(?{',?' * len(cols_o)})"
     new = old = pts = 0
     made = []
@@ -666,7 +666,7 @@ def import_free():
                     mid = c.execute(f"INSERT INTO metrics({','.join(cols)}) VALUES({','.join('?' * len(cols))})", tuple(m[k] for k in cols)).lastrowid
                     c.executemany(ins_o, [(mid,) + tuple(p[k] for k in cols_o) for p in n["points"]])
                     made.append(mid)
-        time.sleep(0.5)  # let the site's own writes in between batches (200 a batch with a 0.05 s pause starved them, 2026-11-29)
+        time.sleep(1.0)  # let the site's own writes in between batches (200 a batch with a 0.05 s pause starved them; 50 with 0.5 s still let one request in fifty time out, 2026-11-29)
     c.close()
     for mid in made:
         recipes.live(core.metric(mid))
