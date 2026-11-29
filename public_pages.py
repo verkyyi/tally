@@ -550,7 +550,7 @@ def paths(force=False):
     When two numbers would share an address, the newer one's ends with its id. Each address is also written down, so that
     after a title changes the old address can still lead to the page. Worked out again at most once a minute."""
     import time
-    stale = force or time.time() - _PATHS["at"] > 60
+    stale = force or _PATHS.get("key") != db.catalog_sig()  # built again when the numbers change, not every minute
     if stale and _PATHS["by_id"] and not force and not _paths_lock.acquire(blocking=False):
         return _PATHS  # another thread is rebuilding: the last copy will do
     elif stale and (force or not _PATHS["by_id"]):
@@ -558,7 +558,7 @@ def paths(force=False):
     if not stale:
         return _PATHS
     try:
-        if not force and time.time() - _PATHS["at"] <= 60:
+        if not force and _PATHS.get("key") == db.catalog_sig():
             return _PATHS
         by_id, by_path = {}, {}
         for m in db.q("SELECT id, title, company FROM metrics ORDER BY id"):
@@ -571,7 +571,7 @@ def paths(force=False):
         new = [(p, i) for p, i in by_path.items() if kept.get(p) != i]
         if new:  # one transaction: after an import of 30,000 numbers, one write each held the first page for half a minute
             db.run_many("INSERT OR REPLACE INTO paths(path, metric_id) VALUES(?,?)", new)
-        _PATHS.update(at=time.time(), by_id=by_id, by_path=by_path)
+        _PATHS.update(at=time.time(), by_id=by_id, by_path=by_path, key=db.catalog_sig())
     finally:
         _paths_lock.release()
     return _PATHS
@@ -1907,14 +1907,27 @@ _groups_lock = threading.Lock()  # one rebuild at a time: at a minute's turn eve
 
 
 def groups():
-    """{subject: [number ids]}. Asked for several times by every page: one thread at a time looks, at most every five seconds,
-    whether the numbers have changed (their count and newest id; a rename is caught by the rebuild at each minute's turn),
-    and the others serve the copy in hand. Every thread running the check at once was the site's worst stall."""
+    """{subject: [number ids]}. Asked for several times by every page: built again only when the numbers change
+    (db.catalog_sig), by one thread while the others serve the copy in hand."""
     def copy():
         return {k: list(v) for k, v in _groups["g"].items()}
-    have = _groups["key"] is not None and _groups["key"][0] == db.DB_PATH
-    if have and time.time() - _groups["checked"] < 5:
+    key = db.catalog_sig()
+    if _groups["key"] == key:
         return copy()
+    have = _groups["key"] is not None and _groups["key"][0] == db.DB_PATH
+    if have and not _groups_lock.acquire(blocking=False):
+        return copy()  # another thread is building it
+    if not have:
+        _groups_lock.acquire()  # nothing to serve yet: wait for the one build
+    try:
+        if _groups["key"] != key:
+            g = {}
+            for m in db.q(f"SELECT id, title, company FROM metrics WHERE NOT ({core.FOLDED}) ORDER BY id"):
+                g.setdefault(subject(m), []).append(m["id"])
+            _groups.update(key=key, g=g)
+    finally:
+        _groups_lock.release()
+    return copy()
     if have and not _groups_lock.acquire(blocking=False):
         return copy()  # another thread is looking
     if not have:
