@@ -51,6 +51,16 @@ class MacroTests(unittest.TestCase):
             self.assertEqual(fs.countries(), [("KOR", "South Korea")])
 
 
+class FilingWordsTests(unittest.TestCase):
+    def test_the_form_a_point_was_read_from(self):
+        import public_pages as pp
+        self.assertEqual(pp.filing("Revenues, period ending 2026-08-30: 303,154,000,000 (10-K filed 2026-10-07)"), "10-K")
+        self.assertEqual(pp.filing("fiscal year minus its first three quarters (10-K filed 2025-10-31)"), "10-K")
+        self.assertEqual(pp.filing("20-F filed 2026-04-01"), "20-F")
+        self.assertIsNone(pp.filing("valued at $1.5 billion"))
+        self.assertIsNone(pp.filing(None))
+
+
 class SecRoundTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
