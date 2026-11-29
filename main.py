@@ -1119,7 +1119,7 @@ def public_subject(slug: str):
             ms = {i: core.metric(i) for i in ids}
             tk = db.one("SELECT alias FROM aliases WHERE subject=? AND kind='ticker'", (name,))
             return HTMLResponse(pp.subject_page(name, [tile(ms[i], None) for i in ids], ms, {i: core.series(i) for i in ids}, _rivals(name, ms), tk["alias"].upper() if tk else None,
-                                                industry=_industry(name)))
+                                                industry=_industry(name) or _country_block(name)))
     al = db.one("SELECT subject FROM aliases WHERE alias=?", (slug.replace("-", " "),))  # a company's former or shorter name
     if al and pp.slug(al["subject"]) != slug and al["subject"] in pp.groups():
         return RedirectResponse(f'/c/{pp.slug(al["subject"])}', status_code=301)
@@ -1393,6 +1393,29 @@ def _rank_lookup():
 def _rank_of(mid):
     """(place, how many, ranking name, ranking slug) for a number that sits in a ranking, else None."""
     return _rank_lookup()["overall"].get(mid)
+
+
+def _country_block(name, peers=12):
+    """For a country: its place in each country ranking (GDP, population...) and the countries nearest it by GDP, as links."""
+    places, gdp = [], None
+    for n, sl, ts in _rankings():
+        if n.lower() not in COUNTRY:
+            continue
+        for i, t in enumerate(ts):
+            if pp.subject(t) == name:
+                places.append((n, f"/top/{sl}", i + 1, len(ts)))
+                if n.lower() == "gdp":
+                    gdp = (ts, i)
+                break
+    if not places:
+        return None
+    first = ("gdp", "gdp per capita", "population", "gdp growth", "inflation rate", "unemployment rate")
+    places.sort(key=lambda x: first.index(x[0].lower()) if x[0].lower() in first else len(first))
+    near = []
+    if gdp:
+        ts, i = gdp
+        near = [pp.subject(t) for t in ts[max(0, i - peers // 2):i + peers // 2 + 1] if pp.subject(t) != name][:peers]
+    return {"title": "countries", "slug": "", "places": places, "peers": near}
 
 
 def _industry(name, peers=12):
