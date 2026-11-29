@@ -134,7 +134,7 @@ def init():
 
 
 _local = threading.local()
-READ_CACHE_KB = 4000  # each reading thread's page cache: small, since the server runs a few dozen threads on a 2 GB machine
+READ_CACHE_KB = 2000  # each reading thread's page cache: small, since the server runs a few dozen threads on a 2 GB machine
 
 
 def _reader():

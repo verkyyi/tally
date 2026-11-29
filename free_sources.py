@@ -15,6 +15,7 @@ import re
 import httpx
 
 _cache = {}
+CACHE_ENTRIES, CACHE_MAX_BYTES = 8, 1_000_000  # responses kept for the readers that share them; a parsed megabyte is several in memory
 SEC_GAP = 0.15
 _last_sec = [0.0]
 CRATES_GAP = 1.0  # crates.io asks crawlers for at most one request a second
@@ -43,10 +44,13 @@ def _get(url, ttl=1800):
     now = time.time()
     for k in [k for k, (at, _) in _cache.items() if now - at > 6 * 3600]:  # nothing is kept past the longest time any caller asks for
         _cache.pop(k, None)
-    while len(_cache) >= 48:  # a filing or a download log is megabytes once parsed: keep the few a run of reads shares, not every one ever read
+    got = r.json()
+    if len(r.content) > CACHE_MAX_BYTES:  # a large filing is read once and let go: kept, 48 of them held the web process past its memory (2026-11-29)
+        return got
+    while len(_cache) >= CACHE_ENTRIES:
         _cache.pop(min(_cache, key=lambda k: _cache[k][0]), None)
-    _cache[url] = (now, r.json())
-    return _cache[url][1]
+    _cache[url] = (now, got)
+    return got
 
 
 FRED_GAP = 1.0  # FRED turns a burst of downloads away (403) for a while: one a second, as a bulk run of state series needs
