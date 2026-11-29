@@ -210,3 +210,34 @@ def chips(info):
     elif k in ("project", "model") and info.get("registry"):
         out.append(info["registry"])
     return out
+
+
+_PERIOD = re.compile(r"period (?:ending|beginning) (\d{4})-(\d\d)")
+_YEAR = re.compile(r",\s*((?:19|20)\d\d)\b")
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+_EVERY = {"npm": "npm weekly", "pypi": "PyPI weekly", "crates": "crates.io weekly", "hf": "Hugging Face 30 days", "docker": "Docker Hub total", "gh": "GitHub now",
+          "jobs": "job board now", "yc": "YC directory"}
+
+
+def provenance(skill, quote=None, as_of=None, source_url=None):
+    """Where and when a value comes from, in a few words for a search row: '10-K Sep 2026', 'World Bank 2025', 'FRED Oct 2026',
+    'npm weekly'. A researched number names the site it was read from and the month."""
+    src = source(skill)
+    month = lambda y, mo: f"{_MONTHS[int(mo) - 1]} {y}" if 1 <= int(mo) <= 12 else y
+    p = _PERIOD.search(quote or "")
+    if src == "sec":
+        import public_pages as pp
+        form = pp.filing(quote) or "SEC"
+        return f"{form} {month(p.group(1), p.group(2))}" if p else (f"{form} {month(as_of[:4], as_of[5:7])}" if as_of else form)
+    if src == "wb":
+        y = _YEAR.search(quote or "")
+        return f"World Bank {y.group(1) if y else (as_of or '')[:4]}".strip()
+    if src == "fred":
+        return f"FRED {month(p.group(1), p.group(2))}" if p else (f"FRED {month(as_of[:4], as_of[5:7])}" if as_of else "FRED")
+    if src == "hf" and (skill or "").endswith("|likes"):
+        return "Hugging Face total"
+    if src in _EVERY:
+        return _EVERY[src]
+    host = core.domain(source_url) if source_url else ""
+    when = month(as_of[:4], as_of[5:7]) if as_of and len(as_of) >= 7 else ""
+    return " ".join(x for x in (host, when) if x) or None
