@@ -510,11 +510,12 @@ def sectors():
 
 
 def macro():
-    """US figures from FRED and every country's World Bank indicators, each with its full history. No search, no model.
-    Usage: macro [fred|wb] [ISO3 ...]   (default: both, every country)"""
+    """US figures from the agencies that publish them (free_sources.FRED, read through MACRO_AGENCY) and every country's World
+    Bank indicators, each with its full history. No search, no model. An agency that needs a key that is not set is skipped,
+    and named. Usage: macro [us|wb] [ISO3 ...]   (default: both, every country; "fred" still means us)"""
     import free_sources as fs
     import recipes
-    which = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] in ("fred", "wb") else "both"
+    which = {"fred": "us"}.get(sys.argv[2], sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2] in ("us", "fred", "wb") else "both"
     only = {c.upper() for c in sys.argv[3:]}
     made = pts = 0
     def one(title, question, unit, spec, subject, tid):
@@ -525,10 +526,16 @@ def macro():
         made += 1 if new else 0
         pts += core.backfill_free(core.metric(mid))
         recipes.live(core.metric(mid))
-    if which in ("fred", "both"):
+    if which in ("us", "both"):
+        skipped = []
+        fs.prefetch([fs.MACRO_AGENCY[sid][0] for sid, *_ in fs.FRED if sid in fs.MACRO_AGENCY])
         for sid, what, q, unit in fs.FRED:
-            one(f"United States · {what}", q, unit, f"free|fred|{sid}", "United States", f"fred:{sid}")
-        print("FRED done", flush=True)
+            spec = (fs.MACRO_AGENCY.get(sid) or ("",))[0]
+            if not spec or (fs.needs_key(spec) and not os.environ.get(fs.needs_key(spec))):
+                skipped.append(f"{sid} ({fs.needs_key(spec) + ' not set' if spec else 'no agency source'})")
+                continue
+            one(f"United States · {what}", q, unit, spec, "United States", f"fred:{sid}")
+        print("US agencies done | skipped:", ", ".join(skipped) or "none", flush=True)
     if which in ("wb", "both"):
         for iso, name in fs.countries():
             if only and iso not in only:
@@ -540,8 +547,9 @@ def macro():
 
 
 def states():
-    """The 50 states' and DC's FRED series (free_sources.STATE_SERIES), each with its full history. No search, no model.
-    Safe to run again: a number already on record is reused and its history refilled. Usage: states [ST ...]   (default: all 51)"""
+    """The 50 states' and DC's series (free_sources.STATE_SERIES), each read from its agency (STATE_AGENCY) with its full
+    history. No search, no model. Safe to run again: a number already on record is reused and its history refilled. Real GDP
+    and per capita income need BEA_API_KEY; BLS asks for BLS_API_KEY for this many series. Usage: states [ST ...]   (default: all 51)"""
     import free_sources as fs
     import recipes
     only = {c.upper() for c in sys.argv[2:]}
@@ -550,20 +558,174 @@ def states():
         sys.exit(f"not a state code: {' '.join(sorted(unknown))}")
     made = pts = 0
     failed = []
+    codes = [code for _, code in fs.STATES if not only or code in only]
+    fs.prefetch([fs.state_spec(pat, code) for code in codes for pat, *_ in fs.STATE_SERIES])
     for name, code in fs.STATES:
         if only and code not in only:
             continue
         for pat, what, q, unit, _ in fs.STATE_SERIES:
-            sid = pat.format(code)
-            mid, new = core.create_free(f"{name} · {what}", q.format(name), unit, f"free|fred|{sid}", name, f"fred:{pat.format('ST')}")
+            spec = fs.state_spec(pat, code)
+            mid, new = core.create_free(f"{name} · {what}", q.format(name), unit, spec, name, f"fred:{pat.format('ST')}")
             if not mid:
-                failed.append(sid)
+                failed.append(spec)
                 continue
             made += 1 if new else 0
             pts += core.backfill_free(core.metric(mid))
             recipes.live(core.metric(mid))
         print(code, name, "ok", flush=True)
     print("numbers created:", made, "| history points:", pts, "| not read:", " ".join(failed) or "none")
+
+
+AGREE_ABS, AGREE_REL = 0.005, 5e-4  # two values agree within half a hundredth, or 0.05% of the value, whichever is larger
+
+
+def agree(a, b):
+    return abs(a - b) <= max(AGREE_ABS, AGREE_REL * abs(b))
+
+
+def compare_history(new, old):
+    """How an agency's history agrees with the FRED copy, on the dates both have. new, old: [(date, value, ...)].
+    Returns {overlap, differ, worst, flags}: worst is (date, FRED value, agency value) of the largest relative difference."""
+    a, f = {p[0]: p[1] for p in new}, {p[0]: p[1] for p in old}
+    both = sorted(set(a) & set(f))
+    bad = [(d, f[d], a[d]) for d in both if not agree(a[d], f[d])]
+    flags = []
+    if not new:
+        flags.append("NOT READ")
+    elif not both:
+        flags.append("NO OVERLAP")
+    else:
+        if not agree(a[both[-1]], f[both[-1]]):
+            flags.append("LATEST DIFFERS")
+        if bad:
+            flags.append(f"{len(bad)} of {len(both)} dates differ")
+    if new and old and new[0][0][:4] > old[0][0][:4]:
+        flags.append(f"history from {new[0][0][:4]} (FRED from {old[0][0][:4]})")
+    if new and old and new[-1][0] < old[-1][0]:
+        flags.append(f"agency newest {new[-1][0]} is older than FRED's {old[-1][0]}")
+    return {"overlap": len(both), "differ": len(bad), "flags": flags,
+            "worst": max(bad, key=lambda x: abs(x[1] - x[2]) / max(abs(x[1]), 1e-9), default=None)}
+
+
+def _apply_resourced(c, it):
+    """Switch one number, inside the caller's transaction, from FRED to its agency: its skill and source address; its points
+    copied from FRED, and its live readings of FRED, replaced by the agency's history (the newest point as the live reading).
+    Matched by its FRED skill, or its new one when run again, or its title. Returns the number's id, or None when not here."""
+    row = (c.execute("SELECT id FROM metrics WHERE skill=?", (it["old_skill"],)).fetchone() or c.execute("SELECT id FROM metrics WHERE skill=?", (it["skill"],)).fetchone()
+           or c.execute("SELECT id FROM metrics WHERE lower(title)=?", (it["title"].lower(),)).fetchone())
+    if not row or not it["points"]:
+        return None
+    mid, now, pts = row[0], db.now(), it["points"]
+    c.execute("UPDATE metrics SET skill=?, source_url=?, last_checked_at=? WHERE id=?", (it["skill"], it["source_url"], now, mid))
+    if it.get("unit"):  # a national number's wording as free_sources.FRED now gives it (consumer credit was mislabelled billions)
+        c.execute("UPDATE metrics SET question=?, unit=? WHERE id=?", (it["question"], it["unit"], mid))
+    c.execute("DELETE FROM observations WHERE metric_id=? AND (origin='source_history' OR evidence_url LIKE 'https://fred.stlouisfed.org/%')", (mid,))
+    c.execute("UPDATE changes SET url=? WHERE metric_id=? AND url LIKE 'https://fred.stlouisfed.org/%'", (it["source_url"], mid))
+    rows = [(mid, v, d + "T00:00:00Z", url, "source_history", note, now) for d, v, url, note in pts[:-1]]
+    d, v, url, note = pts[-1]
+    rows.append((mid, v, d + "T00:00:00Z", url, "run_now", f"{note}: {v:,.0f}" if abs(v) >= 1000 else f"{note}: {v:g}", now))
+    c.executemany("INSERT INTO observations(metric_id,value,as_of,evidence_url,origin,seeded,quote,collected_at) VALUES(?,?,?,?,?,0,?,?)", rows)
+    return mid
+
+
+def _write_resourced(items, batch=25, pause=1.0):
+    """Apply _apply_resourced to each item, a transaction per batch with a pause between, as import_free does; then the
+    recipe of each number is written again from its new source, unless someone has edited it."""
+    import sqlite3
+    import recipes
+    c, done = sqlite3.connect(db.DB_PATH, timeout=60), []
+    try:
+        for i in range(0, len(items), batch):
+            with c:
+                done += [mid for mid in (_apply_resourced(c, it) for it in items[i:i + batch]) if mid]
+            time.sleep(pause)
+    finally:
+        c.close()
+    for mid in done:
+        m = core.metric(mid)
+        db.run("UPDATE recipes SET body=? WHERE metric_id=? AND status='live' AND version=1 AND author='tally'", (recipes.baseline(m), mid))
+    db.bump_catalog()
+    return done
+
+
+def resource_macro():
+    """Move the numbers read through FRED (skill free|fred|…) to the agencies that make them (free_sources.MACRO_AGENCY and
+    STATE_AGENCY), as FRED's terms require (doc/revenue-research.md §1).
+    Without --write nothing is written: for each number it reports how the agency's history agrees with the FRED copy on the
+    dates both have (FRED is asked, one series a second; --stored compares with the points already on record instead), and
+    flags a series whose latest values differ, that the agency could not give (a key not set, a source down), or whose history
+    is shorter. With --write each number the agency gave is switched (_apply_resourced), compared with the stored points only
+    (FRED is not asked); --out FILE also writes the switch to a file for import_resourced on the live database.
+    Usage: resource_macro [--write] [--stored] [--out FILE.json] [--report FILE.tsv] [FRED_ID ...]"""
+    import free_sources as fs
+    args = sys.argv[2:]
+    opt = lambda k: args[args.index(k) + 1] if k in args and args.index(k) + 1 < len(args) else None
+    write, stored, out, report = "--write" in args, "--stored" in args or "--write" in args, opt("--out"), opt("--report")
+    only = {a.upper() for a in args if not a.startswith("--") and a not in (out, report)}
+    ms = [m for m in db.q("SELECT * FROM metrics WHERE skill LIKE 'free|fred|%' ORDER BY id") if not only or m["skill"].split("|")[2].upper() in only]
+    plan = [(m, m["skill"].split("|")[2], fs.agency_for(m["skill"].split("|")[2])) for m in ms]
+    for env in sorted({fs.needs_key(a[0]) for _, _, a in plan if a and fs.needs_key(a[0])}):
+        if not os.environ.get(env):
+            print(f"{env} is not set: the numbers that need it are reported as not read and left as they are", flush=True)
+    fs.prefetch([a[0] for _, _, a in plan if a])
+    items, lines, counts = [], [], {"clean": 0, "flagged": 0, "not read": 0, "no agency source": 0}
+    for m, sid, a in plan:
+        if not a:
+            counts["no agency source"] += 1
+            lines.append((sid, m["title"], "", "", "", "", "", "", "NO AGENCY SOURCE: left as it is", ""))
+            continue
+        spec, diff = a
+        try:
+            new = fs.agency_points(spec)
+        except Exception as e:
+            new = []
+            print("not read:", sid, spec, fs.redact(e)[:160], flush=True)
+        if stored:
+            old = [(r["d"], r["value"]) for r in db.q("SELECT substr(as_of,1,10) d, value FROM observations WHERE metric_id=? AND value IS NOT NULL AND seeded=0 ORDER BY as_of", (m["id"],))]
+        else:
+            try:
+                old = fs.fred_points(sid)
+            except Exception as e:
+                print("FRED not read, comparing with the stored points:", sid, str(e)[:100], flush=True)
+                old = [(r["d"], r["value"]) for r in db.q("SELECT substr(as_of,1,10) d, value FROM observations WHERE metric_id=? AND value IS NOT NULL AND seeded=0 ORDER BY as_of", (m["id"],))]
+        cmp = compare_history(new, old)
+        key = "not read" if not new else "flagged" if cmp["flags"] else "clean"
+        counts[key] += 1
+        w = cmp["worst"]
+        lines.append((sid, m["title"], spec, cmp["overlap"], cmp["differ"], f"{old[-1][0]} {old[-1][1]:g}" if old else "", f"{new[-1][0]} {new[-1][1]:g}" if new else "",
+                      f"{w[0]} FRED {w[1]:g} vs {w[2]:g}" if w else "", "; ".join(cmp["flags"]) or "ok", diff))
+        if new:
+            q_unit = fs.definition(sid)
+            items.append({"old_skill": m["skill"], "skill": spec, "title": m["title"], "source_url": new[-1][2], "points": [list(p) for p in new]}
+                         | ({"question": q_unit[0], "unit": q_unit[1]} if q_unit else {}))
+    head = ("fred_id", "title", "agency_skill", "overlap", "differ", "fred_latest", "agency_latest", "largest_difference", "flags", "definition_difference")
+    for ln in lines:
+        print(" | ".join(str(x) for x in ln if x != ""), flush=True)
+    if report:
+        with open(report, "w") as f:
+            f.write("\t".join(head) + "\n" + "".join("\t".join(str(x) for x in ln) + "\n" for ln in lines))
+    print("numbers:", len(plan), "|", " | ".join(f"{k}: {v}" for k, v in counts.items()))
+    if out:
+        with open(out, "w") as f:
+            json.dump({"resourced": items}, f)
+        print(len(items), "numbers ->", out)
+    if write:
+        done = _write_resourced(items)
+        print("switched to their agency:", len(done), "| left as they are:", len(plan) - len(done))
+    else:
+        print("dry run: nothing written (--write switches the", len(items), "numbers the agencies gave)")
+
+
+def import_resourced():
+    """Bring a file written by resource_macro --out into this database: each number found by its FRED skill (or its new
+    skill, or its title) is switched to its agency as resource_macro --write does, a transaction per 25 numbers with a pause
+    between. Usage: import_resourced FILE.json [--write]   (without --write it only reports what it would do)"""
+    with open(sys.argv[2]) as f:
+        items = json.load(f)["resourced"]
+    here = [it for it in items if db.one("SELECT 1 x FROM metrics WHERE skill IN (?,?) OR lower(title)=?", (it["old_skill"], it["skill"], it["title"].lower()))]
+    print(f"{len(items)} numbers in the file | here: {len(here)} | points: {sum(len(it['points']) for it in here)}")
+    if "--write" in sys.argv:
+        print("switched:", len(_write_resourced(here)))
 
 
 def registries():
@@ -608,12 +770,14 @@ def registries():
 
 
 def fix_dates():
-    """Readings of SEC, FRED and World Bank figures that were dated by the day they were read: date each by the period its own
+    """Readings of SEC, US agency and World Bank figures that were dated by the day they were read: date each by the period its own
     note names ("period ending 2026-08-30", "period beginning 2026-10-01", "…, 2025: …"). Safe to run again. Usage: fix_dates"""
     import re
+    import free_sources as fs
     n, rows = 0, []
+    macro = " OR ".join(f"m.skill LIKE 'free|{s}|%'" for s in fs.MACRO)
     for r in db.q("SELECT o.id, o.quote, m.skill FROM observations o JOIN metrics m ON m.id=o.metric_id WHERE o.origin!='source_history' "
-                  "AND (m.skill LIKE 'free|sec|%' OR m.skill LIKE 'free|fred|%' OR m.skill LIKE 'free|wb|%')"):
+                  f"AND (m.skill LIKE 'free|sec|%' OR m.skill LIKE 'free|wb|%' OR {macro})"):
         q = r["quote"] or ""
         d = re.search(r"period (?:ending|beginning) (\d{4}-\d{2}-\d{2})", q)
         day = d.group(1) if d else None
@@ -892,4 +1056,4 @@ def snapshot():
 
 if __name__ == "__main__":
     db.init()
-    {"monitors": monitors, "build": build, "presets": presets, "seed": seed, "tick": tick, "rehold": rehold, "reset": reset, "curate": curate, "prewarm": prewarm, "yc": yc, "aggregates": aggregates, "free": free, "jobs": jobs, "round_history": round_history, "price_history": price_history, "archive_history": price_history, "periods": periods, "stocks": stocks, "growth": growth, "gsc": gsc, "gsc_pull": gsc_pull, "snapshot": snapshot, "requests": requests, "market_caps": market_caps, "cited_history": cited_history, "resource": resource, "create_numbers": create_numbers, "scout": scout, "export_free": export_free, "rename_subjects": rename_subjects, "registries": registries, "indexnow_all": indexnow_all, "fix_dates": fix_dates, "macro": macro, "states": states, "sectors": sectors, "import_free": import_free, "add_popular": add_popular, "yc_history": yc_history, "retire": retire, "period_history": period_history}[sys.argv[1]]()
+    {"monitors": monitors, "build": build, "presets": presets, "seed": seed, "tick": tick, "rehold": rehold, "reset": reset, "curate": curate, "prewarm": prewarm, "yc": yc, "aggregates": aggregates, "free": free, "jobs": jobs, "round_history": round_history, "price_history": price_history, "archive_history": price_history, "periods": periods, "stocks": stocks, "growth": growth, "gsc": gsc, "gsc_pull": gsc_pull, "snapshot": snapshot, "requests": requests, "market_caps": market_caps, "cited_history": cited_history, "resource": resource, "create_numbers": create_numbers, "scout": scout, "export_free": export_free, "rename_subjects": rename_subjects, "registries": registries, "indexnow_all": indexnow_all, "fix_dates": fix_dates, "macro": macro, "states": states, "resource_macro": resource_macro, "import_resourced": import_resourced, "sectors": sectors, "import_free": import_free, "add_popular": add_popular, "yc_history": yc_history, "retire": retire, "period_history": period_history}[sys.argv[1]]()

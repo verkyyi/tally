@@ -33,12 +33,11 @@ class StockTests(unittest.TestCase):
 
 
 class MacroTests(unittest.TestCase):
-    def test_fred_reads_its_csv_and_skips_missing_values(self):
+    def test_fred_reads_its_csv_and_skips_missing_values_for_comparison_only(self):
         rows = [["observation_date", "UNRATE"], ["2026-08-01", "4.3"], ["2026-09-01", "."], ["2026-10-01", "4.1"]]
         with patch("free_sources._get_csv", lambda url, ttl=0: rows):
-            self.assertEqual([p[:2] for p in fs.history("free|fred|UNRATE")], [("2026-08-01", 4.3), ("2026-10-01", 4.1)])
-            self.assertEqual(fs.read("free|fred|UNRATE")["value"], 4.1)
-            self.assertEqual(fs.read("free|fred|UNRATE")["as_of"], "2026-10-01T00:00:00Z")  # the period, not the day it was read
+            self.assertEqual([p[:2] for p in fs.fred_points("UNRATE")], [("2026-08-01", 4.3), ("2026-10-01", 4.1)])
+            self.assertIsNone(fs.read("free|fred|UNRATE"))  # FRED's terms: never read into the record (test_agencies)
 
     def test_world_bank_years_and_everyday_country_names(self):
         d = [{"page": 1}, [{"date": "2025", "value": 5.0e12, "country": {"id": "DE"}, "indicator": {"value": "GDP (current US$)"}},

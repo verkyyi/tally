@@ -7,7 +7,13 @@
   free|hf|<owner/model>|<downloads|likes>   Hugging Face model API: downloads over the last 30 days, or likes
   free|crates|<crate>                       crates.io downloads, the last whole week (Monday to Sunday)
   free|docker|<namespace/repo>              Docker Hub pulls, all time
+  free|sec|… free|wb|…                      SEC filings, World Bank indicators
+  free|bls|… free|bea|… free|frb|… …        US agencies' own series (see AGENCIES below); free|fred|… is no longer read
 Each reader returns {"value", "quote", "evidence_url"} or None."""
+import csv
+import io
+import json
+import os
 import time
 
 import re
@@ -77,7 +83,9 @@ def _get_csv(url, ttl=3600):
 
 
 def fred_points(series):
-    """[(YYYY-MM-DD, value, page, note)] for a FRED series, oldest first. FRED dates a monthly or quarterly value by the first
+    """For comparison only, never for the record (FRED's terms forbid keeping its content in a database): setup_demo.py
+    resource_macro checks each agency series against its FRED copy with it.
+    [(YYYY-MM-DD, value, page, note)] for a FRED series, oldest first. FRED dates a monthly or quarterly value by the first
     day of its period; a missing value (".") is left out."""
     rows = _get_csv(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}")
     page = f"https://fred.stlouisfed.org/series/{series}"
@@ -190,8 +198,8 @@ def read(spec):
             d, v, url, note = pts[-1]
             return {"value": v, "quote": f'{p[3].split(":")[1]}, period ending {d}: {v:,.0f} ({note})', "evidence_url": url,
                     "as_of": d + "T00:00:00Z"}  # the period the filing reports, not the day it was read
-        if p[1] in ("fred", "wb"):
-            pts = fred_points(p[2]) if p[1] == "fred" else wb_points(p[2], p[3])
+        if p[1] == "wb" or p[1] in AGENCIES:  # FRED is not read for the record (its terms): fred_points is kept to compare, in setup_demo.py resource_macro
+            pts = wb_points(p[2], p[3]) if p[1] == "wb" else agency_points(spec, latest=True)
             if not pts:
                 return None
             d, v, url, note = pts[-1]
@@ -347,8 +355,8 @@ def history(spec):
             return [(d, n, f"https://crates.io/crates/{p[2]}", "weekly downloads, crates.io") for d, n in weeks]
         if p[1] == "sec":
             return sec_points(spec)
-        if p[1] == "fred":
-            return fred_points(p[2])
+        if p[1] in AGENCIES:
+            return agency_points(spec)
         if p[1] == "wb":
             return wb_points(p[2], p[3])
         if p[1] == "tally":
@@ -457,8 +465,9 @@ def sector(cik):
     return str(d.get("sic") or ""), d.get("sicDescription") or "", d.get("ownerOrg") or ""
 
 
-# US figures from FRED, government sources only (BLS, BEA, the Federal Reserve, Census, Treasury, Freddie Mac): series id,
-# title after "United States · ", question, unit. Series whose owners restrict reuse (S&P, ICE, University of Michigan) are left out.
+# US figures, government sources only (BLS, BEA, the Federal Reserve, Census, Treasury, EIA, Labor, Freddie Mac): the FRED
+# series id each was first read as (MACRO_AGENCY gives its source at the agency, which is what is read), title after
+# "United States · ", question, unit. Series whose owners restrict reuse (S&P, ICE, University of Michigan) are left out.
 FRED = (("CPIAUCSL", "consumer price index (CPI-U)", "What is the US consumer price index for all urban consumers (CPI-U, 1982-84=100), seasonally adjusted?", "index"),
         ("CPILFESL", "core consumer price index", "What is the US consumer price index less food and energy (1982-84=100), seasonally adjusted?", "index"),
         ("UNRATE", "unemployment rate", "What is the US unemployment rate, seasonally adjusted?", "percent"),
@@ -483,7 +492,7 @@ FRED = (("CPIAUCSL", "consumer price index (CPI-U)", "What is the US consumer pr
         ("GASREGW", "regular gasoline price", "What is the US average retail price of regular gasoline, per gallon?", "USD/gallon"),
         ("GFDEBTN", "federal debt", "What is the total public debt of the US federal government, in millions of dollars?", "USD mn"),
         ("WALCL", "Federal Reserve total assets", "What are the Federal Reserve's total assets, in millions of dollars?", "USD mn"),
-        ("TOTALSL", "consumer credit outstanding", "How much consumer credit is outstanding in the US, in billions of dollars?", "USD bn"),
+        ("TOTALSL", "consumer credit outstanding", "How much consumer credit is outstanding in the US, in millions of dollars?", "USD mn"),  # FRED and G.19 both give millions: "billions" was a mislabel
         ("PSAVERT", "personal saving rate", "What is the US personal saving rate?", "percent"))
 
 # The 50 states and the District of Columbia: (name, USPS code). A state's name is its subject; Georgia is named apart from
@@ -499,9 +508,9 @@ STATES = (("Alabama", "AL"), ("Alaska", "AK"), ("Arizona", "AZ"), ("Arkansas", "
           ("Washington", "WA"), ("West Virginia", "WV"), ("Wisconsin", "WI"), ("Wyoming", "WY"))
 STATE_NAME = dict((code, name) for name, code in STATES)
 
-# Each state's series on FRED, government sources only (BLS, BEA, Census, FHFA): series id ({} is the state's code), title
-# after "<State> · ", question ({} is the state's name), unit as FRED states it, and whether states are ranked by it. Each
-# id was read for all 51 on 2026-11-29. A house price index is set to 100 in 1980 in every state, so its level says how far
+# Each state's series, government sources only (BLS, BEA, Census, FHFA): the FRED series id it was first read as ({} is the
+# state's code; STATE_AGENCY gives its source at the agency, which is what is read), title after "<State> · ", question ({} is
+# the state's name), unit, and whether states are ranked by it. Each id was read for all 51 on 2026-11-29. A house price index is set to 100 in 1980 in every state, so its level says how far
 # prices have come, not how high they are: it is kept, not ranked.
 STATE_SERIES = (("{}UR", "unemployment rate", "What is the unemployment rate in {}, seasonally adjusted (BLS)?", "percent", True),
                 ("{}NA", "nonfarm payroll employment", "How many people are on nonfarm payrolls in {}, in thousands, seasonally adjusted (BLS)?", "thousand people", True),
@@ -510,13 +519,16 @@ STATE_SERIES = (("{}UR", "unemployment rate", "What is the unemployment rate in 
                 ("{}PCPI", "per capita personal income", "What is per capita personal income in {}, in dollars (BEA)?", "USD", True),
                 ("MEHOINUS{}A672N", "median household income", "What is real median household income in {}, in 2025 dollars (Census Bureau)?", "USD (2025 C-CPI-U dollars)", True),
                 ("{}STHPI", "house price index", "What is the all-transactions house price index for {} (FHFA, 1980 Q1=100)?", "index (1980 Q1=100)", False))
-STATE_OF = {pat.format(code): code for _, code in STATES for pat, *_ in STATE_SERIES}  # FRED series id -> the state it is about
+STATE_OF = {pat.format(code): code for _, code in STATES for pat, *_ in STATE_SERIES}  # FRED series id -> the state it is about (numbers not yet re-sourced)
 
 
 def state_of(skill):
-    """The state a number is about, from its skill: 'free|fred|CAUR' -> 'CA'. None for anything else, the national series too."""
+    """The state a number is about, from its skill: 'free|fred|CAUR' or 'free|bls|LASST060000000000003' -> 'CA'. None for
+    anything else, the national series too."""
     p = (skill or "").split("|")
-    return STATE_OF.get(p[2]) if len(p) > 2 and p[0] == "free" and p[1] == "fred" else None
+    if len(p) > 2 and p[0] == "free" and p[1] == "fred":
+        return STATE_OF.get(p[2])
+    return STATE_OF_SKILL.get(skill) if skill else None
 
 
 # World Bank indicators for every country: indicator, title after "<Country> · ", question ({} is the country), unit
@@ -730,3 +742,662 @@ def docker_images(n=300, per_company=6):
         out += [(f"library/{r['name']}", known.get(r["name"].lower(), r["name"])) for r in d.get("results", [])]
         url = d.get("next")
     return out[:n]
+
+
+# ---------- US figures from the agencies that make them ----------
+# FRED's terms forbid commercial use without consent and keeping its content "in any database" (doc/revenue-research.md §1).
+# The series it republishes are public domain at the agencies that produce them, so they are read from there. FRED is read
+# only to compare the two (setup_demo.py resource_macro). A key, where an agency asks for one, is read from the environment.
+#   free|bls|<series id>                                    Bureau of Labor Statistics public API (BLS_API_KEY raises its limits)
+#   free|bea|NIPA|<table>|<A|Q|M>|<series code>             Bureau of Economic Analysis, national accounts (BEA_API_KEY)
+#   free|bea|Regional|<table>|<line>|<ST>                   BEA, state accounts (BEA_API_KEY)
+#   free|census|pop|<ST>                                    Census population estimates (July 1), in thousands
+#   free|census|h08|<ST>                                    Census CPS table H-8: real median household income
+#   free|census|eits|<program>|<category>|<data type>|<yes|no>  Census economic indicators (CENSUS_API_KEY)
+#   free|fhfa|state|<ST>                                    FHFA all-transactions house price index
+#   free|frb|<package>|<series>[|scale]                     Federal Reserve Board Data Download Program (FRB_PACKAGES)
+#   free|treasury|yield|<column>                            Treasury daily par yield curve, as a monthly average
+#   free|treasury|debt                                      Treasury Debt to the Penny on the last day of each quarter, in millions
+#   free|eia|<route>|<series>|<monthly|weekly>              Energy Information Administration API v2 (EIA_API_KEY)
+#   free|dol|claims                                         Department of Labor initial jobless claims, seasonally adjusted
+#   free|freddie|pmms30                                     Freddie Mac 30-year mortgage rate: its licence covers showing it on a
+#                                                           website only, so its points stay out of the open data (sources.PAGES)
+AGENCIES = ("bls", "bea", "census", "fhfa", "frb", "treasury", "eia", "dol", "freddie")
+MACRO = ("fred",) + AGENCIES  # the sources of national and state series: a subject measured by them is a country or a state
+AGENCY_NAME = {"fred": "FRED", "bls": "BLS", "bea": "BEA", "census": "Census", "fhfa": "FHFA", "frb": "Federal Reserve", "treasury": "Treasury",
+               "eia": "EIA", "dol": "Labor Dept", "freddie": "Freddie Mac"}
+STATE_FIPS = {"AL": "01", "AK": "02", "AZ": "04", "AR": "05", "CA": "06", "CO": "08", "CT": "09", "DE": "10", "DC": "11", "FL": "12", "GA": "13",
+              "HI": "15", "ID": "16", "IL": "17", "IN": "18", "IA": "19", "KS": "20", "KY": "21", "LA": "22", "ME": "23", "MD": "24", "MA": "25",
+              "MI": "26", "MN": "27", "MS": "28", "MO": "29", "MT": "30", "NE": "31", "NV": "32", "NH": "33", "NJ": "34", "NM": "35", "NY": "36",
+              "NC": "37", "ND": "38", "OH": "39", "OK": "40", "OR": "41", "PA": "42", "RI": "44", "SC": "45", "SD": "46", "TN": "47", "TX": "48",
+              "UT": "49", "VT": "50", "VA": "51", "WA": "53", "WV": "54", "WI": "55", "WY": "56"}
+_BY_FIPS = {v: k for k, v in STATE_FIPS.items()}
+UA = {"User-Agent": "tally-catalog https://tallycatalog.com"}
+
+
+class NeedsKey(RuntimeError):
+    """The agency asks for a key and none is set: the number is skipped, never guessed."""
+
+
+class DailyLimit(RuntimeError):
+    """The agency's daily allowance of requests is used up."""
+
+
+_SECRET = re.compile(r"((?:UserID|api_key|key|registrationkey)=)[^&\s]+", re.I)
+
+
+def redact(text):
+    """A message or address with any key in it blanked, so that no key reaches a log."""
+    return _SECRET.sub(r"\1…", str(text))
+
+
+def _key(name, who):
+    k = os.environ.get(name, "").strip()
+    if not k:
+        raise NeedsKey(f"{who} needs {name} in the environment: skipped")
+    return k
+
+
+_memo_store = {}
+
+
+def _memo(key, ttl, fn):
+    """fn() kept for ttl seconds under key: the parsed form of a large file, small enough to keep."""
+    now = time.time()
+    for k in [k for k, (at, _) in _memo_store.items() if now - at > 6 * 3600]:
+        _memo_store.pop(k, None)
+    hit = _memo_store.get(key)
+    if hit and now - hit[0] < ttl:
+        return hit[1]
+    v = fn()
+    _memo_store[key] = (time.time(), v)
+    return v
+
+
+def _fetch(url, ttl=3600, form=None, body=None, binary=False):
+    """The body of an agency's page (text, or bytes): asked again after a wait when the server is busy or answers empty.
+    A small body is kept for ttl in the shared cache; an error names the address with its key blanked."""
+    ck = url + (json.dumps(body, sort_keys=True) if body is not None else "") + (json.dumps(form, sort_keys=True) if form is not None else "")
+    hit = _cache.get(ck)
+    if hit and time.time() - hit[0] < ttl:
+        return hit[1]
+    r = None
+    for attempt in range(4):
+        if form is not None or body is not None:
+            r = httpx.post(url, data=form, json=body, timeout=120, headers=UA, follow_redirects=True)
+        else:
+            r = httpx.get(url, timeout=120, headers=UA, follow_redirects=True)
+        if r.status_code == 200 and r.content:
+            break
+        if r.status_code not in (200, 403, 429, 500, 502, 503, 504):
+            break
+        time.sleep(min(float(r.headers.get("retry-after") or 0) or 5 * (attempt + 1), 30))
+    if r.status_code != 200 or not r.content:
+        raise RuntimeError(f"{redact(url)} -> {r.status_code}{' (empty)' if r.status_code == 200 else ''}")
+    got = r.content if binary else r.text
+    if len(r.content) <= CACHE_MAX_BYTES:
+        while len(_cache) >= CACHE_ENTRIES:
+            _cache.pop(min(_cache, key=lambda k: _cache[k][0]), None)
+        _cache[ck] = (time.time(), got)
+    return got
+
+
+def _num(s):
+    return float(str(s).replace(",", "").strip())
+
+
+def _period_day(p):
+    """'2026Q2' -> '2026-04-01', '2026M10' or '2026-10' -> '2026-10-01', '2026' -> '2026-01-01', a day stays a day.
+    A month, quarter or year is dated by its first day, as the series' FRED copies were."""
+    p = p.strip()
+    if re.fullmatch(r"\d{4}Q[1-4]", p):
+        return f"{p[:4]}-{(int(p[5]) - 1) * 3 + 1:02d}-01"
+    if re.fullmatch(r"\d{4}M\d\d", p):
+        return f"{p[:4]}-{p[5:]}-01"
+    if re.fullmatch(r"\d{4}-\d\d", p):
+        return p + "-01"
+    if re.fullmatch(r"\d{4}", p):
+        return p + "-01-01"
+    return p[:10]
+
+
+def _mdy(s):
+    """'11/27/2026' -> '2026-11-27'."""
+    m, d, y = s.strip().strip('"').split("/")
+    return f"{int(y):04d}-{int(m):02d}-{int(d):02d}"
+
+
+# --- Bureau of Labor Statistics ---
+BLS = "https://api.bls.gov/publicAPI/v2/timeseries/data/"
+# the first year each kind of series has values: a request for years before it is wasted
+BLS_START = (("CES0000000001", 1939), ("WPU", 1913), ("CUSR0000SA0L1E", 1957), ("CUSR", 1947), ("LNS", 1948), ("JTS", 2000), ("LASST", 1976), ("SMS", 1990))
+_bls_used = ["", 0]  # (day, requests this process made that day)
+_bls_hist = {}  # series id -> (read at, [(YYYY-MM-01, value)])
+
+
+def bls_limits():
+    """(key, series a request, years a request, requests a day): with a registration key 50, 20 and 500; without, 25, 10 and 25."""
+    k = os.environ.get("BLS_API_KEY", "").strip()
+    return (k, 50, 20, 500) if k else (None, 25, 10, 25)
+
+
+def bls_start(sid):
+    return next((y for pre, y in BLS_START if sid.startswith(pre)), 1990)
+
+
+def _bls_post(ids, y0, y1):
+    """{series id: [(YYYY-MM-01, value)]} for up to a request's worth of series and years. Monthly values only (M13, the
+    annual average, is left out); a value BLS marks as missing is left out."""
+    key, per, years, daily = bls_limits()
+    assert len(ids) <= per and y1 - y0 < years, (len(ids), y0, y1)
+    day = time.strftime("%Y-%m-%d")
+    if _bls_used[0] != day:
+        _bls_used[:] = [day, 0]
+    if _bls_used[1] >= daily:
+        raise DailyLimit(f"BLS allows {daily} requests a day {'with this key' if key else 'without a key (set BLS_API_KEY for 500)'}: used up")
+    _bls_used[1] += 1
+    body = {"seriesid": list(ids), "startyear": str(y0), "endyear": str(y1)} | ({"registrationkey": key} if key else {})
+    d = json.loads(_fetch(BLS, ttl=6 * 3600, body=body))
+    if d.get("status") != "REQUEST_SUCCEEDED":
+        msg = redact(" ".join(d.get("message") or []))[:200]
+        if "threshold" in msg.lower():
+            _bls_used[1] = daily  # BLS counts every client of this address or key: once it says so, ask no more today
+            raise DailyLimit(f"BLS {d.get('status')}: {msg}")
+        raise RuntimeError(f"BLS {d.get('status')}: {msg}")
+    out = {}
+    for s in (d.get("Results") or {}).get("series", []):
+        pts = out.setdefault(s["seriesID"], [])
+        for x in s.get("data", []):
+            if re.fullmatch(r"M(0[1-9]|1[0-2])", x.get("period", "")):
+                try:
+                    pts.append((f'{x["year"]}-{x["period"][1:]}-01', _num(x["value"])))
+                except ValueError:
+                    continue
+    return out
+
+
+def bls_history(ids):
+    """{series id: [(YYYY-MM-01, value)], oldest first} over each series' whole past, in as few requests as BLS allows: the
+    series are taken in batches (50 a request with a key, 25 without), each batch over its years in steps (20 years, or 10).
+    A batch is kept only when all its requests answered: a series is read whole or not at all. Kept for six hours."""
+    _, per, years, _ = bls_limits()
+    this, now = int(time.strftime("%Y")), time.time()
+    want = sorted((s for s in dict.fromkeys(ids) if not (s in _bls_hist and now - _bls_hist[s][0] < 6 * 3600)), key=bls_start)
+    for i in range(0, len(want), per):
+        batch, got = want[i:i + per], {}
+        for a in range(min(bls_start(s) for s in batch), this + 1, years):
+            for sid, pts in _bls_post(batch, a, min(a + years - 1, this)).items():
+                got.setdefault(sid, []).extend(pts)
+        for sid in batch:
+            _bls_hist[sid] = (time.time(), sorted(set(got.get(sid, []))))
+    return {s: _bls_hist[s][1] for s in ids if s in _bls_hist}
+
+
+def prefetch(specs):
+    """Read the BLS series among these skills together, in as few requests as BLS allows, before they are read one by one."""
+    ids = [s.split("|")[2] for s in specs if s.startswith("free|bls|")]
+    if ids:
+        try:
+            bls_history(ids)
+        except Exception as e:
+            print("BLS not read in one go:", redact(e)[:200], flush=True)
+
+
+def _bls_latest(sid):
+    """The last two years of a BLS series. Every BLS series Tally maps is asked for at once (a request per 50), so the weekly
+    round of a hundred BLS numbers costs a few requests, not one each."""
+    if sid in _bls_hist and time.time() - _bls_hist[sid][0] < 6 * 3600:
+        return _bls_hist[sid][1]
+    _, per, _, _ = bls_limits()
+    this = int(time.strftime("%Y"))
+
+    def fetch(ids):
+        out = {}
+        for i in range(0, len(ids), per):
+            out |= _bls_post(ids[i:i + per], this - 1, this)
+        return out
+    got = _memo(("bls-latest",), 6 * 3600, lambda: fetch(bls_known()))
+    if sid not in got:
+        got[sid] = fetch([sid]).get(sid, [])
+    return sorted(got[sid])
+
+
+def bls_known():
+    """Every BLS series id the agency mapping uses, national and state."""
+    out = [s.split("|")[2] for s, _ in MACRO_AGENCY.values() if s.startswith("free|bls|")]
+    out += [state_spec(pat, code).split("|")[2] for pat in STATE_AGENCY for _, code in STATES if STATE_AGENCY[pat][0].startswith("free|bls|")]
+    return list(dict.fromkeys(out))
+
+
+# --- Bureau of Economic Analysis ---
+BEA = "https://apps.bea.gov/api/data"
+
+
+def _bea(params):
+    key = _key("BEA_API_KEY", "BEA")
+    q = "&".join(f"{k}={v}" for k, v in params.items())
+    d = json.loads(_fetch(f"{BEA}?UserID={key}&method=GetData&ResultFormat=JSON&{q}", ttl=6 * 3600))["BEAAPI"]
+    res = d.get("Results") or {}
+    res = res[0] if isinstance(res, list) and res else res
+    err = d.get("Error") or (res.get("Error") if isinstance(res, dict) else None)
+    if err:
+        raise RuntimeError(f"BEA: {redact(json.dumps(err))[:200]}")
+    return res.get("Data") or []
+
+
+def _bea_regional(table, line):
+    """{USPS code: [(YYYY-01-01, value)]} for one line of a BEA state table, every state at once. BEA has renamed tables
+    with and without a trailing N (SAGDP9N, SAGDP9): the other name is tried when the first is refused."""
+    def fetch():
+        try:
+            rows = _bea({"datasetname": "Regional", "TableName": table, "LineCode": line, "GeoFips": "STATE", "Year": "ALL"})
+        except RuntimeError:
+            rows = _bea({"datasetname": "Regional", "TableName": table[:-1] if table.endswith("N") else table + "N", "LineCode": line, "GeoFips": "STATE", "Year": "ALL"})
+        out = {}
+        for x in rows:
+            st = _BY_FIPS.get(str(x.get("GeoFips", ""))[:2]) if str(x.get("GeoFips", "")).endswith("000") else None
+            try:
+                v = _num(x["DataValue"])
+            except (ValueError, KeyError):
+                continue
+            if st:
+                out.setdefault(st, []).append((_period_day(x["TimePeriod"]), v))
+        return {k: sorted(v) for k, v in out.items()}
+    return _memo(("bea-reg", table, line), 6 * 3600, fetch)
+
+
+def _bea_nipa(table, freq):
+    """{series code: [(date, value)]} for a national accounts table at one frequency."""
+    def fetch():
+        out = {}
+        for x in _bea({"datasetname": "NIPA", "TableName": table, "Frequency": freq, "Year": "ALL"}):
+            try:
+                out.setdefault(x["SeriesCode"], []).append((_period_day(x["TimePeriod"]), _num(x["DataValue"])))
+            except (ValueError, KeyError):
+                continue
+        return {k: sorted(set(v)) for k, v in out.items()}
+    return _memo(("bea-nipa", table, freq), 6 * 3600, fetch)
+
+
+BEA_PAGES = {"T10105": "https://apps.bea.gov/iTable/?reqid=19&step=2&isuri=1&categories=survey#eyJhcHBpZCI6MTksInN0ZXBzIjpbMSwyLDNdLCJkYXRhIjpbWyJjYXRlZ29yaWVzIiwiU3VydmV5Il0sWyJOSVBBX1RhYmxlX0xpc3QiLCI1Il1dfQ==",
+             "T10106": "https://apps.bea.gov/iTable/?reqid=19&step=2&isuri=1&categories=survey#eyJhcHBpZCI6MTksInN0ZXBzIjpbMSwyLDNdLCJkYXRhIjpbWyJjYXRlZ29yaWVzIiwiU3VydmV5Il0sWyJOSVBBX1RhYmxlX0xpc3QiLCI2Il1dfQ=="}
+BEA_PAGE = {"NIPA": "https://www.bea.gov/data/gdp/gross-domestic-product", "T20600": "https://www.bea.gov/data/income-saving/personal-saving-rate",
+            "T20804": "https://www.bea.gov/data/personal-consumption-expenditures-price-index", "SAGDP9": "https://www.bea.gov/data/gdp/gdp-state",
+            "SAINC1": "https://www.bea.gov/data/income-saving/personal-income-by-state"}
+
+
+# --- Census Bureau ---
+POP_FILES = ("https://www2.census.gov/programs-surveys/popest/datasets/2000-2010/intercensal/state/st-est00int-alldata.csv",
+             "https://www2.census.gov/programs-surveys/popest/datasets/2010-2020/state/totals/nst-est2020-alldata.csv",
+             "https://www2.census.gov/programs-surveys/popest/datasets/2020-{v}/state/totals/NST-EST{v}-ALLDATA.csv")
+H08 = "https://www2.census.gov/programs-surveys/cps/tables/time-series/historical-income-households/h08.xlsx"
+CENSUS_PAGE = {"pop": "https://www.census.gov/programs-surveys/popest/data/tables.html",
+               "h08": "https://www.census.gov/data/tables/time-series/demo/income-poverty/historical-income-households.html",
+               "eits": "https://www.census.gov/econ/currentdata/"}
+
+
+def census_population():
+    """{USPS code or 'US': {year: people in thousands}}, July 1 of each year from 2000: the 2000s from the intercensal
+    estimates, the 2010s from the Vintage 2020 estimates, and since 2020 from the newest vintage. FRED's copy reaches back
+    to 1900 from older tables that have no machine-readable file: those years are not carried over."""
+    def rows(url):
+        return list(csv.DictReader(io.StringIO(_fetch(url, ttl=24 * 3600))))
+
+    def fetch():
+        out = {}
+
+        def put(fips, row, years):
+            code = "US" if fips == "00" else _BY_FIPS.get(fips)
+            for y in years:
+                v = row.get(f"POPESTIMATE{y}")
+                if code and v not in (None, "", "X"):
+                    out.setdefault(code, {})[y] = int(v) / 1000
+        for r in rows(POP_FILES[0]):
+            if (r.get("SEX"), r.get("ORIGIN"), r.get("RACE"), r.get("AGEGRP")) == ("0", "0", "0", "0"):
+                put(r["STATE"].zfill(2), r, range(2000, 2010))
+        for r in rows(POP_FILES[1]):
+            if r.get("SUMLEV") in ("010", "040"):
+                put(r["STATE"].zfill(2), r, range(2010, 2020))
+        this = int(time.strftime("%Y"))
+        for v in range(this, 2023, -1):  # the newest vintage there is: Vintage N comes out each December
+            try:
+                latest = rows(POP_FILES[2].format(v=v))
+            except RuntimeError:
+                continue
+            for r in latest:
+                if r.get("SUMLEV") in ("010", "040"):
+                    put(r["STATE"].zfill(2), r, range(2020, v + 1))
+            break
+        return out
+    return _memo(("census-pop",), 24 * 3600, fetch)
+
+
+def _xlsx_rows(data):
+    """The first sheet of an Excel file as rows of text cells, by column position (standard library only)."""
+    import zipfile
+    import xml.etree.ElementTree as ET
+    ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+    z = zipfile.ZipFile(io.BytesIO(data))
+    shared = []
+    if "xl/sharedStrings.xml" in z.namelist():
+        shared = ["".join(t.text or "" for t in si.iter(ns + "t")) for si in ET.fromstring(z.read("xl/sharedStrings.xml")).iter(ns + "si")]
+    sheet = next(n for n in sorted(z.namelist()) if n.startswith("xl/worksheets/sheet"))
+    out = []
+    for row in ET.fromstring(z.read(sheet)).iter(ns + "row"):
+        cells = {}
+        for c in row.iter(ns + "c"):
+            col = 0
+            for ch in re.match(r"[A-Z]+", c.get("r", "A")).group(0):
+                col = col * 26 + ord(ch) - 64
+            v, t = c.find(ns + "v"), c.get("t")
+            if t == "inlineStr":
+                cells[col - 1] = "".join(x.text or "" for x in c.iter(ns + "t"))
+            elif v is not None:
+                cells[col - 1] = shared[int(v.text)] if t == "s" else v.text
+        out.append([cells.get(i) for i in range(max(cells) + 1)] if cells else [])
+    return out
+
+
+def census_h08():
+    """{USPS code or 'US': {year: real median household income}} from Census table H-8 (CPS ASEC), the block in constant
+    dollars. Where a year has two estimates (2013 and 2017, from a change in the survey), the first listed, the newer one, is kept."""
+    def fetch():
+        rows, out, block, years = _xlsx_rows(_fetch(H08, ttl=24 * 3600, binary=True)), {}, False, {}
+        names = {name.split(" (")[0]: code for name, code in STATES} | {"United States": "US"}
+        for r in rows:
+            first = (r[0] or "").strip() if r else ""
+            if re.fullmatch(r"\d{4} Dollars", first):  # the block in constant dollars follows the one in current dollars
+                block, years = True, {}
+                continue
+            if not block:
+                continue
+            if first == "State":
+                for i, c in enumerate(r):
+                    m = re.match(r"(\d{4})", (c or "").strip())
+                    if i and m and int(m.group(1)) not in years.values():
+                        years[i] = int(m.group(1))
+                continue
+            if first in names and years:
+                for i, y in years.items():
+                    try:
+                        out.setdefault(names[first], {})[y] = _num(r[i])
+                    except (ValueError, TypeError, IndexError):
+                        continue
+        return out
+    return _memo(("census-h08",), 24 * 3600, fetch)
+
+
+def census_eits(program, category, dtype, adjusted):
+    """[(YYYY-MM-01, value)] from the Census economic indicators time series (CENSUS_API_KEY)."""
+    key = _key("CENSUS_API_KEY", "Census economic indicators")
+    url = (f"https://api.census.gov/data/timeseries/eits/{program}?get=cell_value,time_slot_id&for=us:*&time=from+1959"
+           f"&category_code={category}&data_type_code={dtype}&seasonally_adj={adjusted}&key={key}")
+    rows = json.loads(_fetch(url, ttl=6 * 3600))
+    head = rows[0]
+    out = []
+    for r in rows[1:]:
+        x = dict(zip(head, r))
+        try:
+            out.append((_period_day(x["time"]), _num(x["cell_value"])))
+        except (ValueError, KeyError):
+            continue
+    return sorted(set(out))
+
+
+# --- Federal Housing Finance Agency ---
+FHFA_STATE = "https://www.fhfa.gov/hpi/download/quarterly_datasets/hpi_at_state.csv"
+FHFA_PAGE = "https://www.fhfa.gov/data/hpi/datasets?tab=quarterly-data"
+
+
+def fhfa_states():
+    """{USPS code: [(quarter's first day, index)]} from FHFA's all-transactions state index (1980 Q1=100, not seasonally adjusted)."""
+    def fetch():
+        out = {}
+        for r in csv.reader(io.StringIO(_fetch(FHFA_STATE, ttl=24 * 3600))):
+            try:
+                out.setdefault(r[0].strip(), []).append((f"{int(r[1])}-{(int(r[2]) - 1) * 3 + 1:02d}-01", _num(r[3])))
+            except (ValueError, IndexError):
+                continue
+        return {k: sorted(v) for k, v in out.items()}
+    return _memo(("fhfa",), 24 * 3600, fetch)
+
+
+# --- Federal Reserve Board: Data Download Program packages (release, package id, how many observations to ask for) ---
+FRB_PACKAGES = {"H15": ("H15", "d7e27b7b09a3a7feae95b9c61781fcd8", ""),  # selected interest rates, monthly averages
+                "H6": ("H6", "798e2796917702a5f8423426ba7e6b42", ""),  # money stock, monthly
+                "G19": ("G19", "696245eb361e0a8bc89b8e5b01cc971b", ""),  # consumer credit outstanding, seasonally adjusted
+                "H41": ("H41", "ccfdc0c8cb86be87af324da79a6f8826", "1500"),  # H.4.1 table 5 (whole history is refused; 1,500 weeks reach 1998)
+                "G17": ("G17", "403cc340ea3a19566b30770b9e4793ab", "")}  # industrial production, major aggregates
+
+
+def frb_points(package, series):
+    """[(date, value)] for one series of a Board package: a month is dated by its first day, a week by its own day."""
+    def fetch():
+        rel, pid, last = FRB_PACKAGES[package]
+        url = (f"https://www.federalreserve.gov/datadownload/Output.aspx?rel={rel}&series={pid}&lastobs={last}&from=&to="
+               "&filetype=csv&label=include&layout=seriescolumn&type=package")
+        rows = list(csv.reader(io.StringIO(_fetch(url, ttl=6 * 3600))))
+        head = next((r for r in rows if r and r[0] == "Time Period"), None)
+        if not head or series not in head:
+            raise RuntimeError(f"Federal Reserve {package}: no series {series}")
+        i, out = head.index(series), []
+        for r in rows[rows.index(head) + 1:]:
+            try:
+                out.append((_period_day(r[0]), _num(r[i])))
+            except (ValueError, IndexError):
+                continue  # ND, NA: no value that period
+        return out
+    return _memo(("frb", package, series), 6 * 3600, fetch)
+
+
+# --- US Treasury ---
+TREASURY_YIELDS = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{y}/all"
+                   "?type=daily_treasury_yield_curve&field_tdr_date_value={y}&page&_format=csv")
+TREASURY_YIELD_PAGE = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve"
+DEBT = "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny?fields=record_date,tot_pub_debt_out_amt&sort=record_date&page%5Bsize%5D=10000"
+DEBT_PAGE = "https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/"
+
+
+def treasury_yield(col):
+    """[(YYYY-MM-01, average)] of one maturity of the daily par yield curve ('10 Yr'), month by month since 1990, rounded to
+    two decimals as the Board's H.15 rounds it. The month still under way is left out. Treasury's site takes about 20 seconds
+    a year to answer (2026-11-29), so the whole history takes about twelve minutes; past years are kept for 30 days."""
+    def fetch():
+        this, month, days = int(time.strftime("%Y")), time.strftime("%Y-%m"), {}
+        for y in range(1990, this + 1):
+            rows = list(csv.reader(io.StringIO(_fetch(TREASURY_YIELDS.format(y=y), ttl=(30 if y < this else 1) * 24 * 3600))))
+            if not rows or col not in rows[0]:
+                continue
+            i = rows[0].index(col)
+            for r in rows[1:]:
+                try:
+                    d, v = _mdy(r[0]), _num(r[i])
+                except (ValueError, IndexError):
+                    continue
+                if d[:7] < month:
+                    days.setdefault(d[:7], []).append(v)
+        return [(m + "-01", round(sum(v) / len(v) + 1e-9, 2)) for m, v in sorted(days.items())]
+    return _memo(("treasury", col), 6 * 3600, fetch)
+
+
+def treasury_debt():
+    """[(quarter's first day, total public debt outstanding in millions)] from the last day each quarter has a value, since
+    1993 (Debt to the Penny). The quarter still under way is left out."""
+    def fetch():
+        d = json.loads(_fetch(DEBT, ttl=6 * 3600))
+        last = {}
+        for x in d.get("data", []):
+            y, m = int(x["record_date"][:4]), int(x["record_date"][5:7])
+            last[f"{y}-{(m - 1) // 3 * 3 + 1:02d}-01"] = round(_num(x["tot_pub_debt_out_amt"]) / 1e6)
+        now = time.strftime("%Y-%m")
+        current = f"{now[:4]}-{(int(now[5:]) - 1) // 3 * 3 + 1:02d}-01"
+        return sorted((k, v) for k, v in last.items() if k < current)
+    return _memo(("debt",), 6 * 3600, fetch)
+
+
+# --- Energy Information Administration ---
+def eia_points(route, series, freq):
+    key = _key("EIA_API_KEY", "EIA")
+    url = (f"https://api.eia.gov/v2/{route}/data/?api_key={key}&frequency={freq}&data%5B0%5D=value&facets%5Bseries%5D%5B%5D={series}"
+           "&sort%5B0%5D%5Bcolumn%5D=period&sort%5B0%5D%5Bdirection%5D=asc&length=5000")
+    out = []
+    for x in json.loads(_fetch(url, ttl=6 * 3600)).get("response", {}).get("data", []):
+        try:
+            out.append((_period_day(x["period"]), _num(x["value"])))
+        except (ValueError, KeyError, TypeError):
+            continue
+    return sorted(set(out))
+
+
+# --- Department of Labor ---
+DOL_CLAIMS = "https://oui.doleta.gov/unemploy/wkclaims/report.asp"
+DOL_PAGE = "https://oui.doleta.gov/unemploy/claims.asp"
+
+
+def dol_claims():
+    """[(week ending, initial claims, seasonally adjusted)] for the nation, weekly since 1967."""
+    def fetch():
+        import xml.etree.ElementTree as ET
+        this = int(time.strftime("%Y"))
+        text = _fetch(DOL_CLAIMS, ttl=6 * 3600, form={"level": "us", "final_yr": str(this + 1), "strtdate": "1967", "enddate": str(this), "filetype": "xml", "submit": "Submit"})
+        out = []
+        for w in ET.fromstring(text.replace("&#160;", "")).iter("week"):
+            try:
+                out.append((_mdy(w.findtext("weekEnded")), _num(w.find("InitialClaims").findtext("SA"))))
+            except (ValueError, AttributeError, TypeError):
+                continue
+        return sorted(out)
+    return _memo(("dol",), 6 * 3600, fetch)
+
+
+# --- Freddie Mac (shown on pages only: sources.PAGES) ---
+PMMS = "https://www.freddiemac.com/pmms/docs/PMMS_history.csv"
+PMMS_PAGE = "https://www.freddiemac.com/pmms"
+
+
+def pmms(col="pmms30"):
+    """[(the Thursday of the survey, rate)] from Freddie Mac's Primary Mortgage Market Survey history."""
+    def fetch():
+        out = []
+        for r in csv.DictReader(io.StringIO(_fetch(PMMS, ttl=6 * 3600))):
+            try:
+                out.append((_mdy(r["date"]), _num(r[col])))
+            except (ValueError, KeyError, AttributeError):
+                continue
+        return sorted(out)
+    return _memo(("pmms", col), 6 * 3600, fetch)
+
+
+def agency_points(spec, latest=False):
+    """[(YYYY-MM-DD, value, the agency's own page, note)], oldest first, for a free|<agency>|… skill. latest=True asks only
+    for what the newest value needs (for BLS: the last two years, shared by every BLS number)."""
+    p = spec.split("|")
+    src, page, what, scale = p[1], "", spec, 1.0
+    weekly = False
+    if src == "bls":
+        pts, page, what = (_bls_latest(p[2]) if latest else bls_history([p[2]]).get(p[2], [])), f"https://data.bls.gov/timeseries/{p[2]}", f"series {p[2]}"
+    elif src == "bea" and p[2] == "NIPA":
+        pts, page, what = _bea_nipa(p[3], p[4]).get(p[5], []), BEA_PAGE.get(p[3], BEA_PAGE["NIPA"]), f"table {p[3]}, series {p[5]}"
+    elif src == "bea":
+        pts, page, what = _bea_regional(p[3], p[4]).get(p[5], []), BEA_PAGE.get(p[3].rstrip("N"), "https://apps.bea.gov/regional/"), f"table {p[3]}, line {p[4]}, {p[5]}"
+    elif src == "census" and p[2] in ("pop", "h08"):
+        d = (census_population() if p[2] == "pop" else census_h08()).get(p[3], {})
+        pts, page = [(f"{y}-01-01", v) for y, v in sorted(d.items())], CENSUS_PAGE[p[2]]
+        what = ("population estimates (July 1), " if p[2] == "pop" else "table H-8, ") + p[3]
+    elif src == "census":
+        pts, page, what = census_eits(*p[3:7]), CENSUS_PAGE["eits"], f"{p[3]} {p[4]} {p[5]}"
+    elif src == "fhfa":
+        pts, page, what = fhfa_states().get(p[3], []), FHFA_PAGE, f"all-transactions house price index, {p[3]}"
+    elif src == "frb":
+        pts, page, what = frb_points(p[2], p[3]), f"https://www.federalreserve.gov/datadownload/Choose.aspx?rel={FRB_PACKAGES[p[2]][0]}", f"{p[2]} series {p[3]}"
+        scale, weekly = (float(p[4]) if len(p) > 4 else 1.0), p[3].endswith(".WW")
+    elif src == "treasury" and p[2] == "yield":
+        pts, page, what = treasury_yield(p[3]), TREASURY_YIELD_PAGE, f"par yield curve, {p[3]}, monthly average"
+    elif src == "treasury":
+        pts, page, what = treasury_debt(), DEBT_PAGE, "Debt to the Penny, total public debt outstanding, last day of the quarter"
+    elif src == "eia":
+        pts, page, what = eia_points(p[2], p[3], p[4]), f"https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s={p[3]}&f={'W' if p[4] == 'weekly' else 'M'}", f"series {p[3]}"
+        weekly = p[4] == "weekly"
+    elif src == "dol":
+        pts, page, what, weekly = dol_claims(), DOL_PAGE, "initial claims, seasonally adjusted", True
+    elif src == "freddie":
+        pts, page, what, weekly = pmms(p[2]), PMMS_PAGE, "Primary Mortgage Market Survey, 30-year fixed", True
+    else:
+        raise RuntimeError(f"unknown agency source {spec}")
+    when = "period ending" if weekly else "period beginning"
+    return [(d, round(v * scale, 6) if scale != 1.0 else v, page, f"{AGENCY_NAME[src]} {what}, {when} {d}") for d, v in pts]
+
+
+# Each national FRED series (FRED above) and its source at the agency that makes it, with how the two differ ("" when they
+# are the same definition, units and seasonal adjustment).
+MACRO_AGENCY = {
+    "CPIAUCSL": ("free|bls|CUSR0000SA0", ""),
+    "CPILFESL": ("free|bls|CUSR0000SA0L1E", ""),
+    "UNRATE": ("free|bls|LNS14000000", ""),
+    "CIVPART": ("free|bls|LNS11300000", ""),
+    "PAYEMS": ("free|bls|CES0000000001", ""),
+    "JTSJOL": ("free|bls|JTS000000000000000JOL", ""),
+    "PPIACO": ("free|bls|WPU00000000", ""),
+    "FEDFUNDS": ("free|frb|H15|RIFSPFF_N.M", ""),
+    "GS10": ("free|frb|H15|RIFLGFCY10_N.M", "the Board's H.15 monthly average of Treasury's daily yields, the series FRED copies (back to 1953); "
+                                             "free|treasury|yield|10 Yr gives the same averages from Treasury itself, but only since 1990"),
+    "GS2": ("free|frb|H15|RIFLGFCY02_N.M", "as GS10 (H.15, back to 1976); free|treasury|yield|2 Yr from 1990"),
+    "M2SL": ("free|frb|H6|M2.M", ""),
+    "TOTALSL": ("free|frb|G19|DTCTL.M", "same values (millions); the number was labelled billions, which resource_macro corrects"),
+    "WALCL": ("free|frb|H41|RESPPMA_N.WW", ""),
+    "INDPRO": ("free|frb|G17|IP.B50001.S", ""),
+    "GDP": ("free|bea|NIPA|T10105|Q|A191RC", ""),
+    "GDPC1": ("free|bea|NIPA|T10106|Q|A191RX", ""),
+    "PCEPI": ("free|bea|NIPA|T20804|M|DPCERG", ""),
+    "PSAVERT": ("free|bea|NIPA|T20600|M|A072RC", ""),
+    "RSAFS": ("free|census|eits|marts|44X72|SM|yes", "Census codes not yet read with a key: confirm in the dry run"),
+    "HOUST": ("free|census|eits|resconst|STARTS|TOTAL|yes", "Census codes not yet read with a key: confirm in the dry run"),
+    "GFDEBTN": ("free|treasury|debt", "Debt to the Penny begins in 1993 (FRED's copy in 1966); the value on the quarter's last day, rounded to millions; "
+                                      "3 of 133 quarters differed from FRED's on 2026-11-29 (2020 Q1 by 2%)"),
+    "MCOILWTICO": ("free|eia|petroleum/pri/spt|RWTC|monthly", ""),
+    "GASREGW": ("free|eia|petroleum/pri/gnd|EMM_EPMR_PTE_NUS_DPG|weekly", ""),
+    "ICSA": ("free|dol|claims", "same values; Labor's claims database runs about three weeks behind its Thursday press release, which FRED copies"),
+    "MORTGAGE30US": ("free|freddie|pmms30", "Freddie Mac's own file; its licence covers showing it on a website, so it stays on its page and out of the open data"),
+    # MSPUS (median sales price of houses sold, quarterly) has no reader yet: Census publishes it only in quarterly tables
+}
+
+# Each state series (STATE_SERIES above): its source at the agency, {code} the state's USPS code and {fips} its FIPS code,
+# and how the two differ.
+STATE_AGENCY = {
+    "{}UR": ("free|bls|LASST{fips}0000000000003", ""),
+    "{}NA": ("free|bls|SMS{fips}000000000000001", ""),
+    "{}POP": ("free|census|pop|{code}", "Census files begin in 2000 (FRED's copy in 1900); the 2010s are the Vintage 2020 estimates"),
+    "{}RGSP": ("free|bea|Regional|SAGDP9|1|{code}", ""),
+    "{}PCPI": ("free|bea|Regional|SAINC1|3|{code}", ""),
+    "MEHOINUS{}A672N": ("free|census|h08|{code}", ""),
+    "{}STHPI": ("free|fhfa|state|{code}", ""),
+}
+
+
+def state_spec(pat, code):
+    return STATE_AGENCY[pat][0].format(code=code, fips=STATE_FIPS[code])
+
+
+STATE_OF_SKILL = {state_spec(pat, code): code for _, code in STATES for pat in STATE_AGENCY}
+
+
+def agency_for(fred_id):
+    """(agency skill, how it differs) for a FRED series id, national or state; None when there is no agency source for it."""
+    if fred_id in MACRO_AGENCY:
+        return MACRO_AGENCY[fred_id]
+    code = STATE_OF.get(fred_id)
+    for pat, (_, diff) in STATE_AGENCY.items():
+        if code and pat.format(code) == fred_id:
+            return state_spec(pat, code), diff
+    return None
+
+
+def definition(fred_id):
+    """(question, unit) a national number should carry, from FRED above; None for a state series (their wording is unchanged)."""
+    return next(((q, unit) for sid, _, q, unit in FRED if sid == fred_id), None)
+
+
+def needs_key(spec):
+    """The environment variable an agency skill needs ('' when none; BLS works without one, within smaller limits)."""
+    p = (spec or "").split("|")
+    return {"bea": "BEA_API_KEY", "eia": "EIA_API_KEY"}.get(p[1] if len(p) > 1 else "") or ("CENSUS_API_KEY" if p[1:3] == ["census", "eits"] else "")

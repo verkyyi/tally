@@ -1,4 +1,5 @@
-"""The US-states lane: each state's FRED series (free_sources.STATE_SERIES), the "US state" type, its hub and its rankings."""
+"""The US-states lane: each state's series (free_sources.STATE_SERIES, read from its agency: STATE_AGENCY), the "US state"
+type, its hub and its rankings."""
 import os
 os.environ['TALLY_AUTOSYNC'] = '0'
 
@@ -69,12 +70,12 @@ class StateSourceTests(unittest.TestCase):
             countries = {n for _, n in fs.countries()}
         self.assertFalse(countries & {n for n, _ in fs.STATES})
 
-    def test_fred_reads_a_state_series(self):
+    def test_fred_reads_a_state_series_to_compare(self):
         fs._cache.clear()
         get = fake_fred({"CAUR": [("2026-09-01", "5.1"), ("2026-10-01", "5.0")]})
         with patch("free_sources.httpx.get", get), patch("free_sources.FRED_GAP", 0):
-            self.assertEqual([p[:2] for p in fs.history("free|fred|CAUR")], [("2026-09-01", 5.1), ("2026-10-01", 5.0)])
-            self.assertEqual(fs.read("free|fred|CAUR")["evidence_url"], "https://fred.stlouisfed.org/series/CAUR")
+            self.assertEqual([p[:2] for p in fs.fred_points("CAUR")], [("2026-09-01", 5.1), ("2026-10-01", 5.0)])
+            self.assertEqual(fs.fred_points("CAUR")[0][2], "https://fred.stlouisfed.org/series/CAUR")
         self.assertEqual(get.asked, ["CAUR"])  # read once, then kept
 
     def test_fred_turning_a_burst_away_is_waited_out(self):
@@ -186,39 +187,67 @@ class StatePagesTests(unittest.TestCase):
 
 class StatesCommandTests(unittest.TestCase):
     def setUp(self):
+        from test_agencies import clear
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         p = patch('db.DB_PATH', tmp.name + '/test.db'); p.start(); self.addCleanup(p.stop)
         db.init()
-        fs._cache.clear()
-        self.addCleanup(fs._cache.clear)
+        clear()
+        self.addCleanup(clear)
+        p = patch.dict(os.environ, {"BEA_API_KEY": "test-key"}); p.start(); self.addCleanup(p.stop)
+        p = patch("free_sources.time.sleep", lambda s: None); p.start(); self.addCleanup(p.stop)
+
+    def net(self, code="VT", fips="50", name="Vermont", skip=()):
+        """Every agency answering for one state, two years each; an agency named in skip has nothing for it."""
+        from agency_fakes import Net, pop_files
+        n = Net(bls={} if "bls" in skip else {f"LASST{fips}0000000000003": [("2024-01", 1.5), ("2025-01", 2.5)], f"SMS{fips}000000000000001": [("2024-01", 1.5), ("2025-01", 2.5)]},
+                bea_regional={} if "bea" in skip else {("SAGDP9", "1"): {fips: [("2024", 1.5), ("2025", 2.5)]}, ("SAINC1", "3"): {fips: [("2024", 1.5), ("2025", 2.5)]}},
+                pop=pop_files({fips: {2024: 1500, 2025: 2500}}), h08={name: {2024: 1.5, 2025: 2.5}},
+                fhfa={} if "fhfa" in skip else {code: [(2024, 1, 1.5), (2025, 1, 2.5)]})
+        for verb in ("get", "post"):
+            p = patch(f"free_sources.httpx.{verb}", getattr(n, verb)); p.start(); self.addCleanup(p.stop)
+        return n
 
     def test_creates_every_series_of_a_state_with_its_history(self):
         import setup_demo
-        series = {pat.format("VT"): [("2024-01-01", "1.5"), ("2025-01-01", "2.5")] for pat, *_ in fs.STATE_SERIES}
-        get = fake_fred(series)
-        with patch("free_sources.httpx.get", get), patch("free_sources.FRED_GAP", 0), patch.object(sys, "argv", ["x", "states", "vt"]):
+        n = self.net()
+        with patch.object(sys, "argv", ["x", "states", "vt"]):
             setup_demo.states()
+            asked = len(n.asked)
             setup_demo.states()  # again: nothing new
         ms = {m["title"]: m for m in db.q("SELECT * FROM metrics")}
         self.assertEqual(len(ms), len(fs.STATE_SERIES))
         ur = ms["Vermont · unemployment rate"]
-        self.assertEqual((ur["company"], ur["skill"], ur["unit"], ur["template_id"]), ("Vermont", "free|fred|VTUR", "percent", "fred:STUR"))
+        self.assertEqual((ur["company"], ur["skill"], ur["unit"], ur["template_id"]), ("Vermont", "free|bls|LASST500000000000003", "percent", "fred:STUR"))
+        self.assertEqual(ur["source_url"], "https://data.bls.gov/timeseries/LASST500000000000003")
         self.assertEqual(ur["question"], "What is the unemployment rate in Vermont, seasonally adjusted (BLS)?")
+        self.assertEqual(ms["Vermont · real GDP"]["skill"], "free|bea|Regional|SAGDP9|1|VT")
         self.assertEqual(ms["Vermont · real GDP"]["unit"], "USD mn (chained 2017)")
         self.assertEqual([p["value"] for p in core.series(ur["id"])], [1.5, 2.5])
+        self.assertEqual([p["value"] for p in core.series(ms["Vermont · population"]["id"])], [1.5, 2.5])  # people, in thousands
+        self.assertFalse([m for m in ms.values() if "fred" in (m["skill"] or "") or "fred" in (m["source_url"] or "")])
         self.assertEqual(db.one("SELECT COUNT(*) n FROM recipes")["n"], len(fs.STATE_SERIES))
-        self.assertEqual(len(get.asked), len(fs.STATE_SERIES))  # each series downloaded once across both runs' reads
+        self.assertEqual(len(n.asked), asked)  # the second run's reads were all kept from the first
+        self.assertEqual(len([a for a in n.asked if a[0] == "POST"]), 6)  # both BLS series together, ten years a request from 1976: six requests in all
 
-    def test_a_series_fred_lacks_is_reported_not_guessed(self):
+    def test_a_series_the_agency_lacks_is_reported_not_guessed(self):
         import setup_demo
-        series = {pat.format("WY"): [("2025-01-01", "3.1")] for pat, *_ in fs.STATE_SERIES if pat != "{}STHPI"}
+        self.net("WY", "56", "Wyoming", skip=("fhfa",))
         out = []
-        with patch("free_sources.httpx.get", fake_fred(series)), patch("free_sources.FRED_GAP", 0), patch.object(sys, "argv", ["x", "states", "WY"]), \
-                patch("builtins.print", lambda *a, **k: out.append(" ".join(map(str, a)))):
+        with patch.object(sys, "argv", ["x", "states", "WY"]), patch("builtins.print", lambda *a, **k: out.append(" ".join(map(str, a)))):
             setup_demo.states()
         self.assertEqual(db.one("SELECT COUNT(*) n FROM metrics")["n"], len(fs.STATE_SERIES) - 1)
-        self.assertIn("not read: WYSTHPI", out[-1])
+        self.assertIn("not read: free|fhfa|state|WY", out[-1])
+
+    def test_without_a_bea_key_its_series_are_skipped_and_named(self):
+        import setup_demo
+        self.net()
+        out = []
+        with patch.dict(os.environ, {"BEA_API_KEY": ""}), patch.object(sys, "argv", ["x", "states", "VT"]), patch("builtins.print", lambda *a, **k: out.append(" ".join(map(str, a)))):
+            setup_demo.states()
+        self.assertEqual(db.one("SELECT COUNT(*) n FROM metrics")["n"], len(fs.STATE_SERIES) - 2)
+        self.assertIn("needs BEA_API_KEY", "\n".join(out))
+        self.assertIn("not read: free|bea|Regional|SAGDP9|1|VT free|bea|Regional|SAINC1|3|VT", out[-1])
 
     def test_an_unknown_code_stops_before_anything_is_read(self):
         import setup_demo
