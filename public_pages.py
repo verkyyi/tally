@@ -1399,6 +1399,36 @@ def _pair_spark(pa, pb, step_a=False, step_b=False, w=132, h=34, colours=("#2f5b
     return f'<svg viewBox="0 0 {w} {h}" width="{w}" height="{h}" aria-hidden="true" style="display:block"><line x1="4" x2="{w - 4}" y1="{h - 4}" y2="{h - 4}" stroke="#e1e4ea"/>{out}</svg>'
 
 
+FILED_LEAD = ("annual revenue", "annual net income", "total assets")
+
+
+def filed_lead(a, b, by_a, by_b):
+    """One sentence answering a comparison of two listed companies from the SEC figures both have, or "" when they have none:
+    "Coca-Cola's annual revenue was $47.1B in 2025, PepsiCo's $93B; annual net income $10.6B and $9.6B." by_*: {kind: [rows]}."""
+    def got(by, k):
+        rows = by.get(k) or []
+        if len(rows) != 1 or not (rows[0][0].get("skill") or "").startswith("free|sec|") or rows[0][1]["value"] is None:
+            return None
+        return fmt(rows[0][1]["value"], rows[0][1]["unit"])[0], rows[0][0]
+
+    def period(k, m):
+        """When the value is for, from the filing's note ("Revenues, period ending 2025-12-31: …"): "in 2025", "in fiscal 2026"
+        for a year ending in January, "at the end of September 2026" for a balance; "" when the note does not say."""
+        p = re.search(r"period ending (\d{4})-(\d\d)-\d\d", (core.latest_obs(m["id"]) or {}).get("quote") or "")
+        if not p:
+            return ""
+        if not k.startswith("annual"):
+            return f" at the end of {datetime(int(p[1]), int(p[2]), 1).strftime('%B %Y')}"
+        return f" in {p[1]}" if p[2] == "12" else f" in fiscal {p[1]}"
+    both = [(k, x, y) for k in FILED_LEAD if (x := got(by_a, k)) and (y := got(by_b, k))]
+    if not both:
+        return ""
+    (k, (va, ma), (vb, mb)), rest = both[0], both[1:]
+    pa, pb = period(k, ma), period(k, mb)
+    out = f"{a}'s {k} {'were' if k.endswith('s') else 'was'} {va}{pa}, {b}'s {vb}{pb if pb != pa else ''}"
+    return out + "".join(f"; {k2} {x[0]} and {y[0]}" for k2, x, y in rest) + "."
+
+
 def versus_page(a, b, rows_a, rows_b):
     """Two companies side by side: every kind of number both have, each side's values drawn as bars on one scale per row,
     how far apart they are in words, and the two histories on one small chart. rows_*: [(metric, tile, number of history points)]."""
@@ -1483,7 +1513,7 @@ def versus_page(a, b, rows_a, rows_b):
     bare = lambda rows, k: one(rows) if (rows[0][1]["unit"] or "").lower().rstrip("s") not in k else (fmt(rows[0][1]["value"], rows[0][1]["unit"])[0] or "no value yet")  # "33,341", not "33,341 stars", after "GitHub stars"
     pairs = [(short(k), bare(by_a[k], k), bare(by_b[k], k)) for k in heads]
     lead = "; ".join(f"{k}: {a} {va}, {b} {vb}" for k, va, vb in pairs[:3]) or "; ".join(x for x, _ in listed[:2])
-    said = " ".join(f"{k[0].upper() + k[1:]}: {a} {va}, {b} {vb}." for k, va, vb in pairs[:3])
+    said = filed_lead(a, b, by_a, by_b) or " ".join(f"{k[0].upper() + k[1:]}: {a} {va}, {b} {vb}." for k, va, vb in pairs[:3])
     body = body.replace("<!--vslead-->", f'<p style="font-size:17px;margin:10px 0 6px">{esc(said)}</p>' if said else "")
     x, y = sorted((a, b), key=slug)
     ld = ld_json(item_list(f"{a} vs {b} in numbers", listed), crumbs(("Numbers", "/numbers"), (a, subject_path(a)), (f"{a} vs {b}", versus_path(x, y)))) if listed else None
