@@ -1,7 +1,7 @@
 """What kind of thing each subject is, and what each number measures, worked out from the numbers themselves.
 
-Nothing here is labelled by hand. A subject is a listed company because the SEC files its figures, a country because the World
-Bank or FRED reports on it, an AI model maker because its numbers come from Hugging Face, and so on; a number is about
+Nothing here is labelled by hand. A subject is a listed company because the SEC files its figures, a US state because FRED carries
+its state series, a country because the World Bank or FRED reports on it, an AI model maker because its numbers come from Hugging Face, and so on; a number is about
 hiring or the economy because of what its title says it measures. When a new kind of source is added, this is where it
 gets a place, so search, the catalog, the hubs and the subject pages all describe it the same way.
 """
@@ -11,11 +11,13 @@ import time
 
 import core
 import db
+import free_sources
 
 # (key, label, short label for a chip, plural for a hub page heading)
 TYPES = (("listed", "Listed company", "Listed", "listed companies"),
          ("private", "Private company", "Private", "private companies"),
          ("country", "Country", "Country", "countries"),
+         ("state", "US state", "US state", "US states"),
          ("project", "Open-source project", "Project", "open-source projects"),
          ("model", "AI model", "AI model", "AI model makers"),
          ("accelerator", "Accelerator", "Accelerator", "accelerators"),
@@ -27,6 +29,7 @@ TYPE_SHORT = {k: short for k, _, short, _ in TYPES}
 CATEGORIES = (("financials", "Financials"), ("funding", "Valuation & funding"), ("hiring", "Hiring"), ("pricing", "Pricing & product"),
               ("adoption", "Adoption"), ("economy", "Economy"), ("society", "Population & society"), ("other", "Other"))
 CATEGORY_LABEL = dict(CATEGORIES)
+GEOGRAPHIC = ("country", "state")  # measured as places are: by their economy and their people (category(country=True))
 
 REGISTRIES = {"gh": "GitHub", "npm": "npm", "pypi": "PyPI", "crates": "crates.io", "docker": "Docker Hub", "hf": "Hugging Face"}
 PROJECT_SOURCES = ("gh", "npm", "pypi", "crates", "docker")
@@ -78,7 +81,8 @@ def category(title, country=False):
 def subject_type(numbers):
     """A subject's type from its numbers: [(skill, template_id, title)].
 
-    The SEC files only for listed companies, and the World Bank and FRED report only on countries, so one such number decides.
+    The SEC files only for listed companies; FRED's state series (free_sources.STATE_SERIES) are only about a US state; the
+    World Bank and FRED's national series report only on countries. One such number decides.
     A template pack (accelerator, sector, investor) decides next. Then any number from company research (a valuation, open
     roles, a price) makes it a private company, even when it also has GitHub stars. What is left is measured only by
     registries: an AI model maker when Hugging Face holds most of its numbers and it has no GitHub repository, otherwise an
@@ -86,6 +90,8 @@ def subject_type(numbers):
     srcs = [source(s) for s, _, _ in numbers]
     if "sec" in srcs:
         return "listed"
+    if any(free_sources.state_of(s) for s, _, _ in numbers):  # before the country: "United States" is measured by national series only
+        return "state"
     if "wb" in srcs or "fred" in srcs:
         return "country"
     for _, tid, _ in numbers:
@@ -121,6 +127,10 @@ def _attributes(kind, numbers, ticker=None, sector=None):
             out["iso"] = iso
             if iso in REGIONS:
                 out["region"] = REGIONS[iso]
+    elif kind == "state":
+        code = next((c for s, _, _ in numbers if (c := free_sources.state_of(s))), None)
+        if code:
+            out["code"] = code
     elif kind in ("project", "model"):
         seen = {}
         for s, _, _ in numbers:
@@ -156,7 +166,7 @@ def build():
         kind = subject_type(numbers)
         subjects[name] = {"type": kind, "n": len(ms)} | _attributes(kind, numbers, ticker.get(name), sector.get(name))
         for m in ms:
-            c = category(m["title"], kind == "country")
+            c = category(m["title"], kind in GEOGRAPHIC)
             cats[m["id"]] = c
             counts[(kind, c)] = counts.get((kind, c), 0) + 1
     return {"subjects": subjects, "cats": cats, "counts": counts}
@@ -223,6 +233,8 @@ def chips(info):
         out += [x for x in (info.get("ticker"), info.get("industry")) if x]
     elif k == "country" and info.get("iso"):
         out.append(info["iso"])
+    elif k == "state" and info.get("code"):
+        out.append(info["code"])
     elif k in ("project", "model") and info.get("registry"):
         out.append(info["registry"])
     return out

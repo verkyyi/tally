@@ -35,7 +35,10 @@ def fmt(v, unit):
         return None, ""
     mt = re.match(r"^(usd|eur|gbp)\b\s*", unit or "", re.I)
     a = abs(v)
-    if a >= 1e12:
+    scaled = re.match(r"(mn|bn|thousand|million|billion)\b", (unit or "")[mt.end():] if mt else (unit or ""), re.I)
+    if scaled and a >= 1e6:  # a unit that already says its scale: "$3,429,343 mn", never "$3.43M mn"
+        t = f"{v:,.0f}"
+    elif a >= 1e12:
         t = f"{v / 1e12:.2f}".rstrip("0").rstrip(".") + "T"
     elif a >= 1e9:
         t = f"{v / 1e9:.2f}".rstrip("0").rstrip(".") + "B"
@@ -104,7 +107,7 @@ ul.rows li span{font:13px var(--mono);color:var(--mute);white-space:nowrap}
 .sug i.chip{font:500 12px var(--mono);font-style:normal;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
 .sug small{display:block;font:12px var(--mono);color:var(--mute);margin-top:2px}.sug i.ti~small{margin-left:25px}
 .sug i.ti{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-right:7px;border-radius:5px;font:600 10px var(--mono);font-style:normal;vertical-align:-3px;background:#eef0f4;color:#475467}
-.sug .ti-listed{background:#e8efff;color:#2f5bff}.sug .ti-private{background:#f3eaff;color:#7a3ff2}.sug .ti-country{background:#e6f6ee;color:#0a8f5b}.sug .ti-project{background:#fff1e6;color:#c4520a}.sug .ti-model{background:#fdeaf1;color:#c4255c}
+.sug .ti-listed{background:#e8efff;color:#2f5bff}.sug .ti-private{background:#f3eaff;color:#7a3ff2}.sug .ti-country{background:#e6f6ee;color:#0a8f5b}.sug .ti-state{background:#e5f4f7;color:#0b7285}.sug .ti-project{background:#fff1e6;color:#c4520a}.sug .ti-model{background:#fdeaf1;color:#c4255c}
 .sug a:hover,.sug a.sel{background:#eaf0ff}.sug a span{min-width:0}.sug a em{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.sug a.new{color:var(--accent);font-weight:600}.sug a.new em,.sug a.board em{font-weight:400;color:var(--mute);font-size:13px}
 .share{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.share a,.share button{font:14px var(--display);padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);text-decoration:none;cursor:pointer}
 .share a:hover,.share button:hover{border-color:var(--accent);color:var(--accent)}
@@ -531,11 +534,11 @@ def shell(title, desc, path, body, ld=None, image="/static/img/board.png"):
 {f'<script type="application/ld+json">{ld}</script>' if ld else ''}<style>{CSS}</style></head><body><div class="wrap">
 <header style="gap:14px;flex-wrap:wrap"><a class="brand" href="/"><img src="/static/img/logo.svg" alt="" width="30" height="30">Tally</a>
 <div class="sbox"><input type="search" data-suggest autocomplete="off" placeholder="Search a number" aria-label="Search a number"></div>
-<nav style="display:flex;gap:16px;flex-wrap:wrap;justify-content:flex-end;font-size:15px"><a href="/companies" style="text-decoration:none">Companies</a><a href="/countries" style="text-decoration:none">Countries</a><a href="/projects" style="text-decoration:none">Projects</a><a href="/models" style="text-decoration:none">AI models</a><a href="/numbers" style="text-decoration:none">All numbers</a><a href="/app" style="text-decoration:none;font-weight:600">Your board</a></nav></header>
+<nav style="display:flex;gap:16px;flex-wrap:wrap;justify-content:flex-end;font-size:15px"><a href="/companies" style="text-decoration:none">Companies</a><a href="/countries" style="text-decoration:none">Countries</a><a href="/states" style="text-decoration:none">US states</a><a href="/projects" style="text-decoration:none">Projects</a><a href="/models" style="text-decoration:none">AI models</a><a href="/numbers" style="text-decoration:none">All numbers</a><a href="/app" style="text-decoration:none;font-weight:600">Your board</a></nav></header>
 {body}
 <script src="/static/pub.js?v=15" defer></script>
 <footer>The record is free to use with a link back (<a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>, for the compilation Tally makes: <a href="/terms#data">what that covers</a>); every number has a JSON and a CSV address, see <a href="/llms.txt">llms.txt</a>, or take the whole record from the <a href="https://github.com/verkyyi/tally-data" rel="noopener">open dataset</a>. Tally keeps a running tally of the outside world. Every number shows its evidence; when a value is not on the page, Tally says "no value yet". ·
-<a href="/numbers">All numbers</a> · <a href="/companies">Companies</a> · <a href="/countries">Countries</a> · <a href="/projects">Projects</a> · <a href="/models">AI models</a> · <a href="/top">Rankings</a> · <a href="/this-week">This week</a> · <a href="/changes">What changed</a> · <a href="/findings">Findings</a> · <a href="/coverage">Coverage</a> · <a href="/corrections">Corrections</a> · <a href="/growth">Growth</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer></div></body></html>"""
+<a href="/numbers">All numbers</a> · <a href="/companies">Companies</a> · <a href="/countries">Countries</a> · <a href="/states">US states</a> · <a href="/projects">Projects</a> · <a href="/models">AI models</a> · <a href="/top">Rankings</a> · <a href="/this-week">This week</a> · <a href="/changes">What changed</a> · <a href="/findings">Findings</a> · <a href="/coverage">Coverage</a> · <a href="/corrections">Corrections</a> · <a href="/growth">Growth</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer></div></body></html>"""
 
 
 _PATHS = {"at": 0.0, "by_id": {}, "by_path": {}}
@@ -1508,7 +1511,7 @@ def industry_block(name, ind):
             + (f'<p class="meta">Similar in size: {peers}</p>' if peers else ""))
 
 
-HUB_OF = {"listed": "companies", "private": "companies", "country": "countries", "project": "projects", "model": "models"}
+HUB_OF = {"listed": "companies", "private": "companies", "country": "countries", "state": "states", "project": "projects", "model": "models"}
 _REPO_URL = {"GitHub": "https://github.com/{}", "npm": "https://www.npmjs.com/package/{}", "PyPI": "https://pypi.org/project/{}/",
              "crates.io": "https://crates.io/crates/{}", "Docker Hub": "https://hub.docker.com/r/{}", "Hugging Face": "https://huggingface.co/{}"}
 
@@ -1541,6 +1544,8 @@ def type_header(name, info, series=None):
             bits.append(f'Files {"annual reports" if form != "10-Q" else "quarterly reports"} on Form {esc(form)} with the SEC')
     elif k == "country":
         bits += [esc(x) for x in (info.get("region"), info.get("iso") and f'ISO {info["iso"]}') if x]
+    elif k == "state" and info.get("code"):
+        bits.append(f'United States · <b>{esc(info["code"])}</b>')
     elif k in ("project", "model") and info.get("registry"):
         repo, reg = info.get("repo"), info["registry"]
         url = _REPO_URL.get(reg, "").format(repo) if repo else ""
@@ -1549,7 +1554,7 @@ def type_header(name, info, series=None):
             bits.append("also " + ", ".join(esc(x) for x in info["also"]))
     css = ('<style>.thead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:4px 0 0;font-size:15px;color:#475467}.thead b{color:var(--ink)}'
            '.tbadge{display:inline-block;font:600 12px var(--mono);letter-spacing:.04em;text-transform:uppercase;padding:4px 9px;border-radius:7px;background:#eef0f4;color:#475467}'
-           '.tb-listed{background:#e8efff;color:#2f5bff}.tb-private{background:#f3eaff;color:#7a3ff2}.tb-country{background:#e6f6ee;color:#0a8f5b}'
+           '.tb-listed{background:#e8efff;color:#2f5bff}.tb-private{background:#f3eaff;color:#7a3ff2}.tb-country{background:#e6f6ee;color:#0a8f5b}.tb-state{background:#e5f4f7;color:#0b7285}'
            '.tb-project{background:#fff1e6;color:#c4520a}.tb-model{background:#fdeaf1;color:#c4255c}</style>')
     return f'{css}<p class="thead">{badge}{"".join(f"<span>{b}</span>" for b in bits)}</p>'
 
@@ -1567,7 +1572,7 @@ def subject_page(name, tiles, metrics=None, series=None, rivals=(), ticker=None,
     order = sorted(tiles, key=lambda t: (-min(len(series.get(t["id"], [])), 3), t["value"] is None))
     card = lambda t: landing_card(metrics[t["id"]], t, series.get(t["id"], [])) if t["value"] is not None and metrics and t["id"] in metrics else tile_link(t)
     import taxonomy as tx
-    by, country = {}, (info or {}).get("type") == "country"
+    by, country = {}, (info or {}).get("type") in tx.GEOGRAPHIC
     for t in order:  # the same categories as the catalog's filters: Financials, Valuation & funding, Hiring, … Economy
         by.setdefault(tx.CATEGORY_LABEL[tx.category(t["title"], country)], []).append(t)
     groups = [label for _, label in tx.CATEGORIES]
@@ -1596,11 +1601,13 @@ HUB_TEXT = {"companies": ("Companies", "Companies by revenue, valuation and more
                           "company", ("revenue", "income", "assets", "valuation", "funding"), ()),
             "countries": ("Countries", "Countries by GDP, population and more", "Every country the World Bank reports on: GDP, population, GDP per capita, growth, inflation and unemployment. Sort by any column.",
                           "country", ("gdp", "per-capita"), ("growth", "inflation", "unemployment")),
+            "states": ("US states", "US states by population, GDP, income and more", "The 50 states and the District of Columbia, from government series on FRED: population (Census), real GDP and per capita income (BEA), median household income (Census) and unemployment (BLS). Sort by any column.",
+                       "state", ("gdp", "income", "household"), ("unemployment",)),
             "projects": ("Open-source projects", "Open-source projects by GitHub stars, downloads and more", "Open-source projects by GitHub stars and weekly downloads from npm, PyPI and crates.io, and Docker Hub pulls. Sort by any column.",
                          "project", (), ()),
             "models": ("AI models", "AI model makers by Hugging Face downloads and likes", "The organisations publishing AI models on Hugging Face: downloads over the last 30 days and likes, summed over their models. Sort by any column.",
                        "model maker", (), ())}
-HUB_NAV = (("companies", "Companies"), ("countries", "Countries"), ("projects", "Projects"), ("models", "AI models"))
+HUB_NAV = (("companies", "Companies"), ("countries", "Countries"), ("states", "US states"), ("projects", "Projects"), ("models", "AI models"))
 
 
 def hub_query(hub, sort="", page=1):
@@ -1629,6 +1636,8 @@ def hub_page(hub, cols, rows, sort, page, pages, total, rankings=()):
             bits = [info.get("ticker"), info.get("industry")]
         elif info.get("type") == "country":
             bits = [info.get("iso")]
+        elif info.get("type") == "state":
+            bits = [info.get("code")]
         elif info.get("type") in ("project", "model"):
             bits = [info.get("repo") or info.get("registry")]
             bits = [b for b in bits if b != name]  # a model maker's organisation is usually its name already

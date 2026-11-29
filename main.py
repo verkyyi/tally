@@ -587,8 +587,9 @@ def _search_index():
         key = (db.DB_PATH, sig["n"], sig["top"], int(time.time() // 60))
         _search["checked"] = time.time()
         if _search["key"] != key:
-            rows = [(m["id"], m["title"] or "", " ".join([m["title"] or "", m["question"] or "", m["company"] or "", m["unit"] or ""]).lower())
-                    for m in db.q(f"SELECT id, title, question, company, unit FROM metrics WHERE NOT ({core.FOLDED}) ORDER BY id")]
+            rows = [(m["id"], m["title"] or "", " ".join([m["title"] or "", m["question"] or "", m["company"] or "", m["unit"] or "",
+                                                          "us states" if free_sources.state_of(m["skill"]) else ""]).lower())  # "state unemployment rate" finds the states'
+                    for m in db.q(f"SELECT id, title, question, company, unit, skill FROM metrics WHERE NOT ({core.FOLDED}) ORDER BY id")]
             aliases = db.q("SELECT alias, subject, kind FROM aliases")
             _search.update(key=key, rows=rows, figure_words=None, tick={r["subject"]: r["alias"].upper() for r in aliases if r["kind"] == "ticker"},
                            aliases={r["alias"]: r["subject"] for r in aliases if r["alias"] not in COMMON_WORDS})
@@ -939,7 +940,8 @@ LLMS = f"""# Tally
 > SEC (revenue, net income, operating income, R&D, cash flow, EPS, assets, equity, shares outstanding; 10-K and 10-Q, back to 2009),
 > private companies' valuations, funding rounds and hiring, economic indicators for 217 countries (World Bank: GDP, growth,
 > population, inflation, unemployment...) and US macro series (FRED: CPI, unemployment, the federal funds rate, mortgage rates,
-> Treasury yields, GDP), and open-source adoption (GitHub stars, npm / PyPI / crates.io downloads, Hugging Face models, Docker
+> Treasury yields, GDP) and for each of the 50 states and DC (FRED: unemployment, payrolls, population, real GDP, per capita and
+> median household income, house prices; https://tallycatalog.com/states), and open-source adoption (GitHub stars, npm / PyPI / crates.io downloads, Hugging Face models, Docker
 > Hub pulls). Rankings overall and within industries (https://tallycatalog.com/top). Every number has its history and the page each value was read from. Free to use with a link back (CC BY 4.0, covering Tally's own compilation; facts are not claimed, and quoted text remains its source's).
 > Tally records only what a source itself reported (an announcement, a filing, a price list, a registry count, a news report). It does not take
 > figures from company databases or estimate publishers. Corrections and removals are logged at {pp.SITE}/corrections
@@ -1185,7 +1187,7 @@ def public_subject(slug: str):
             ms = {i: core.metric(i) for i in ids}
             tk = db.one("SELECT alias FROM aliases WHERE subject=? AND kind='ticker'", (name,))
             return HTMLResponse(pp.subject_page(name, [tile(ms[i], None) for i in ids], ms, {i: core.series(i) for i in ids}, _rivals(name, ms), tk["alias"].upper() if tk else None,
-                                                industry=_industry(name) or _country_block(name), info=taxonomy.of(name)))
+                                                industry=_industry(name) or _country_block(name) or _state_block(name), info=taxonomy.of(name)))
     al = db.one("SELECT subject FROM aliases WHERE alias=?", (slug.replace("-", " "),))  # a company's former or shorter name
     if al and pp.slug(al["subject"]) != slug and al["subject"] in pp.groups():
         return RedirectResponse(f'/c/{pp.slug(al["subject"])}', status_code=301)
@@ -1369,11 +1371,15 @@ HUBS = {"companies": (("listed", "private"), (("revenue", "Revenue", ("annual re
         "countries": (("country",), (("gdp", "GDP", ("gdp",), "first"), ("population", "Population", ("population",), "first"), ("per-capita", "GDP per capita", ("gdp per capita",), "first"),
                                      ("growth", "GDP growth", ("gdp growth",), "first"), ("inflation", "Inflation", ("inflation rate",), "first"),
                                      ("unemployment", "Unemployment", ("unemployment rate",), "first"))),
+        "states": (("state",), (("population", "Population", ("population",), "first"), ("gdp", "Real GDP (2017 $)", ("real gdp",), "first"),
+                                ("income", "Income per person", ("per capita personal income",), "first"), ("household", "Median household income", ("median household income",), "first"),
+                                ("unemployment", "Unemployment", ("unemployment rate",), "first"))),
         "projects": (("project",), (("stars", "GitHub stars", ("github stars",), "first"), ("npm", "npm weekly", ("npm downloads, weekly",), "first"),
                                     ("pypi", "PyPI weekly", ("pypi downloads, weekly",), "first"), ("crates", "crates.io weekly", ("crates.io downloads, weekly",), "first"),
                                     ("docker", "Docker pulls", ("docker hub pulls",), "first"))),
         "models": (("model",), (("downloads", "Downloads, 30 days", ("hugging face downloads, monthly",), "sum"), ("likes", "Likes", ("hugging face likes",), "sum"),
                                 ("models", "Models", ("hugging face downloads, monthly",), "count")))}
+HUB_SCALE = {("states", "population"): 1e3, ("states", "gdp"): 1e6}  # FRED gives a state's people in thousands and its GDP in millions: the hub shows them whole
 HUB_PER_PAGE = 100
 _hub_ix = {"of": None}
 
@@ -1398,7 +1404,7 @@ def _hub_rows():
                 for key, _, whats, how in cols:
                     got = next((have[w] for w in whats if w in have), None)
                     if got:
-                        vals[key] = sum(got) if how == "sum" else len(got) if how == "count" else got[0]
+                        vals[key] = (sum(got) if how == "sum" else len(got) if how == "count" else got[0]) * HUB_SCALE.get((hub, key), 1)
                 rows.append((name, vals))
             out[hub] = rows
         _hub_ix.update(of=(id(cat), id(tax)), rows=out)
@@ -1420,7 +1426,8 @@ def _hub(hub, sort, page):
     if page < 1 or page > pages:
         raise HTTPException(404, "no such page")
     ranked = {n.lower(): sl for n, sl, _ in _rankings()}
-    links = [(heading, f"/top/{ranked[w]}") for _, heading, whats, how in cols if how != "count" for w in whats[:1] if w in ranked]  # each column's own ranking
+    key = (lambda w: state_ranking(w).lower()) if hub == "states" else (lambda w: w)  # a state's unemployment rate ranks among states, not countries
+    links = [(heading, f"/top/{ranked[key(w)]}") for _, heading, whats, how in cols if how != "count" for w in whats[:1] if key(w) in ranked]  # each column's own ranking
     shown = [(n, taxonomy.of(n), v) for n, v in rows[(page - 1) * HUB_PER_PAGE:page * HUB_PER_PAGE]]
     return HTMLResponse(pp.hub_page(hub, cols, shown, sort, page, pages, len(rows), links))
 
@@ -1433,6 +1440,11 @@ def public_companies(sort: str = "", page: int = 1):
 @app.get("/countries")
 def public_countries(sort: str = "", page: int = 1):
     return _hub("countries", sort, page)
+
+
+@app.get("/states")
+def public_states(sort: str = "", page: int = 1):
+    return _hub("states", sort, page)
 
 
 @app.get("/projects")
@@ -1633,6 +1645,31 @@ def _country_block(name, peers=12):
     return {"title": "countries", "slug": "", "places": places, "peers": near}
 
 
+def _state_block(name, peers=12):
+    """For a US state: its place in each state ranking (population, real GDP, unemployment...) and the states nearest it by
+    population, as links. Read from the rankings already built, never from the numbers."""
+    places, pop = [], None
+    for n, sl, ts in _rankings():
+        what = STATE_RANK.get(n.lower())
+        if not what:
+            continue
+        for i, t in enumerate(ts):
+            if pp.subject(t) == name:
+                places.append((what, f"/top/{sl}", i + 1, len(ts)))
+                if what == "population":
+                    pop = (ts, i)
+                break
+    if not places:
+        return None
+    first = [what for _, what, *_ in free_sources.STATE_SERIES]
+    places.sort(key=lambda x: (x[0] != "population", first.index(x[0]) if x[0] in first else len(first)))
+    near = []
+    if pop:
+        ts, i = pop
+        near = [pp.subject(t) for t in ts[max(0, i - peers // 2):i + peers // 2 + 1] if pp.subject(t) != name][:peers]
+    return {"title": "US states", "slug": "", "places": places, "peers": near}
+
+
 def _industry(name, peers=12):
     """For a listed company: its industry, its place in each of that industry's rankings, and the companies nearest it in size
     there, as links (subject_page). None for a company outside the industries Tally ranks."""
@@ -1651,6 +1688,15 @@ def _industry(name, peers=12):
 
 FILED = tuple(what for what, *_ in free_sources.STOCK_NUMBERS) + ("market capitalization",)  # every figure read from SEC filings ranks listed companies
 COUNTRY = tuple(what.lower() for _, what, *_ in free_sources.WORLD_BANK)  # every World Bank indicator ranks countries
+
+
+def state_ranking(what):
+    """The name of the ranking of states by a figure: 'unemployment rate' -> 'unemployment rate (US states)'. Apart from the
+    country ranking of the same figure, which the World Bank's numbers fill."""
+    return f"{what} (US states)"
+
+
+STATE_RANK = {state_ranking(what).lower(): what for _, what, _, _, ranked in free_sources.STATE_SERIES if ranked}  # ranking name -> figure
 REGISTRY = {"hugging face downloads, monthly": ("Hugging Face downloads, monthly", "models"), "hugging face likes": ("Hugging Face likes", "models"),
             "crates.io downloads, weekly": ("crates.io downloads, weekly", "crates"), "docker hub pulls": ("Docker Hub pulls", "images")}  # open-source registries rank what they hold
 
@@ -1664,10 +1710,13 @@ def _rankings0():
     names |= {n: n for n in FILED}  # the filings' figures of listed companies
     names |= {what.lower(): what for _, what, *_ in free_sources.WORLD_BANK}  # countries, by the World Bank's indicators
     names |= {k: n for k, (n, _) in REGISTRY.items()}  # models, crates and images, by their registries' counts
+    names |= {k: state_ranking(what) for k, what in STATE_RANK.items()}  # US states, by their FRED series
     by = {}
     new_since = (datetime.now(timezone.utc) - timedelta(days=core.MIN_DAYS)).strftime("%Y-%m-%d")
     for m in db.q("SELECT * FROM metrics WHERE title LIKE '% · %'"):
         tid = m["title"].split(" · ", 1)[1].strip().lower()  # by what the number is, whether it came from a pack or was asked for
+        if free_sources.state_of(m["skill"]):  # a state stands among states only: its population is not a country's
+            tid = state_ranking(tid).lower()
         if tid in names and (m.get("curated") or (m.get("created_at") or "") < new_since):  # a number someone just created earns its place in a ranking after two weeks
             t = tile(m, None)
             if t["value"] is not None:
@@ -1699,7 +1748,7 @@ def _rankings0():
             out.append((names[tid], pp.slug(names[tid]), ts))
     free = ("github stars", "npm downloads, weekly", "pypi downloads, weekly") + tuple(REGISTRY)  # numbers anyone can get elsewhere go last
     out = [(n, sl, [{k: t[k] for k in RANK_FIELDS if k in t} for t in ts]) for n, sl, ts in out]  # what a ranking shows: 62 MB with every sparkline, at 37,000 numbers
-    return sorted(out, key=lambda x: (2 if x[0].lower() in free else 1 if x[0].lower() in FILED + COUNTRY else 0, -len(x[2])))  # the filings' figures after the private-company ones, which nobody else keeps
+    return sorted(out, key=lambda x: (2 if x[0].lower() in free else 1 if x[0].lower() in FILED + COUNTRY or x[0].lower() in STATE_RANK else 0, -len(x[2])))  # the filings' figures after the private-company ones, which nobody else keeps
 
 
 @app.get("/top")
@@ -1771,6 +1820,8 @@ def public_top_one(slug: str):
     for n, sl, ts in _rankings():
         if sl == slug:
             within = [(title, gs, len(rows)) for title, gs, _, s2, rows in _sector_rankings() if s2 == sl]
+            if n.lower() in STATE_RANK:  # "States ranked by unemployment rate"
+                return HTMLResponse(pp.top_page(STATE_RANK[n.lower()], sl, ts, _replay(sl, ts[:REPLAY_TOP]), noun="states"))
             return HTMLResponse(pp.top_page(n, sl, ts, _replay(sl, ts[:REPLAY_TOP]), sectors=within, noun="countries" if n.lower() in COUNTRY else REGISTRY[n.lower()][1] if n.lower() in REGISTRY else "companies"))
     raise HTTPException(404, "no such ranking yet")
 
@@ -2036,7 +2087,7 @@ def _sitemap_parts():
     groups = pp.groups()
     of = lambda name: max((changed.get(i, "") for i in groups.get(name, [])), default="")
     today = db.now()[:10]
-    urls = [("/", today), ("/numbers", today), ("/companies", today), ("/countries", today), ("/projects", today), ("/models", today), ("/changes", today), ("/this-week", today), ("/corrections", today), ("/growth", today), ("/findings", today), ("/coverage", today), ("/findings/ai-hiring", today), ("/findings/open-source-stars", today), ("/findings/ai-valuations", today), ("/top", today)] + [(f"/top/{sl}", max((changed.get(t["id"], "") for t in ts), default="")) for _, sl, ts in _rankings()] \
+    urls = [("/", today), ("/numbers", today), ("/companies", today), ("/countries", today), ("/states", today), ("/projects", today), ("/models", today), ("/changes", today), ("/this-week", today), ("/corrections", today), ("/growth", today), ("/findings", today), ("/coverage", today), ("/findings/ai-hiring", today), ("/findings/open-source-stars", today), ("/findings/ai-valuations", today), ("/top", today)] + [(f"/top/{sl}", max((changed.get(t["id"], "") for t in ts), default="")) for _, sl, ts in _rankings()] \
         + [(f"/top/{sl}/{gs}", max((changed.get(t["id"], "") for t in rows), default="")) for _, gs, _, sl, rows in _sector_rankings()]
     counts, views = taxonomy.get()["counts"], {}
     for (t, c), n in counts.items():  # the catalog's filtered views people search for ("countries GDP data"): each type, each category, and the two together
