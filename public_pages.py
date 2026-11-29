@@ -1543,15 +1543,80 @@ def subject_page(name, tiles, metrics=None, series=None, rivals=(), ticker=None,
     return shell(title[:110], desc[:300], subject_path(name), body, ld, image=f"/c/{slug(name)}/card.png")
 
 
-def index_page(groups):
-    """groups: (subject, numbers, numbers with a history of two weeks or more), the ones with history first."""
-    link = lambda n, c, h: f'<a href="{subject_path(n)}">{esc(n)} <span style="color:#667085;font:12px var(--mono)">{h if h else c}</span></a>'
-    have, new = [g for g in groups if g[2]], [g for g in groups if not g[2]]
-    body = ('<h1 style="margin-top:22px">The catalog</h1><p class="q">Valuations, funding, prices, stars, downloads, hiring, launches and batch sizes for companies, open-source projects, '
-            'accelerators, sectors and investors. The count beside each name is how many of its numbers have a history to chart.</p><div class="cols">' + "".join(link(*g) for g in have) + "</div>"
-            + (f'<h2>Building history</h2><p class="q" style="margin:0 0 10px">Read every day since they were added; no source keeps their past, so their charts start here.</p><div class="cols">{"".join(link(*g) for g in new)}</div>' if new else ""))
-    return shell("The catalog: numbers with their history and source | Tally",
-                 "Numbers about companies, open-source projects, accelerators, sectors and investors, each with its history and its source: funding, valuations, prices, stars, downloads, hiring, launches.", "/numbers", body)
+def numbers_query(type="", cat="", page=1):
+    """The address of a view of the catalog: /numbers?type=country&cat=economy&page=2, with only what is set."""
+    q = "&".join(f"{k}={v}" for k, v in (("type", type), ("cat", cat), ("page", page if page > 1 else "")) if v)
+    return "/numbers" + ("?" + q if q else "")
+
+
+def _day(d):
+    try:
+        return datetime.strptime(d, "%Y-%m-%d").strftime("%b %-d, %Y")
+    except (TypeError, ValueError):
+        return ""
+
+
+def numbers_page(rows, type, cat, counts, page, pages, total, subjects=None):
+    """The catalog, filtered by what its subjects are and what its numbers measure, as a table: Subject · Type · Number · Value · As of.
+    rows: (id, path, subject, what it measures, value as shown, day, charted). counts: {(type, category): numbers}.
+    subjects: (subject, numbers, with a history), for the whole catalog's first page."""
+    import taxonomy as tx
+    by_type = {}
+    for (t, c), n in counts.items():
+        by_type[t] = by_type.get(t, 0) + n
+    cats = {}  # the categories within the chosen type
+    for (t, c), n in counts.items():
+        if not type or t == type:
+            cats[c] = cats.get(c, 0) + n
+    chip = lambda on, href, label, n: f'<a class="flt{" on" if on else ""}" href="{esc(href)}">{esc(label)} <span>{n:,}</span></a>'
+    types = chip(not type, numbers_query("", cat), "Everything", sum(counts.get((t, cat), 0) for t in by_type) if cat else sum(by_type.values()))
+    types += "".join(chip(type == k, numbers_query(k, cat), plural.capitalize(), counts.get((k, cat), 0) if cat else by_type[k])
+                     for k, _, _, plural in tx.TYPES if by_type.get(k) and (not cat or counts.get((k, cat))))
+    measures = chip(not cat, numbers_query(type, ""), "All figures", sum(cats.values()))
+    measures += "".join(chip(cat == k, numbers_query(type, k), label, cats[k]) for k, label in tx.CATEGORIES if cats.get(k))
+    tlabel = next((plural for k, _, _, plural in tx.TYPES if k == type), "")
+    clabel = tx.CATEGORY_LABEL.get(cat, "")
+    if type and cat:
+        heading, lede = f"{tlabel.capitalize()}: {clabel.lower()}", f"{total:,} {clabel.lower()} figures about {tlabel}"
+    elif type:
+        heading, lede = tlabel.capitalize(), f"{total:,} numbers about {tlabel}"
+    elif cat:
+        heading, lede = clabel, f"{total:,} {clabel.lower()} figures"
+    else:
+        heading, lede = "The catalog", f"{total:,} numbers about companies, countries, open-source projects, AI models, accelerators, sectors and investors"
+    trs = "".join(f'<tr><td><a href="{subject_path(sub)}">{esc(sub)}</a></td><td class="ty">{esc(tx.TYPE_SHORT.get((tx.of(sub) or {}).get("type"), ""))}</td>'
+                  f'<td><a href="{esc(path)}">{esc(what_)}</a></td><td class="v">{esc(val) if val else "<span style=color:#98a2b3>no value yet</span>"}</td><td class="d">{esc(_day(d))}</td></tr>'
+                  for _, path, sub, what_, val, d, _ in rows)
+    pager = ""
+    if pages > 1:
+        pager = ('<p class="meta pager">' + (f'<a href="{esc(numbers_query(type, cat, page - 1))}" rel="prev">← Previous</a> · ' if page > 1 else "")
+                 + f"Page {page} of {pages}" + (f' · <a href="{esc(numbers_query(type, cat, page + 1))}" rel="next">Next →</a>' if page < pages else "") + "</p>")
+    css = ("<style>.flts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.flt{font-size:14px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;text-decoration:none;background:var(--card)}"
+           ".flt span{font:12px var(--mono);color:var(--mute)}.flt.on{background:var(--ink);color:#fff;border-color:var(--ink)}.flt.on span{color:#c8ccd4}.flt:hover{border-color:var(--accent)}"
+           ".flabel{font:12px var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:16px 0 0}"
+           ".cat-t td.v,.cat-t th.v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.cat-t td.d{white-space:nowrap;color:var(--mute);font-size:14px}"
+           ".cat-t{border-collapse:collapse;width:100%;font-size:15px}.cat-t td,.cat-t th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:baseline}"
+           ".cat-t th{font:12px var(--mono);color:var(--mute);font-weight:400;text-transform:uppercase;letter-spacing:.06em}.cat-t td.ty{font:12px var(--mono);color:var(--mute);white-space:nowrap}.cat-t td a{text-decoration:none}.cat-t td a:hover{text-decoration:underline}.pager{margin-top:14px}</style>")
+    body = (f'<div class="crumb"><a href="/numbers">Numbers</a>{" / " + esc(heading) if type or cat else ""}</div><h1 style="margin-top:6px">{esc(heading)}</h1>'
+            f'<p class="q">{esc(lede)}. Each opens to its history and the page every value was read from.</p>'
+            f'<p class="flabel">What it is about</p><div class="flts">{types}</div><p class="flabel">What it measures</p><div class="flts">{measures}</div>'
+            f'<div style="overflow-x:auto;margin-top:18px"><table class="cat-t"><tr><th>Subject</th><th>Type</th><th>Number</th><th class="v">Value</th><th>As of</th></tr>{trs}</table></div>{pager}')
+    if subjects:
+        link = lambda n, c, h: f'<a href="{subject_path(n)}">{esc(n)} <span style="color:#667085;font:12px var(--mono)">{h if h else c}</span></a>'
+        have, new = [g for g in subjects if g[2]], [g for g in subjects if not g[2]]
+        body += ('<h2>Every subject</h2><p class="q" style="margin:0 0 10px">The count beside each name is how many of its numbers have a history to chart.</p><div class="cols">' + "".join(link(*g) for g in have) + "</div>"
+                 + (f'<h2>Building history</h2><p class="q" style="margin:0 0 10px">Read every day since they were added; no source keeps their past, so their charts start here.</p><div class="cols">{"".join(link(*g) for g in new)}</div>' if new else ""))
+    if type and cat:
+        title = f"{clabel} of {tlabel}: {total:,} numbers with their history and source{f' (page {page})' if page > 1 else ''} | Tally"
+        desc = f"{lede}, each with its history and its source, kept current on Tally."
+    elif type or cat:
+        title = f"{heading}: {total:,} numbers with their history and source{f' (page {page})' if page > 1 else ''} | Tally"
+        desc = f"{lede}, each with its history and its source, kept current on Tally."
+    else:
+        title = f"The catalog: numbers with their history and source{f' (page {page})' if page > 1 else ''} | Tally"
+        desc = "Numbers about companies, countries, open-source projects, AI models, accelerators, sectors and investors, each with its history and its source: financials, funding, prices, stars, downloads, hiring, the economy."
+    ld = ld_json(crumbs(("Numbers", "/numbers"), *([(heading, numbers_query(type, cat))] if type or cat else [])))
+    return shell(title, desc[:300], numbers_query(type, cat, page), css + body, ld)
 
 
 def board_page(token, tiles):

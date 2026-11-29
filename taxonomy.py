@@ -58,7 +58,7 @@ def category(title, country=False):
     what = (title or "").split(" · ")[-1]
     if country:
         return "society" if _CAT[5][1].search(what) else "economy"
-    return next((k for k, rx in _CAT if rx.search(what)), "other")
+    return next((k for k, rx in _CAT[:5] if rx.search(what)), "other")  # the economy and society are what countries are measured by: a YC "productivity companies" count is neither
 
 
 def subject_type(numbers):

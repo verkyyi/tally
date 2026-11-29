@@ -50,7 +50,7 @@ class PrebuiltTests(unittest.TestCase):
         import prebuild
         with patch.object(prebuild, "OUT", self.dir):
             took = dict(prebuild.build())
-        for name in ("years", "rankings", "sectors", "alike", "pairs", "week", "sitemap", "comparables", "taxonomy"):
+        for name in ("years", "rankings", "sectors", "alike", "pairs", "week", "sitemap", "comparables", "catalog", "taxonomy"):
             self.assertIn(name, took)
             self.assertTrue(os.path.exists(os.path.join(self.dir, name + ".pkl")))
         with patch.dict(os.environ, {"TALLY_PREBUILT_DIR": self.dir}):
