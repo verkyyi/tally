@@ -54,6 +54,7 @@ def build():
     step("week", lambda: pp.moved_page(*main._moved_this_week()))
     step("sitemap", main._shards)
     step("comparables", main._comparables_all)
+    step("catalog", main._catalog0, main._catalog_cache)  # each number's latest value for the catalog's table (/numbers)
     step("taxonomy", taxonomy.build)  # every subject's type and every number's category: under a second, but once a minute in the web process otherwise
     return took
 

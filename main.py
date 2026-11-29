@@ -1283,10 +1283,73 @@ def public_number_page(slug: str, name: str, request: Request, range: str = "all
     return _number_page(m, request, range, period)
 
 
-@app.get("/numbers")
-def public_index():
+_catalog_cache = {"at": 0.0, "rows": {}}
+PER_PAGE = 100
+CATALOG_VIEW_MIN = 5  # a filtered view of the catalog is offered to search engines when it holds at least this many numbers; one that only repeats a wider view is not
+
+
+def _catalog():
+    """{number id: (subject, what it measures, value as shown, day of that value, has a history to chart)}. Site-wide: prebuilt."""
+    return _kept(_catalog_cache, "rows", 1800, _catalog0, "catalog")
+
+
+def _catalog0():
+    """The catalog's table, from two reads of the points: each number's latest value, and which have a history to chart.
+    Worked out per request, the history check alone took 0.7 seconds a page at 42,000 numbers."""
+    last = {r["metric_id"]: r for r in db.q("SELECT metric_id, value, MAX(as_of) as_of FROM observations WHERE value IS NOT NULL GROUP BY metric_id")}
     charted = core.charted_ids()
-    return HTMLResponse(pp.index_page(sorted(((n, len(ids), sum(1 for i in ids if i in charted)) for n, ids in pp.groups().items()), key=lambda x: (-x[2], -x[1], x[0].lower()))))
+    out = {}
+    for m in db.q(f"SELECT id, title, company, unit, kind FROM metrics WHERE NOT ({core.FOLDED}) ORDER BY id"):
+        r = last.get(m["id"])
+        value = r["value"] if r else None
+        if m["kind"] == "count" and r is not None:
+            value = core.count_value(m["id"]) if db.one("SELECT 1 x FROM entries WHERE metric_id=?", (m["id"],)) else None
+        if publication.pending(m["id"]):
+            value = None
+        txt, unit = pp.fmt(value, m["unit"])
+        out[m["id"]] = (pp.subject(m), pp.what(m), (txt + (" " + unit if unit else "")) if txt else "", (r["as_of"] or "")[:10] if r and txt else "", m["id"] in charted)
+    return out
+
+
+_catalog_ix = {"of": None}
+
+
+def _catalog_index():
+    """The catalog cut by type and category: {(type or "", category or ""): [number ids, by subject then title]}, with the counts.
+    Worked out again only when the catalog or the taxonomy is replaced, so a filtered page reads one short list."""
+    cat, tax = _catalog(), taxonomy.get()
+    if _catalog_ix["of"] != (id(cat), id(tax)):
+        kinds, cats = tax["subjects"], tax["cats"]
+        by, views = {}, {}
+        for mid in sorted(cat, key=lambda i: (cat[i][0].lower(), cat[i][1].lower())):
+            t, c = (kinds.get(cat[mid][0]) or {}).get("type") or "private", cats.get(mid, "other")
+            by.setdefault((t, c), []).append(mid)
+            for v in ((t, c), (t, ""), ("", c), ("", "")):  # every view a filter can ask for, each already in order
+                views.setdefault(v, []).append(mid)
+        per = {}
+        for r in cat.values():
+            c = per.setdefault(r[0], [0, 0])
+            c[0] += 1
+            c[1] += r[4]
+        subjects = sorted(((n, c, h) for n, (c, h) in per.items()), key=lambda x: (-x[2], -x[1], x[0].lower()))  # (subject, numbers, with a history)
+        _catalog_ix.update(of=(id(cat), id(tax)), views=views, counts={k: len(v) for k, v in by.items()}, subjects=subjects)
+    return _catalog_ix
+
+
+@app.get("/numbers")
+def public_index(type: str = "", cat: str = "", page: int = 1):
+    """Every number, filterable by what its subject is and what it measures (?type=country&cat=economy): each filtered view is
+    its own address, for sharing and for search engines."""
+    if (type and type not in taxonomy.TYPE_LABEL) or (cat and cat not in taxonomy.CATEGORY_LABEL):
+        raise HTTPException(404, "no such filter")
+    ix, rows = _catalog_index(), _catalog()
+    ids = ix["views"].get((type, cat), [])
+    pages = max(1, -(-len(ids) // PER_PAGE))
+    if page < 1 or page > pages:
+        raise HTTPException(404, "no such page")
+    shown = [(i, pp.number_path({"id": i})) + rows[i] for i in ids[(page - 1) * PER_PAGE:page * PER_PAGE]]
+    subjects = ix["subjects"] if not type and not cat and page == 1 else None  # the whole catalog's first page keeps its list of every subject, the way in to all of them
+    return HTMLResponse(pp.numbers_page(shown, type, cat, ix["counts"], page, pages, len(ids), subjects))
 
 
 def _major_changes(ids, limit=80):
@@ -1866,6 +1929,12 @@ def _sitemap_parts():
     today = db.now()[:10]
     urls = [("/", today), ("/numbers", today), ("/changes", today), ("/this-week", today), ("/corrections", today), ("/growth", today), ("/findings", today), ("/coverage", today), ("/findings/ai-hiring", today), ("/findings/open-source-stars", today), ("/findings/ai-valuations", today), ("/top", today)] + [(f"/top/{sl}", max((changed.get(t["id"], "") for t in ts), default="")) for _, sl, ts in _rankings()] \
         + [(f"/top/{sl}/{gs}", max((changed.get(t["id"], "") for t in rows), default="")) for _, gs, _, sl, rows in _sector_rankings()]
+    counts, views = taxonomy.get()["counts"], {}
+    for (t, c), n in counts.items():  # the catalog's filtered views people search for ("countries GDP data"): each type, each category, and the two together
+        for v in ((t, ""), ("", c), (t, c)):
+            views[v] = views.get(v, 0) + n
+    urls += [(pp.numbers_query(t, c), today) for (t, c), n in sorted(views.items())
+             if n >= CATALOG_VIEW_MIN and c != "other" and not (t and c and n in (views[(t, "")], views[("", c)]))]
     subjects = [(pp.subject_path(n), of(n)) for n in groups]
     shown = _indexed_pairs()
     vs = [(pp.versus_path(a, b), max(of(a), of(b))) for a, b in _pairs() if _pair_key(a, b) in shown]

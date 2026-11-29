@@ -49,7 +49,7 @@ class CategoryTests(unittest.TestCase):
                  "Anduril · open roles, all teams": "hiring", "Airtable · headcount": "hiring", "Acme · employee count": "hiring",
                  "Cursor · entry plan price": "pricing", "Tavily · App Store rating": "pricing", "Cursor · launches this quarter": "pricing",
                  "vLLM · GitHub stars": "adoption", "syn · crates.io downloads, weekly": "adoption", "Qwen · Hugging Face likes": "adoption",
-                 "nginx · Docker Hub pulls": "adoption", "YC · AI companies": "other"}
+                 "nginx · Docker Hub pulls": "adoption", "YC · AI companies": "other", "YC · Productivity companies": "other"}
         for title, cat in cases.items():
             self.assertEqual(tx.category(title), cat, title)
 

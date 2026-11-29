@@ -61,3 +61,39 @@ class TypedPagesTests(unittest.TestCase):
         n = self.c.get("/api/suggest", params={"q": "next.js npm"}).json()["numbers"][0]
         self.assertEqual((n["type"], n["category"], n["from"]), ("project", "adoption", "npm weekly"))
         self.assertEqual(self.c.get("/api/suggest", params={"q": "qwen"}).json()["boards"][0]["chips"], ["AI model", "Hugging Face"])
+
+    def test_the_catalog_filters_by_type_and_category(self):
+        whole = self.c.get("/numbers").text
+        self.assertIn('href="/numbers?type=country"', whole)
+        self.assertIn("Countries <span>6</span>", whole)
+        self.assertIn("Every subject", whole)  # the first page of the whole catalog still links every subject
+        r = self.c.get("/numbers", params={"type": "country", "cat": "economy"})
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("<title>Economy of countries: 3 numbers with their history and source | Tally</title>", r.text)
+        self.assertIn('<link rel="canonical" href="https://tallycatalog.com/numbers?type=country&amp;cat=economy">', r.text)
+        self.assertIn("<th>Subject</th><th>Type</th><th>Number</th>", r.text)
+        self.assertIn(">France</a>", r.text)
+        self.assertNotIn(">population</a>", r.text)
+        self.assertNotIn("Every subject", r.text)
+        self.assertIn("Population &amp; society <span>3</span>", r.text)  # the other categories of this type, with their counts
+        self.assertIn('class="flt on" href="/numbers?type=country&amp;cat=economy"', r.text)
+        self.assertIn("Next.js", self.c.get("/numbers", params={"cat": "adoption"}).text)
+        self.assertEqual(self.c.get("/numbers", params={"type": "planet"}).status_code, 404)
+        self.assertEqual(self.c.get("/numbers", params={"type": "country", "page": 2}).status_code, 404)
+
+    def test_the_catalog_pages(self):
+        with patch("main.PER_PAGE", 4):
+            first = self.c.get("/numbers", params={"type": "country"}).text
+            self.assertIn('href="/numbers?type=country&amp;page=2" rel="next"', first)
+            second = self.c.get("/numbers", params={"type": "country", "page": 2}).text
+            self.assertIn("Page 2 of 2", second)
+            self.assertIn('rel="prev"', second)
+            self.assertIn(">Japan</a>", second)
+
+    def test_filtered_views_are_in_the_site_map(self):
+        with patch("main.CATALOG_VIEW_MIN", 2):
+            pages = {u for u, _ in main._sitemap_parts()["pages"]}
+        self.assertIn("/numbers?type=country", pages)
+        self.assertIn("/numbers?cat=financials", pages)
+        self.assertIn("/numbers?type=project", pages)
+        self.assertNotIn("/numbers?type=country&cat=economy", pages)  # the same numbers as /numbers?cat=economy here
