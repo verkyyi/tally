@@ -1274,10 +1274,13 @@ def _rank_of(mid):
     return None
 
 
+FILED = tuple(what for what, *_ in free_sources.STOCK_NUMBERS) + ("market capitalization",)  # every figure read from SEC filings ranks listed companies
+
+
 def _rankings0():
     names = {t["title"].replace("{company} · ", "").lower(): t["title"].replace("{company} · ", "") for t in TEMPLATES if t.get("pack", "company") == "company"}
     names |= {"npm downloads, weekly": "npm downloads, weekly", "pypi downloads, weekly": "PyPI downloads, weekly"}
-    names |= {n: n for n in ("annual revenue", "quarterly revenue", "quarterly net income", "quarterly operating income (loss)", "shares outstanding", "market capitalization")}  # the filings' figures of listed companies
+    names |= {n: n for n in FILED}  # the filings' figures of listed companies
     by = {}
     new_since = (datetime.now(timezone.utc) - timedelta(days=core.MIN_DAYS)).strftime("%Y-%m-%d")
     for m in db.q("SELECT * FROM metrics WHERE title LIKE '% · %'"):
@@ -1312,8 +1315,7 @@ def _rankings0():
             ts.sort(key=lambda t: -t["value"])
             out.append((names[tid], pp.slug(names[tid]), ts))
     free = ("github stars", "npm downloads, weekly", "pypi downloads, weekly")  # numbers anyone can get elsewhere go last
-    filed = ("annual revenue", "quarterly revenue", "quarterly net income", "quarterly operating income (loss)", "shares outstanding", "market capitalization")  # after the private-company figures, which nobody else keeps
-    return sorted(out, key=lambda x: (2 if x[0].lower() in free else 1 if x[0].lower() in filed else 0, -len(x[2])))
+    return sorted(out, key=lambda x: (2 if x[0].lower() in free else 1 if x[0].lower() in FILED else 0, -len(x[2])))  # the filings' figures after the private-company ones, which nobody else keeps
 
 
 @app.get("/top")
@@ -1322,6 +1324,7 @@ def public_top():
 
 
 _replays = {}
+REPLAY_TOP = 60  # a replay follows the leaders: with a thousand listed companies in a ranking, rebuilding everyone's past was the cost
 
 
 def _replay(sl, ts):
@@ -1356,15 +1359,15 @@ def _replay(sl, ts):
 def public_top_one(slug: str):
     for n, sl, ts in _rankings():
         if sl == slug:
-            return HTMLResponse(pp.top_page(n, sl, ts, _replay(sl, ts)))
+            return HTMLResponse(pp.top_page(n, sl, ts, _replay(sl, ts[:REPLAY_TOP])))
     raise HTTPException(404, "no such ranking yet")
 
 
 @app.get("/embed/top/{slug}")
 def top_embed(slug: str):
     for n, sl, ts in _rankings():
-        if sl == slug and _replay(sl, ts):
-            return HTMLResponse(pp.race_embed(n, sl, _replay(sl, ts), ts[0]["unit"]), headers={"Cache-Control": "public, max-age=600"})
+        if sl == slug and _replay(sl, ts[:REPLAY_TOP]):
+            return HTMLResponse(pp.race_embed(n, sl, _replay(sl, ts[:REPLAY_TOP]), ts[0]["unit"]), headers={"Cache-Control": "public, max-age=600"})
     raise HTTPException(404, "no replay for that ranking yet")
 
 
