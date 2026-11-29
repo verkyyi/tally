@@ -177,6 +177,12 @@ class GrowthTests(unittest.TestCase):
         self.assertIn("/c/x/new", str(main._sitemaps()))
         main._sitemap.update(at=0.0, files={})
 
+    def test_only_searched_comparisons_are_offered_for_the_index(self):
+        self.assertIn(main._pair_key("OpenAI", "Anthropic"), main._indexed_pairs())
+        self.assertNotIn(("figma", "hugging-face"), main._indexed_pairs())
+        db.run("INSERT INTO gsc_rows(day,query,path,clicks,impressions,position) VALUES(?,?,?,0,5,4.0)", (growth._today(), "hugging face vs figma", "/vs/hugging-face/figma"))
+        self.assertIn(("figma", "hugging-face"), main._indexed_pairs())
+
     def test_sitemap_does_not_list_what_robots_keeps_out(self):
         self.assertNotIn("/track<", main._sitemap_body())
 
