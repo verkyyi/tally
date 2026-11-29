@@ -1924,7 +1924,14 @@ _pairs_cache = {"at": 0.0, "rows": []}
 
 _alike_cache = {"at": 0.0, "rows": {}}
 # Comparisons people look for by name. Listed when the record has both sides, whatever the scoring below would pick.
-CLASSIC = [("OpenAI", "Anthropic"), ("OpenAI", "Mistral AI"), ("OpenAI", "Perplexity"), ("Anthropic", "Mistral AI"), ("Mistral AI", "Cohere"), ("Anthropic", "Cohere"),
+CLASSIC = [("Coca-Cola", "PepsiCo"), ("Visa", "Mastercard"), ("Home Depot", "Lowe's"), ("McDonald's", "Starbucks"), ("Walmart", "Target"),
+           ("Costco", "Walmart"), ("United Parcel Service", "FedEx"), ("Netflix", "Disney"), ("Ford Motor", "General Motors"), ("Intel", "AMD"),
+           ("Uber", "Lyft"), ("Booking Holdings", "Expedia Group"), ("Airbnb", "Booking Holdings"), ("PayPal", "Block"), ("Salesforce", "Oracle"),
+           ("Adobe", "Salesforce"), ("Delta Air Lines", "United Airlines"), ("Chevron", "ExxonMobil"), ("Comcast", "Charter Communications"),
+           ("Verizon Communications", "AT&T"), ("AT&T", "T-Mobile US"), ("Procter & Gamble", "Colgate-Palmolive"), ("Johnson & Johnson", "Pfizer"),
+           ("Amazon", "Walmart"), ("Apple", "Microsoft"), ("Microsoft", "Alphabet"), ("Meta", "Alphabet"), ("Tesla", "Ford Motor"),
+           ("Bank of America", "JPMorgan Chase"), ("Goldman Sachs Group", "Morgan Stanley"), ("Boeing", "Lockheed Martin"), ("Nvidia", "Intel"),
+           ("OpenAI", "Anthropic"), ("OpenAI", "Mistral AI"), ("OpenAI", "Perplexity"), ("Anthropic", "Mistral AI"), ("Mistral AI", "Cohere"), ("Anthropic", "Cohere"),
            ("Cursor", "Lovable"), ("Cursor", "Replit"), ("Lovable", "Replit"), ("Cursor", "Cognition"), ("Figma", "Canva"), ("Databricks", "Snowflake"),
            ("Stripe", "Brex"), ("Stripe", "Rippling"), ("Perplexity", "Glean"), ("Hugging Face", "Mistral AI"), ("ElevenLabs", "Runway"), ("Scale AI", "Mercor"),
            ("LangChain", "LlamaIndex"), ("Supabase", "Vercel"), ("Vercel", "Cloudflare"), ("Linear", "Notion"), ("Airtable", "Notion"), ("Zapier", "n8n"),
