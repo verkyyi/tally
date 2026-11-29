@@ -98,6 +98,14 @@ import hashlib as _hashlib
 _SALT, _seen = secrets.token_bytes(16), {"day": "", "ids": set()}
 
 
+@app.on_event("startup")
+async def _limit_threads():
+    """At most WORKERS pages are built at once (the default is forty). Each builds its own lists of rows: forty at once,
+    under a crawl, on a 2 GB machine, was part of what took the app past its memory on 2026-11-29."""
+    import anyio.to_thread
+    anyio.to_thread.current_default_thread_limiter().total_tokens = int(os.environ.get("TALLY_WORKERS", "20"))
+
+
 @app.middleware("http")
 async def count_visit(request: Request, call_next):
     response = await call_next(request)
