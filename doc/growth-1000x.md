@@ -97,7 +97,7 @@
 - [x] M1-2b sitemap 改成后台构建：有旧版本时先返回旧版本，新版本在单独的线程里构建（PR #13）
 - [x] M1-3a 每个 SEC 指标都有排名（19 → 29 个排名，每个 227–613 家公司）；排名回放只算前 60 名（PR #14）
 - [x] M1-3c 第一份收录率基线（每类抽 28 个）：hub 页 68%、数字页 61%、年份页 61%、公司页 46%、对比页 **21%**。只按相似度生成的对比页移出索引（noindex，从 sitemap 去掉），只保留常被搜索的组合和 Google 已经展示过的（PR #15）
-- [ ] M1-3b 按行业（SIC，来自 submissions API）分的排名：「最大的银行（按总资产）」「研发投入最多的半导体公司」这类头部查询
+- [x] M1-3b 行业排名：SEC submissions API 给出每家公司的 SIC 码（`sectors` 表，`setup_demo.py sectors`），17 个行业 × 各项 SEC 指标，至少 5 家公司才单独成页，共 222 页，例如 `/top/total-assets/banks`（「Largest banks by total assets」）。行业数据随增量一起上传（PR #16）
 - [ ] M2-1 `free|fred|<series>`、`free|wb|<indicator>|<country>` 读取器
 - [ ] M2-2 `free|hf|<model>`、`free|crates|`、`free|docker|` 读取器 + 开源排名页
 - [ ] M2-3 每周数据小结 + race video（发布前问操作者）

@@ -480,11 +480,33 @@ def stocks():
             n = core.backfill_free(core.metric(mid))
             pts += n
             recipes.live(core.metric(mid))
+        _sector(name, cik)
         print(ticker, name, "ok", flush=True)
     for subject, names in fs.ALSO_KNOWN_AS.items():
         for a in names:
             db.run("INSERT OR REPLACE INTO aliases(alias,subject,kind) VALUES(?,?,'name')", (a, subject))
     print("numbers created:", made, "| history points:", pts, "| search aliases:", db.one("SELECT COUNT(*) n FROM aliases")["n"])
+
+
+def _sector(name, cik):
+    import free_sources as fs
+    try:
+        sic, label, office = fs.sector(cik)
+    except Exception as e:
+        print("  no sector:", name, str(e)[:80]); return
+    db.run("INSERT OR REPLACE INTO sectors(subject,cik,sic,label,office) VALUES(?,?,?,?,?)", (name, cik, sic, label, office))
+
+
+def sectors():
+    """Each listed company's industry from its SEC register entry, for the companies with SEC figures that lack one. Usage: sectors"""
+    have = {r["subject"] for r in db.q("SELECT subject FROM sectors")}
+    todo = {}
+    for m in db.q("SELECT company, skill FROM metrics WHERE skill LIKE 'free|sec|%' AND company IS NOT NULL"):
+        if m["company"] not in have:
+            todo.setdefault(m["company"], m["skill"].split("|")[2])
+    for name, cik in todo.items():
+        _sector(name, cik)
+    print("sectors added:", len(todo), "| on record:", db.one("SELECT COUNT(*) n FROM sectors")["n"])
 
 
 def export_free():
@@ -495,7 +517,8 @@ def export_free():
     prefix = sys.argv[4] if len(sys.argv) > 4 else "free|sec|"
     ms = db.q("SELECT * FROM metrics WHERE skill LIKE ? AND created_at>=? ORDER BY id", (prefix + "%", since))
     subjects = {m["company"] for m in ms if m["company"]}
-    bundle = {"since": since, "prefix": prefix, "numbers": [], "aliases": [a for a in db.q("SELECT * FROM aliases") if a["subject"] in subjects]}
+    bundle = {"since": since, "prefix": prefix, "numbers": [], "aliases": [a for a in db.q("SELECT * FROM aliases") if a["subject"] in subjects],
+              "sectors": db.q("SELECT * FROM sectors")}  # small, and every company's: one already live may have gained its sector since
     for m in ms:
         obs = db.q("SELECT value, as_of, evidence_url, origin, seeded, quote, label, collected_at FROM observations WHERE metric_id=? ORDER BY as_of, id", (m["id"],))
         bundle["numbers"].append({"metric": {k: v for k, v in m.items() if k != "id"}, "points": obs})
@@ -517,6 +540,11 @@ def import_free():
     made = []
     c = sqlite3.connect(db.DB_PATH, timeout=60)
     nums = [n for n in bundle["numbers"] if (n["metric"].get("skill") or "").startswith("free|")]
+    if write:
+        with c:
+            c.executemany("INSERT OR REPLACE INTO aliases(alias,subject,kind) VALUES(?,?,?)", [(a["alias"], a["subject"], a["kind"]) for a in bundle["aliases"]])
+            c.executemany("INSERT OR REPLACE INTO sectors(subject,cik,sic,label,office) VALUES(?,?,?,?,?)",
+                          [(x["subject"], x["cik"], x["sic"], x["label"], x["office"]) for x in bundle.get("sectors", [])])
     for i in range(0, len(nums), BATCH):
         with c:  # one transaction per batch
             for n in nums[i:i + BATCH]:
@@ -535,8 +563,6 @@ def import_free():
                     mid = c.execute(f"INSERT INTO metrics({','.join(cols)}) VALUES({','.join('?' * len(cols))})", tuple(m[k] for k in cols)).lastrowid
                     c.executemany(ins_o, [(mid,) + tuple(p[k] for k in cols_o) for p in n["points"]])
                     made.append(mid)
-            if write and i == 0:
-                c.executemany("INSERT OR REPLACE INTO aliases(alias,subject,kind) VALUES(?,?,?)", [(a["alias"], a["subject"], a["kind"]) for a in bundle["aliases"]])
         time.sleep(0.05)  # let the site's own writes in between batches
     c.close()
     for mid in made:
@@ -713,4 +739,4 @@ def snapshot():
 
 if __name__ == "__main__":
     db.init()
-    {"monitors": monitors, "build": build, "presets": presets, "seed": seed, "tick": tick, "rehold": rehold, "reset": reset, "curate": curate, "prewarm": prewarm, "yc": yc, "aggregates": aggregates, "free": free, "jobs": jobs, "round_history": round_history, "price_history": price_history, "archive_history": price_history, "periods": periods, "stocks": stocks, "growth": growth, "gsc": gsc, "gsc_pull": gsc_pull, "snapshot": snapshot, "requests": requests, "market_caps": market_caps, "cited_history": cited_history, "resource": resource, "create_numbers": create_numbers, "scout": scout, "export_free": export_free, "import_free": import_free, "add_popular": add_popular, "yc_history": yc_history, "retire": retire, "period_history": period_history}[sys.argv[1]]()
+    {"monitors": monitors, "build": build, "presets": presets, "seed": seed, "tick": tick, "rehold": rehold, "reset": reset, "curate": curate, "prewarm": prewarm, "yc": yc, "aggregates": aggregates, "free": free, "jobs": jobs, "round_history": round_history, "price_history": price_history, "archive_history": price_history, "periods": periods, "stocks": stocks, "growth": growth, "gsc": gsc, "gsc_pull": gsc_pull, "snapshot": snapshot, "requests": requests, "market_caps": market_caps, "cited_history": cited_history, "resource": resource, "create_numbers": create_numbers, "scout": scout, "export_free": export_free, "sectors": sectors, "import_free": import_free, "add_popular": add_popular, "yc_history": yc_history, "retire": retire, "period_history": period_history}[sys.argv[1]]()
