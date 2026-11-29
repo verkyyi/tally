@@ -1055,13 +1055,22 @@ def _number_page(m, request, range, period):
                                        asked=core.value_on(m, series, day) if day else None))
 
 
+_comparables = {}  # kind -> (when, the numbers of that kind with the longest histories)
+
+
 def _comparable(m, limit=8):
-    """Other subjects' numbers of the same kind (same words after the dot) that have a history to draw: [(metric, subject)]."""
+    """Other subjects' numbers of the same kind (same words after the dot) that have a history to draw: [(metric, subject)].
+    The list for a kind is worked out once every fifteen minutes: with a thousand listed companies filing the same figure,
+    counting every one's points on each page view was most of the page's time."""
     if " · " not in m["title"]:
         return []
-    rows = db.q("SELECT m.id, m.title, m.company, COUNT(o.id) n FROM metrics m JOIN observations o ON o.metric_id=m.id AND o.seeded=0 AND o.value IS NOT NULL "
-                "WHERE m.title LIKE ? AND m.id!=? GROUP BY m.id HAVING n>=2 ORDER BY n DESC, m.id LIMIT ?", ("% · " + m["title"].split(" · ", 1)[1], m["id"], limit * 3))
-    return [(r, pp.subject(r)) for r in rows if pp.subject(r) != pp.subject(m)][:limit]
+    kind = m["title"].split(" · ", 1)[1]
+    kept = _comparables.get((db.DB_PATH, kind))
+    if not kept or time.time() - kept[0] > 900:
+        rows = db.q("SELECT m.id, m.title, m.company, COUNT(o.id) n FROM metrics m JOIN observations o ON o.metric_id=m.id AND o.seeded=0 AND o.value IS NOT NULL "
+                    "WHERE m.title LIKE ? GROUP BY m.id HAVING n>=2 ORDER BY n DESC, m.id LIMIT ?", ("% · " + kind, 4 * limit + 1))
+        kept = _comparables[(db.DB_PATH, kind)] = (time.time(), rows)
+    return [(r, pp.subject(r)) for r in kept[1] if r["id"] != m["id"] and pp.subject(r) != pp.subject(m)][:limit]
 
 
 @app.get("/compare")
@@ -1226,6 +1235,24 @@ def public_changes():
     return HTMLResponse(pp.changes_page(_major_changes(_public_ids())))
 
 
+def _kept(cache, field, ttl, build):
+    """cache[field], worked out by build() at most every ttl seconds. Only the very first build is waited for; after that a stale
+    copy is served while a new one is built on its own thread, one at a time. These are the site-wide lists (rankings, the
+    week's moves, which companies are alike) whose cost grows with the catalog: at 16,000 numbers, a few seconds each."""
+    if not cache[field]:
+        with cache.setdefault("_lock", threading.Lock()):
+            if not cache[field]:
+                cache.update({field: build(), "at": time.time()})
+    elif time.time() - cache["at"] > ttl and cache.setdefault("_lock", threading.Lock()).acquire(blocking=False):
+        def rebuild():
+            try:
+                cache.update({field: build(), "at": time.time()})
+            finally:
+                cache["_lock"].release()
+        threading.Thread(target=rebuild, daemon=True).start()
+    return cache[field]
+
+
 _week = {"at": 0.0, "html": ""}
 
 
@@ -1260,9 +1287,7 @@ def _moved_this_week(limit=36):
 
 @app.get("/this-week")
 def public_week():
-    if time.time() - _week["at"] > 1800:  # worked out at most every half hour: it reads every number's history
-        _week.update(at=time.time(), html=pp.moved_page(*_moved_this_week()))
-    return HTMLResponse(_week["html"])
+    return HTMLResponse(_kept(_week, "html", 1800, lambda: pp.moved_page(*_moved_this_week())))  # it reads every number's history
 
 
 @app.get("/feed.xml")
@@ -1275,10 +1300,7 @@ _ranks = {"at": 0.0, "rows": []}
 
 def _rankings():
     """Curated recipes with at least three companies that have a value: name, slug, ranked tiles. Kept for five minutes."""
-    if time.time() - _ranks["at"] < 300 and _ranks["rows"]:
-        return _ranks["rows"]
-    _ranks.update(at=time.time(), rows=_rankings0())
-    return _ranks["rows"]
+    return _kept(_ranks, "rows", 1800, _rankings0)  # a ranking moves when a figure is filed: half an hour is fresh enough, and each build costs seconds
 
 
 def _rank_of(mid):
@@ -1514,10 +1536,12 @@ def _alike():
     beside whichever comes first in the alphabet. Only the NEAR closest in size on each headline number are compared (with
     thousands of listed companies sharing the same fifteen figures, comparing every pair was millions of comparisons, nearly
     all kept); a subject with no headline number is compared with every other."""
+    return _kept(_alike_cache, "rows", 3600, _alike0)
+
+
+def _alike0():
     import bisect
     import math
-    if time.time() - _alike_cache["at"] < 3600 and _alike_cache["rows"]:
-        return _alike_cache["rows"]
     groups = pp.groups()
     kinds, head = {}, {}
     for n, ids in groups.items():
@@ -1546,7 +1570,6 @@ def _alike():
             if shared >= 3:
                 near[b] = (shared, next((abs(head[a][k] - head[b][k]) for k in _HEAD if k in head[a] and k in head[b]), 9.0))
         out[a] = dict(sorted(near.items(), key=lambda x: (x[1][1] > 1.0, -x[1][0], x[1][1], x[0]))[:KEEP_ALIKE])
-    _alike_cache.update(at=time.time(), rows=out)
     return out
 
 
@@ -1562,16 +1585,17 @@ def _closest(name, limit, alike=None, _names=None):
 def _pairs(per=3):
     """Comparison pages worth listing: each subject with the few others most like it, and the comparisons people search for
     by name. One address per pair, names in alphabetical order. Kept for an hour."""
-    if time.time() - _pairs_cache["at"] < 3600 and _pairs_cache["rows"]:
-        return _pairs_cache["rows"]
+    return _kept(_pairs_cache, "rows", 3600, lambda: _pairs0(per))
+
+
+def _pairs0(per):
     alike = _alike()
     names = {n.lower(): n for n in pp.groups()}
     out = set()
     for a in alike:
         for b in _closest(a, per, alike, names):
             out.add(tuple(sorted((a, b), key=pp.slug)))
-    _pairs_cache.update(at=time.time(), rows=sorted(out))
-    return _pairs_cache["rows"]
+    return sorted(out)
 
 
 def _changed():
