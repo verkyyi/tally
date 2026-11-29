@@ -1162,7 +1162,7 @@ def public_subject(slug: str):
             ms = {i: core.metric(i) for i in ids}
             tk = db.one("SELECT alias FROM aliases WHERE subject=? AND kind='ticker'", (name,))
             return HTMLResponse(pp.subject_page(name, [tile(ms[i], None) for i in ids], ms, {i: core.series(i) for i in ids}, _rivals(name, ms), tk["alias"].upper() if tk else None,
-                                                industry=_industry(name) or _country_block(name)))
+                                                industry=_industry(name) or _country_block(name), info=taxonomy.of(name)))
     al = db.one("SELECT subject FROM aliases WHERE alias=?", (slug.replace("-", " "),))  # a company's former or shorter name
     if al and pp.slug(al["subject"]) != slug and al["subject"] in pp.groups():
         return RedirectResponse(f'/c/{pp.slug(al["subject"])}', status_code=301)
