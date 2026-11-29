@@ -1539,6 +1539,13 @@ YEAR_POINTS = int(os.environ.get("TALLY_YEAR_POINTS", "3"))
 _years = {"at": 0.0, "set": set()}
 
 
+def _sec_years_held():
+    """SEC figures added on or after this time keep their year pages out of the index for now: four quarters a year over
+    fifteen years made 40,000 year pages at once for 6,000 numbers (2026-11-29). They are released in steps, by moving this
+    time (settings key sec_years_held_from), once Google is seen indexing the numbers' own pages (growth.coverage)."""
+    return (db.one("SELECT v FROM settings WHERE k='sec_years_held_from'") or {}).get("v") or "2026-11-28T22:30:00Z"
+
+
 def _indexed_years():
     """{(number id, year)} whose year page is offered to search engines: a year with at least YEAR_POINTS dated values of its
     own, or one Google already shows. On 2026-11-26 year pages were 7,164 of the site map's 9,938 addresses, most of them one
@@ -1546,8 +1553,9 @@ def _indexed_years():
     site's standing. The others are still served, linked and followed, marked noindex. Kept for fifteen minutes."""
     if time.time() - _years["at"] < 900 and _years["at"]:
         return _years["set"]
+    held = {r["id"] for r in db.q("SELECT id FROM metrics WHERE skill LIKE 'free|sec|%' AND created_at>=?", (_sec_years_held(),))}
     out = {(r["id"], int(r["y"])) for r in db.q("SELECT metric_id id, substr(as_of,1,4) y FROM observations WHERE seeded=0 AND value IS NOT NULL "
-                                                 "GROUP BY metric_id, y HAVING COUNT(*)>=?", (YEAR_POINTS,))}
+                                                 "GROUP BY metric_id, y HAVING COUNT(*)>=?", (YEAR_POINTS,)) if r["id"] not in held}
     shown = {r["path"] for r in db.q("SELECT DISTINCT path FROM gsc_rows WHERE impressions>0 AND path GLOB '/c/*/*/[0-9][0-9][0-9][0-9]'")}
     if shown:
         for p, mid in pp.paths()["by_path"].items():

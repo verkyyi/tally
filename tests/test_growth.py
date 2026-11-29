@@ -146,6 +146,17 @@ class GrowthTests(unittest.TestCase):
         with patch("main.pp.paths", lambda: {"by_path": {"/c/acme/valuation": 1}}):
             self.assertEqual(main._indexed_years(), {(1, 2024), (1, 2025)})
 
+    def test_new_sec_figures_keep_their_year_pages_out_of_the_index_until_released(self):
+        for i, (skill, made) in enumerate((("free|sec|1|us-gaap:Assets|q|USD", "2026-11-29T00:00:00Z"), ("free|gh|a/b|stargazers_count", "2026-11-29T00:00:00Z"))):
+            db.run("INSERT INTO metrics(id,question,title,kind,unit,skill,created_at) VALUES(?,?,?,?,?,?,?)", (i + 1, "q", f"N{i}", "direct", "x", skill, made))
+            for d in ("2024-03-31", "2024-06-30", "2024-09-30"):
+                db.run("INSERT INTO observations(metric_id,value,as_of,seeded) VALUES(?,1,?,0)", (i + 1, d + "T00:00:00Z"))
+        main._years.update(at=0.0)
+        self.assertEqual(main._indexed_years(), {(2, 2024)})
+        db.run("INSERT INTO settings(k,v) VALUES('sec_years_held_from','2026-12-01T00:00:00Z')")
+        main._years.update(at=0.0)
+        self.assertEqual(main._indexed_years(), {(1, 2024), (2, 2024)})
+
     def test_sitemap_does_not_list_what_robots_keeps_out(self):
         self.assertNotIn("/track<", main._sitemap_body())
 
