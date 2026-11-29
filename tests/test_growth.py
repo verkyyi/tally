@@ -67,6 +67,19 @@ class GrowthTests(unittest.TestCase):
         with patch.dict(os.environ, {"TALLY_GSC_KEY": ""}):
             self.assertEqual(growth.inspect_some({"numbers": ["/c/x/n"]}), 0)
 
+    def test_a_count_gives_up_quickly_when_the_database_is_busy(self):
+        import sqlite3
+        lock = sqlite3.connect(db.DB_PATH, timeout=1, isolation_level=None)
+        lock.execute("BEGIN EXCLUSIVE")
+        try:
+            t = time.time()
+            db.count("INSERT INTO visits(day,path,ref,n) VALUES('2026-11-29','/x','',1)")
+            self.assertLess(time.time() - t, 3)
+        finally:
+            lock.execute("ROLLBACK"); lock.close()
+        self.c.get("/privacy", headers=BROWSER)  # and a page still counts once the lock is gone
+        self.assertEqual(db.one("SELECT SUM(n) n FROM visits WHERE path='/privacy'")["n"], 1)
+
     def test_token_is_a_signed_request(self):
         from cryptography.hazmat.primitives import hashes, serialization
         from cryptography.hazmat.primitives.asymmetric import padding, rsa

@@ -38,6 +38,7 @@ import lifecycle
 import demand
 import alerts
 import growth
+from starlette.concurrency import run_in_threadpool
 
 HERE = os.path.dirname(__file__)
 app = FastAPI(title="Tally")
@@ -99,16 +100,24 @@ _SALT, _seen = secrets.token_bytes(16), {"day": "", "ids": set()}
 @app.middleware("http")
 async def count_visit(request: Request, call_next):
     response = await call_next(request)
+    # Counting writes to the database. Done here, on the event loop, a write waiting for the lock (a long import, a backup)
+    # held up every request on the site (2026-11-29: a minute of timeouts during an import). It runs on a worker thread,
+    # and a count that cannot get the lock within a second is dropped: a visit count is not worth a page.
+    await run_in_threadpool(_count_visit, request, response.status_code)
+    return response
+
+
+def _count_visit(request, status):
     try:
         path = request.url.path
-        if request.method == "GET" and response.status_code == 200 and _DATA.search(path):
+        if request.method == "GET" and status == 200 and _DATA.search(path):
             bot = _bot(request.headers.get("user-agent", ""))  # which crawler or agent read a data address; people are not counted here
             if bot:
-                db.run("INSERT INTO visits(day,path,ref,n) VALUES(?,?,?,1) ON CONFLICT(day,path,ref) DO UPDATE SET n=n+1",
+                db.count("INSERT INTO visits(day,path,ref,n) VALUES(?,?,?,1) ON CONFLICT(day,path,ref) DO UPDATE SET n=n+1",
                        (db.now()[:10], "*data" if path.endswith((".json", ".md", ".csv")) else "*" + path[1:], "bot:" + bot))
                 if growth.counts_as_landing("bot:" + bot):
                     growth.land(db.now()[:10], path, "bot:" + bot)
-        elif request.method == "GET" and response.status_code == 200 and not path.startswith(("/api/", "/static/")) and "." not in path.rsplit("/", 1)[-1]:
+        elif request.method == "GET" and status == 200 and not path.startswith(("/api/", "/static/")) and "." not in path.rsplit("/", 1)[-1]:
             group = "/n" if path.startswith("/c/") and path.count("/") == 3 else next((g.rstrip("/") for g in _GROUPS if path.startswith(g)), path)  # /c/<subject>/<number> is a number's page
             ua = request.headers.get("user-agent", "")
             bot = _bot(ua)
@@ -122,7 +131,7 @@ async def count_visit(request: Request, call_next):
                 host = tag if "." in tag else ""
             ref = ("bot:" + bot) if bot else ("" if host in ("", "tallycatalog.com", "www.tallycatalog.com", "127.0.0.1", "localhost") else host[:60])
             day = db.now()[:10]
-            db.run("INSERT INTO visits(day,path,ref,n) VALUES(?,?,?,1) ON CONFLICT(day,path,ref) DO UPDATE SET n=n+1", (day, group[:60], ref))
+            db.count("INSERT INTO visits(day,path,ref,n) VALUES(?,?,?,1) ON CONFLICT(day,path,ref) DO UPDATE SET n=n+1", (day, group[:60], ref))
             if growth.counts_as_landing(ref) and not path.startswith("/compare"):  # the exact page, for arrivals from elsewhere and for assistants
                 growth.land(day, path, ref)
             if not bot:
@@ -132,10 +141,9 @@ async def count_visit(request: Request, call_next):
                     _seen["day"], _seen["ids"] = day, set()
                 if fp not in _seen["ids"]:
                     _seen["ids"].add(fp)
-                    db.run("INSERT INTO visits(day,path,ref,n) VALUES(?,?,?,1) ON CONFLICT(day,path,ref) DO UPDATE SET n=n+1", (day, "*visitors", ref))
+                    db.count("INSERT INTO visits(day,path,ref,n) VALUES(?,?,?,1) ON CONFLICT(day,path,ref) DO UPDATE SET n=n+1", (day, "*visitors", ref))
     except Exception as e:  # counting must never break a page
         print("visit count failed:", str(e)[:100])
-    return response
 
 
 @app.get("/logo/{name}.png")

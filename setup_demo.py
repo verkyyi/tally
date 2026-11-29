@@ -529,12 +529,12 @@ def export_free():
 def import_free():
     """Bring a file written by export_free into this database. A number whose source or title is already here keeps its id and
     its own live readings; only its points from the source's records are replaced. Nothing else is touched. Written in
-    batches of BATCH numbers, one transaction each, so the live site waits at most a moment for any one of them.
+    batches of BATCH numbers, one transaction each with a pause between, so the live site waits at most a moment for any one of them.
     Usage: import_free FILE.json [--write]   (without --write it only reports what it would do)"""
     import sqlite3
     import recipes
     bundle, write = json.load(open(sys.argv[2])), "--write" in sys.argv
-    BATCH, cols_o = 200, ("value", "as_of", "evidence_url", "origin", "seeded", "quote", "label", "collected_at")
+    BATCH, cols_o = 50, ("value", "as_of", "evidence_url", "origin", "seeded", "quote", "label", "collected_at")
     ins_o = f"INSERT INTO observations(metric_id,{','.join(cols_o)}) VALUES(?{',?' * len(cols_o)})"
     new = old = pts = 0
     made = []
@@ -563,7 +563,7 @@ def import_free():
                     mid = c.execute(f"INSERT INTO metrics({','.join(cols)}) VALUES({','.join('?' * len(cols))})", tuple(m[k] for k in cols)).lastrowid
                     c.executemany(ins_o, [(mid,) + tuple(p[k] for k in cols_o) for p in n["points"]])
                     made.append(mid)
-        time.sleep(0.05)  # let the site's own writes in between batches
+        time.sleep(0.5)  # let the site's own writes in between batches (200 a batch with a 0.05 s pause starved them, 2026-11-29)
     c.close()
     for mid in made:
         recipes.live(core.metric(mid))

@@ -161,6 +161,18 @@ def one(sql, args=()):
     return rows[0] if rows else None
 
 
+def count(sql, args=()):
+    """A counter's write: given up within about a second if the database is busy (a visit count is not worth holding a request for)."""
+    c = sqlite3.connect(DB_PATH, timeout=0.25)
+    try:
+        with c:
+            c.execute(sql, args)
+    except sqlite3.OperationalError:
+        pass
+    finally:
+        c.close()
+
+
 def run(sql, args=()):
     c = conn()
     try:
