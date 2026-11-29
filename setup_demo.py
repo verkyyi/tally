@@ -561,6 +561,16 @@ def fix_dates():
     print("readings dated by their period:", n)
 
 
+def indexnow_all():
+    """Queue every address in the site map for IndexNow (Bing, Yandex...), to be sent 10,000 a pass by the running server.
+    For a large addition made outside the server. Usage: indexnow_all"""
+    import main
+    import indexnow
+    paths = [u for urls in main._sitemaps().values() for u, _ in urls]  # the prebuilt site map when there is one
+    indexnow.enqueue(paths)
+    print("queued:", len(paths), "| waiting:", db.one("SELECT COUNT(*) n FROM indexnow_queue")["n"])
+
+
 def export_free():
     """Write the free-source numbers made since a time, with their points and the search names of their subjects, to one file:
     the result of a run done on a copy of the database, to bring into the live one with import_free.
@@ -791,4 +801,4 @@ def snapshot():
 
 if __name__ == "__main__":
     db.init()
-    {"monitors": monitors, "build": build, "presets": presets, "seed": seed, "tick": tick, "rehold": rehold, "reset": reset, "curate": curate, "prewarm": prewarm, "yc": yc, "aggregates": aggregates, "free": free, "jobs": jobs, "round_history": round_history, "price_history": price_history, "archive_history": price_history, "periods": periods, "stocks": stocks, "growth": growth, "gsc": gsc, "gsc_pull": gsc_pull, "snapshot": snapshot, "requests": requests, "market_caps": market_caps, "cited_history": cited_history, "resource": resource, "create_numbers": create_numbers, "scout": scout, "export_free": export_free, "fix_dates": fix_dates, "macro": macro, "sectors": sectors, "import_free": import_free, "add_popular": add_popular, "yc_history": yc_history, "retire": retire, "period_history": period_history}[sys.argv[1]]()
+    {"monitors": monitors, "build": build, "presets": presets, "seed": seed, "tick": tick, "rehold": rehold, "reset": reset, "curate": curate, "prewarm": prewarm, "yc": yc, "aggregates": aggregates, "free": free, "jobs": jobs, "round_history": round_history, "price_history": price_history, "archive_history": price_history, "periods": periods, "stocks": stocks, "growth": growth, "gsc": gsc, "gsc_pull": gsc_pull, "snapshot": snapshot, "requests": requests, "market_caps": market_caps, "cited_history": cited_history, "resource": resource, "create_numbers": create_numbers, "scout": scout, "export_free": export_free, "indexnow_all": indexnow_all, "fix_dates": fix_dates, "macro": macro, "sectors": sectors, "import_free": import_free, "add_popular": add_popular, "yc_history": yc_history, "retire": retire, "period_history": period_history}[sys.argv[1]]()
