@@ -300,7 +300,8 @@
   "Compare side by side:": "并排对比：",
   "{a} vs {b}": "{a} 对比 {b}",
   "Follow these on your board": "在你的看板上关注这些数字",
-  "The whole catalog": "完整目录"
+  "The whole catalog": "完整目录",
+  "The 50 states and the District of Columbia, from the agencies that publish them: population (Census), real GDP and per capita income (BEA), median household income (Census) and unemployment (BLS), and house prices (FHFA). Sort by any column.": "美国 50 个州和哥伦比亚特区的数据，均来自发布它们的政府机构：人口（人口普查局）、实际 GDP 和人均收入（经济分析局）、家庭收入中位数（人口普查局）、失业率（劳工统计局）以及房价（联邦住房金融局）。可按任意一列排序。"
  },
  "terms": {
   "10-year treasury yield": "10年期美国国债收益率",
