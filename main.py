@@ -1289,8 +1289,9 @@ CATALOG_VIEW_MIN = 5  # a filtered view of the catalog is offered to search engi
 
 
 def _catalog():
-    """{number id: (subject, what it measures, value as shown, day of that value, has a history to chart)}. Site-wide: prebuilt."""
-    return _kept(_catalog_cache, "rows", 1800, _catalog0, "catalog")
+    """{number id: (subject, what it measures, value as shown, day of that value, has a history to chart, value)}. Site-wide: prebuilt.
+    The file's name changes with the rows' shape, so an older file is never read as the new one."""
+    return _kept(_catalog_cache, "rows", 1800, _catalog0, "catalog2")
 
 
 def _catalog0():
@@ -1307,7 +1308,7 @@ def _catalog0():
         if publication.pending(m["id"]):
             value = None
         txt, unit = pp.fmt(value, m["unit"])
-        out[m["id"]] = (pp.subject(m), pp.what(m), (txt + (" " + unit if unit else "")) if txt else "", (r["as_of"] or "")[:10] if r and txt else "", m["id"] in charted)
+        out[m["id"]] = (pp.subject(m), pp.what(m), (txt + (" " + unit if unit else "")) if txt else "", (r["as_of"] or "")[:10] if r and txt else "", m["id"] in charted, value)
     return out
 
 
@@ -1334,6 +1335,91 @@ def _catalog_index():
         subjects = sorted(((n, c, h) for n, (c, h) in per.items()), key=lambda x: (-x[2], -x[1], x[0].lower()))  # (subject, numbers, with a history)
         _catalog_ix.update(of=(id(cat), id(tax)), views=views, counts={k: len(v) for k, v in by.items()}, subjects=subjects)
     return _catalog_ix
+
+
+# The hub pages, one per kind of subject: (address, types, columns). A column is (key, heading, the figures it shows, how a
+# subject with several of them is summed up). The first column is the default order.
+HUBS = {"companies": (("listed", "private"), (("revenue", "Revenue", ("annual revenue",), "first"), ("income", "Net income", ("annual net income",), "first"),
+                                              ("assets", "Total assets", ("total assets",), "first"),
+                                              ("valuation", "Valuation", ("market capitalization", "latest valuation", "valuation at ipo", "valuation at acquisition"), "first"),
+                                              ("funding", "Funding raised", ("total funding raised",), "first"))),
+        "countries": (("country",), (("gdp", "GDP", ("gdp",), "first"), ("population", "Population", ("population",), "first"), ("per-capita", "GDP per capita", ("gdp per capita",), "first"),
+                                     ("growth", "GDP growth", ("gdp growth",), "first"), ("inflation", "Inflation", ("inflation rate",), "first"),
+                                     ("unemployment", "Unemployment", ("unemployment rate",), "first"))),
+        "projects": (("project",), (("stars", "GitHub stars", ("github stars",), "first"), ("npm", "npm weekly", ("npm downloads, weekly",), "first"),
+                                    ("pypi", "PyPI weekly", ("pypi downloads, weekly",), "first"), ("crates", "crates.io weekly", ("crates.io downloads, weekly",), "first"),
+                                    ("docker", "Docker pulls", ("docker hub pulls",), "first"))),
+        "models": (("model",), (("downloads", "Downloads, 30 days", ("hugging face downloads, monthly",), "sum"), ("likes", "Likes", ("hugging face likes",), "sum"),
+                                ("models", "Models", ("hugging face downloads, monthly",), "count")))}
+HUB_PER_PAGE = 100
+_hub_ix = {"of": None}
+
+
+def _hub_rows():
+    """{hub: [(subject, {column: value})]} from the catalog and the taxonomy, worked out again only when either is replaced.
+    A model maker's downloads are the sum over its models; anyone else's figure is its own number of that kind."""
+    cat, tax = _catalog(), taxonomy.get()
+    if _hub_ix["of"] != (id(cat), id(tax)):
+        kinds = tax["subjects"]
+        figures = {}  # subject -> {what, lower case: [values]}
+        for r in cat.values():
+            if r[5] is not None:
+                figures.setdefault(r[0], {}).setdefault(r[1].lower(), []).append(r[5])
+        out = {}
+        for hub, (types, cols) in HUBS.items():
+            rows = []
+            for name, info in kinds.items():
+                if info["type"] not in types:
+                    continue
+                have, vals = figures.get(name, {}), {}
+                for key, _, whats, how in cols:
+                    got = next((have[w] for w in whats if w in have), None)
+                    if got:
+                        vals[key] = sum(got) if how == "sum" else len(got) if how == "count" else got[0]
+                rows.append((name, vals))
+            out[hub] = rows
+        _hub_ix.update(of=(id(cat), id(tax)), rows=out)
+    return _hub_ix["rows"]
+
+
+def _hub(hub, sort, page):
+    types, cols = HUBS[hub]
+    keys = [c[0] for c in cols]
+    if sort and sort != "name" and sort not in keys:
+        raise HTTPException(404, "no such order")
+    sort = sort or keys[0]
+    rows = _hub_rows()[hub]
+    if sort == "name":
+        rows = sorted(rows, key=lambda r: r[0].lower())
+    else:  # largest first; those without the figure after, by name
+        rows = sorted(rows, key=lambda r: (sort not in r[1], -(r[1].get(sort) or 0), r[0].lower()))
+    pages = max(1, -(-len(rows) // HUB_PER_PAGE))
+    if page < 1 or page > pages:
+        raise HTTPException(404, "no such page")
+    ranked = {n.lower(): sl for n, sl, _ in _rankings()}
+    links = [(heading, f"/top/{ranked[w]}") for _, heading, whats, how in cols if how != "count" for w in whats[:1] if w in ranked]  # each column's own ranking
+    shown = [(n, taxonomy.of(n), v) for n, v in rows[(page - 1) * HUB_PER_PAGE:page * HUB_PER_PAGE]]
+    return HTMLResponse(pp.hub_page(hub, cols, shown, sort, page, pages, len(rows), links))
+
+
+@app.get("/companies")
+def public_companies(sort: str = "", page: int = 1):
+    return _hub("companies", sort, page)
+
+
+@app.get("/countries")
+def public_countries(sort: str = "", page: int = 1):
+    return _hub("countries", sort, page)
+
+
+@app.get("/projects")
+def public_projects(sort: str = "", page: int = 1):
+    return _hub("projects", sort, page)
+
+
+@app.get("/models")
+def public_models(sort: str = "", page: int = 1):
+    return _hub("models", sort, page)
 
 
 @app.get("/numbers")
@@ -1927,7 +2013,7 @@ def _sitemap_parts():
     groups = pp.groups()
     of = lambda name: max((changed.get(i, "") for i in groups.get(name, [])), default="")
     today = db.now()[:10]
-    urls = [("/", today), ("/numbers", today), ("/changes", today), ("/this-week", today), ("/corrections", today), ("/growth", today), ("/findings", today), ("/coverage", today), ("/findings/ai-hiring", today), ("/findings/open-source-stars", today), ("/findings/ai-valuations", today), ("/top", today)] + [(f"/top/{sl}", max((changed.get(t["id"], "") for t in ts), default="")) for _, sl, ts in _rankings()] \
+    urls = [("/", today), ("/numbers", today), ("/companies", today), ("/countries", today), ("/projects", today), ("/models", today), ("/changes", today), ("/this-week", today), ("/corrections", today), ("/growth", today), ("/findings", today), ("/coverage", today), ("/findings/ai-hiring", today), ("/findings/open-source-stars", today), ("/findings/ai-valuations", today), ("/top", today)] + [(f"/top/{sl}", max((changed.get(t["id"], "") for t in ts), default="")) for _, sl, ts in _rankings()] \
         + [(f"/top/{sl}/{gs}", max((changed.get(t["id"], "") for t in rows), default="")) for _, gs, _, sl, rows in _sector_rankings()]
     counts, views = taxonomy.get()["counts"], {}
     for (t, c), n in counts.items():  # the catalog's filtered views people search for ("countries GDP data"): each type, each category, and the two together

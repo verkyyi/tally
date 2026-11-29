@@ -97,3 +97,31 @@ class TypedPagesTests(unittest.TestCase):
         self.assertIn("/numbers?cat=financials", pages)
         self.assertIn("/numbers?type=project", pages)
         self.assertNotIn("/numbers?type=country&cat=economy", pages)  # the same numbers as /numbers?cat=economy here
+
+    def test_hubs_list_each_kind_sorted_by_any_column(self):
+        r = self.c.get("/countries")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("<title>Countries by GDP, population and more | Tally</title>", r.text)
+        self.assertLess(r.text.index(">Germany</a>"), r.text.index(">Japan</a>"))  # by GDP, the default
+        self.assertLess(r.text.index(">Japan</a>"), r.text.index(">France</a>"))
+        by_pop = self.c.get("/countries", params={"sort": "population"}).text
+        self.assertLess(by_pop.index(">Japan</a>"), by_pop.index(">Germany</a>"))
+        self.assertIn('<link rel="canonical" href="https://tallycatalog.com/countries?sort=population">', by_pop)
+        self.assertIn("DEU", r.text)
+        self.assertIn('href="/c/germany"', r.text)
+        companies = self.c.get("/companies").text
+        self.assertIn(">Apple</a>", companies)
+        self.assertIn("Listed · AAPL · Electronic Computers", companies)
+        self.assertIn(">Cursor</a>", companies)  # private companies stand beside listed ones
+        self.assertNotIn(">Next.js</a>", companies)
+        projects = self.c.get("/projects").text
+        self.assertIn(">Next.js</a>", projects)
+        self.assertIn("vercel/next.js", projects)
+        self.assertIn(">Qwen</a>", self.c.get("/models").text)
+        self.assertEqual(self.c.get("/countries", params={"sort": "height"}).status_code, 404)
+        self.assertEqual(self.c.get("/countries", params={"page": 2}).status_code, 404)
+
+    def test_hubs_are_in_the_nav_and_the_site_map(self):
+        self.assertIn('<a href="/countries" style="text-decoration:none">Countries</a>', self.c.get("/numbers").text)
+        pages = {u for u, _ in main._sitemap_parts()["pages"]}
+        self.assertTrue({"/companies", "/countries", "/projects", "/models"} <= pages)
