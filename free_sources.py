@@ -49,12 +49,22 @@ def _get(url, ttl=1800):
     return _cache[url][1]
 
 
+FRED_GAP = 1.0  # FRED turns a burst of downloads away (403) for a while: one a second, as a bulk run of state series needs
+_last_fred = [0.0]
+
+
 def _get_csv(url, ttl=3600):
-    """Rows of a CSV file (FRED's downloads), header first."""
+    """Rows of a CSV file (FRED's downloads), header first. Paced, and asked again after a wait when FRED turns it away."""
     hit = _cache.get(url)
     if hit and time.time() - hit[0] < ttl:
         return hit[1]
-    r = httpx.get(url, timeout=60, headers={"User-Agent": "tally-catalog https://tallycatalog.com"}, follow_redirects=True)
+    for attempt in range(4):
+        time.sleep(max(0.0, _last_fred[0] + FRED_GAP - time.time()))
+        _last_fred[0] = time.time()
+        r = httpx.get(url, timeout=60, headers={"User-Agent": "tally-catalog https://tallycatalog.com"}, follow_redirects=True)
+        if r.status_code not in (403, 429):
+            break
+        time.sleep(min(float(r.headers.get("retry-after") or 0) or 20 * (attempt + 1), 60))
     if r.status_code != 200:
         raise RuntimeError(f"{url} -> {r.status_code}")
     rows = [line.split(",") for line in r.text.strip().splitlines()]
@@ -466,6 +476,39 @@ FRED = (("CPIAUCSL", "consumer price index (CPI-U)", "What is the US consumer pr
         ("WALCL", "Federal Reserve total assets", "What are the Federal Reserve's total assets, in millions of dollars?", "USD mn"),
         ("TOTALSL", "consumer credit outstanding", "How much consumer credit is outstanding in the US, in billions of dollars?", "USD bn"),
         ("PSAVERT", "personal saving rate", "What is the US personal saving rate?", "percent"))
+
+# The 50 states and the District of Columbia: (name, USPS code). A state's name is its subject; Georgia is named apart from
+# the country of that name, which the World Bank reports on, so the two never share a page.
+STATES = (("Alabama", "AL"), ("Alaska", "AK"), ("Arizona", "AZ"), ("Arkansas", "AR"), ("California", "CA"), ("Colorado", "CO"),
+          ("Connecticut", "CT"), ("Delaware", "DE"), ("District of Columbia", "DC"), ("Florida", "FL"), ("Georgia (US state)", "GA"),
+          ("Hawaii", "HI"), ("Idaho", "ID"), ("Illinois", "IL"), ("Indiana", "IN"), ("Iowa", "IA"), ("Kansas", "KS"), ("Kentucky", "KY"),
+          ("Louisiana", "LA"), ("Maine", "ME"), ("Maryland", "MD"), ("Massachusetts", "MA"), ("Michigan", "MI"), ("Minnesota", "MN"),
+          ("Mississippi", "MS"), ("Missouri", "MO"), ("Montana", "MT"), ("Nebraska", "NE"), ("Nevada", "NV"), ("New Hampshire", "NH"),
+          ("New Jersey", "NJ"), ("New Mexico", "NM"), ("New York", "NY"), ("North Carolina", "NC"), ("North Dakota", "ND"), ("Ohio", "OH"),
+          ("Oklahoma", "OK"), ("Oregon", "OR"), ("Pennsylvania", "PA"), ("Rhode Island", "RI"), ("South Carolina", "SC"),
+          ("South Dakota", "SD"), ("Tennessee", "TN"), ("Texas", "TX"), ("Utah", "UT"), ("Vermont", "VT"), ("Virginia", "VA"),
+          ("Washington", "WA"), ("West Virginia", "WV"), ("Wisconsin", "WI"), ("Wyoming", "WY"))
+STATE_NAME = dict((code, name) for name, code in STATES)
+
+# Each state's series on FRED, government sources only (BLS, BEA, Census, FHFA): series id ({} is the state's code), title
+# after "<State> · ", question ({} is the state's name), unit as FRED states it, and whether states are ranked by it. Each
+# id was read for all 51 on 2026-11-29. A house price index is set to 100 in 1980 in every state, so its level says how far
+# prices have come, not how high they are: it is kept, not ranked.
+STATE_SERIES = (("{}UR", "unemployment rate", "What is the unemployment rate in {}, seasonally adjusted (BLS)?", "percent", True),
+                ("{}NA", "nonfarm payroll employment", "How many people are on nonfarm payrolls in {}, in thousands, seasonally adjusted (BLS)?", "thousand people", True),
+                ("{}POP", "population", "What is the resident population of {}, in thousands (Census Bureau)?", "thousand people", True),
+                ("{}RGSP", "real GDP", "What is the real gross domestic product of {}, in millions of chained 2017 dollars (BEA)?", "USD mn (chained 2017)", True),
+                ("{}PCPI", "per capita personal income", "What is per capita personal income in {}, in dollars (BEA)?", "USD", True),
+                ("MEHOINUS{}A672N", "median household income", "What is real median household income in {}, in 2025 dollars (Census Bureau)?", "USD (2025 C-CPI-U dollars)", True),
+                ("{}STHPI", "house price index", "What is the all-transactions house price index for {} (FHFA, 1980 Q1=100)?", "index (1980 Q1=100)", False))
+STATE_OF = {pat.format(code): code for _, code in STATES for pat, *_ in STATE_SERIES}  # FRED series id -> the state it is about
+
+
+def state_of(skill):
+    """The state a number is about, from its skill: 'free|fred|CAUR' -> 'CA'. None for anything else, the national series too."""
+    p = (skill or "").split("|")
+    return STATE_OF.get(p[2]) if len(p) > 2 and p[0] == "free" and p[1] == "fred" else None
+
 
 # World Bank indicators for every country: indicator, title after "<Country> · ", question ({} is the country), unit
 WORLD_BANK = (("NY.GDP.MKTP.CD", "GDP", "What was {}'s GDP in current US dollars, in the latest year the World Bank reports?", "USD"),

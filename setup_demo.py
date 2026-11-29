@@ -539,6 +539,33 @@ def macro():
     print("numbers created:", made, "| history points:", pts)
 
 
+def states():
+    """The 50 states' and DC's FRED series (free_sources.STATE_SERIES), each with its full history. No search, no model.
+    Safe to run again: a number already on record is reused and its history refilled. Usage: states [ST ...]   (default: all 51)"""
+    import free_sources as fs
+    import recipes
+    only = {c.upper() for c in sys.argv[2:]}
+    unknown = only - set(fs.STATE_NAME)
+    if unknown:
+        sys.exit(f"not a state code: {' '.join(sorted(unknown))}")
+    made = pts = 0
+    failed = []
+    for name, code in fs.STATES:
+        if only and code not in only:
+            continue
+        for pat, what, q, unit, _ in fs.STATE_SERIES:
+            sid = pat.format(code)
+            mid, new = core.create_free(f"{name} · {what}", q.format(name), unit, f"free|fred|{sid}", name, f"fred:{pat.format('ST')}")
+            if not mid:
+                failed.append(sid)
+                continue
+            made += 1 if new else 0
+            pts += core.backfill_free(core.metric(mid))
+            recipes.live(core.metric(mid))
+        print(code, name, "ok", flush=True)
+    print("numbers created:", made, "| history points:", pts, "| not read:", " ".join(failed) or "none")
+
+
 def registries():
     """Open-source models, crates and container images, each read from its registry's free public API: Hugging Face downloads
     (last 30 days) and likes, crates.io weekly downloads with their past 90 days, Docker Hub pulls. No search, no model.
@@ -842,4 +869,4 @@ def snapshot():
 
 if __name__ == "__main__":
     db.init()
-    {"monitors": monitors, "build": build, "presets": presets, "seed": seed, "tick": tick, "rehold": rehold, "reset": reset, "curate": curate, "prewarm": prewarm, "yc": yc, "aggregates": aggregates, "free": free, "jobs": jobs, "round_history": round_history, "price_history": price_history, "archive_history": price_history, "periods": periods, "stocks": stocks, "growth": growth, "gsc": gsc, "gsc_pull": gsc_pull, "snapshot": snapshot, "requests": requests, "market_caps": market_caps, "cited_history": cited_history, "resource": resource, "create_numbers": create_numbers, "scout": scout, "export_free": export_free, "registries": registries, "indexnow_all": indexnow_all, "fix_dates": fix_dates, "macro": macro, "sectors": sectors, "import_free": import_free, "add_popular": add_popular, "yc_history": yc_history, "retire": retire, "period_history": period_history}[sys.argv[1]]()
+    {"monitors": monitors, "build": build, "presets": presets, "seed": seed, "tick": tick, "rehold": rehold, "reset": reset, "curate": curate, "prewarm": prewarm, "yc": yc, "aggregates": aggregates, "free": free, "jobs": jobs, "round_history": round_history, "price_history": price_history, "archive_history": price_history, "periods": periods, "stocks": stocks, "growth": growth, "gsc": gsc, "gsc_pull": gsc_pull, "snapshot": snapshot, "requests": requests, "market_caps": market_caps, "cited_history": cited_history, "resource": resource, "create_numbers": create_numbers, "scout": scout, "export_free": export_free, "registries": registries, "indexnow_all": indexnow_all, "fix_dates": fix_dates, "macro": macro, "states": states, "sectors": sectors, "import_free": import_free, "add_popular": add_popular, "yc_history": yc_history, "retire": retire, "period_history": period_history}[sys.argv[1]]()
