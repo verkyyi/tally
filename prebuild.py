@@ -1,7 +1,7 @@
 """Work out the site-wide lists in a process of their own, and leave them where the web process reads them (main._prebuilt).
 
-Rankings (overall and within each industry), likeness between subjects, comparison pairs, the week's moves, each kind's comparable numbers, the year pages offered for indexing and the site
-map each read every number. Inside the web process they competed with every page for the interpreter; at 37,000 numbers
+Rankings (overall and within each industry), likeness between subjects, comparison pairs, the week's moves, each kind's comparable numbers, the year pages offered for indexing, the site
+map and the subjects' types (taxonomy.py) each read every number. Inside the web process they competed with every page for the interpreter; at 37,000 numbers
 each took ten seconds or more. Here they are built one after another on a timer (infra: tally-prebuild.timer), at low
 priority, and each is written whole before it replaces the last (a reader never sees half a file).
 
@@ -20,6 +20,7 @@ os.environ.setdefault("TALLY_AUTOSYNC", "0")
 
 import main  # noqa: E402
 import public_pages as pp  # noqa: E402
+import taxonomy  # noqa: E402
 
 
 def save(name, value):
@@ -53,6 +54,7 @@ def build():
     step("week", lambda: pp.moved_page(*main._moved_this_week()))
     step("sitemap", main._shards)
     step("comparables", main._comparables_all)
+    step("taxonomy", taxonomy.build)  # every subject's type and every number's category: under a second, but once a minute in the web process otherwise
     return took
 
 
