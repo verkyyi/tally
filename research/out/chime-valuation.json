@@ -1,0 +1,47 @@
+{
+ "request": "Chime valuation",
+ "metric": "Chime post-money valuation in USD at each announced pre-IPO private funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2018-05-31",
+   "date_precision": "day",
+   "value": 500000000,
+   "source_url": "https://techcrunch.com/2018/05/31/no-fees-mobile-banking-service-chime-raises-70m-series-c-valuing-its-business-at-500m/",
+   "quote": "Chime raises $70M Series C, valuing its business at $500M"
+  },
+  {
+   "date": "2019-03-05",
+   "date_precision": "day",
+   "value": 1500000000,
+   "source_url": "https://techcrunch.com/2019/03/05/u-s-mobile-bank-chime-raises-200-million-valuing-its-business-at-1-5-billion/",
+   "quote": "$200 million in Series D financing led by DST Global, valuing its business at $1.5 billion"
+  },
+  {
+   "date": "2019-12-05",
+   "date_precision": "day",
+   "value": 5800000000,
+   "source_url": "https://www.pymnts.com/news/banking/2019/chime-raises-500m-on-5-8b-valuation/",
+   "quote": "a Series E funding round that sent its valuation soaring to $5.8 billion"
+  },
+  {
+   "date": "2020-09-18",
+   "date_precision": "day",
+   "value": 14500000000,
+   "source_url": "https://techcrunch.com/2020/09/18/chime-adds-485m-at-a-14-5b-valuation-claims-ebitda-profitability/",
+   "quote": "Chime adds $485M at a $14.5B valuation"
+  },
+  {
+   "date": "2021-08-13",
+   "date_precision": "day",
+   "value": 25000000000,
+   "source_url": "https://www.cnbc.com/2021/08/13/chime-earns-big-valuation-jump-in-latest-financing-nears-ipo.html",
+   "quote": "a Series G funding round that values the fintech company at $25 billion"
+  }
+ ],
+ "notes": "Pre-IPO private rounds only, per the request: Series C (May 2018, about $500M), D (Mar 2019), E (Dec 2019; reported by CNBC citing sources and led by DST Global; TechCrunch later put that round at $700M raised), F (Sep 2020; CNBC/PitchBook elsewhere cite $15B from Oct 2020; recorded as the announced $14.5B), G (Aug 2021). Earlier seed, A and B rounds had no published valuation. The June 2025 IPO and later market caps are excluded. found 5, dry-run accepted 5",
+ "failed_reason": "",
+ "searches": 5,
+ "pages_read": 11,
+ "minutes": 7
+}

@@ -1,0 +1,68 @@
+{
+ "request": "Anduril valuation",
+ "metric": "Anduril post-money valuation in USD at each announced funding round (plus one clearly noted employee tender offer)",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2019-09-11",
+   "date_precision": "day",
+   "value": 1000000000,
+   "source_url": "https://www.cnbc.com/2019/09/11/anduril-valued-at-1-billion-in-round-including-andreessen-horowitz.html",
+   "quote": "values the defense company at more than $1 billion"
+  },
+  {
+   "date": "2020-07-01",
+   "date_precision": "day",
+   "value": 1900000000,
+   "source_url": "https://ocbj.com/news/2020/jul/01/palmer-luckeys-anduril-raises-200-million-new-roun",
+   "quote": "almost doubling the company\u2019s valuation to $1.9 billion"
+  },
+  {
+   "date": "2021-06-17",
+   "date_precision": "day",
+   "value": 4600000000,
+   "source_url": "https://www.anduril.com/news/anduril-raises-usd450-million-in-series-d-funding",
+   "quote": "a post-money valuation of $4.6 billion"
+  },
+  {
+   "date": "2022-12-02",
+   "date_precision": "day",
+   "value": 8480000000,
+   "source_url": "https://www.anduril.com/news/anduril-raises-usd1-48-billion-in-series-e-funding",
+   "quote": "valuing the company at $8.48 billion"
+  },
+  {
+   "date": "2024-08-07",
+   "date_precision": "day",
+   "value": 14000000000,
+   "source_url": "https://techcrunch.com/2024/08/07/anduril-raises-1-5b-to-hyper-scale-defense-production/",
+   "quote": "a $1.5 billion deal that values the company at $14 billion"
+  },
+  {
+   "date": "2025-06-05",
+   "date_precision": "day",
+   "value": 30500000000,
+   "source_url": "https://techcrunch.com/2025/06/05/anduril-raises-2-5b-at-30-5b-valuation-led-by-founders-fund/",
+   "quote": "Anduril has now doubled its valuation to $30.5 billion with this Series G raise"
+  },
+  {
+   "date": "2026-05-13",
+   "date_precision": "day",
+   "value": 61000000000,
+   "source_url": "https://techcrunch.com/2026/05/13/anduril-raises-5b-doubles-valuation-to-61b/",
+   "quote": "Anduril has raised a $5 billion Series H round at a $61 billion valuation"
+  },
+  {
+   "date": "2026-10-14",
+   "date_precision": "day",
+   "value": 90000000000,
+   "source_url": "https://www.cnbc.com/2026/10/14/anduril-tender-offer-valuation.html",
+   "quote": "would value the company at $90 billion"
+  }
+ ],
+ "notes": "Post-money valuation at each announced primary round: Series B (Sep 2019, CNBC reported 'more than $1 billion', recorded as $1B), C (Jul 2020), D (Jun 2021), E (Dec 2022), F (Aug 2024), G (Jun 2025), H (May 2026). The 2026-10-14 point is an employee tender offer (secondary sale at $94.80/share, capped at $1.3B, no new money), not a primary round. 2017 seed and 2018 Series A valuations are only on data aggregators and were left out. found 8, dry-run accepted 8",
+ "failed_reason": "",
+ "searches": 7,
+ "pages_read": 13,
+ "minutes": 10
+}

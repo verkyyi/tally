@@ -1,0 +1,89 @@
+{
+ "request": "Ramp valuation",
+ "metric": "Ramp post-money valuation in USD at each announced funding round (plus one clearly noted secondary share sale)",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2021-04-08",
+   "date_precision": "day",
+   "value": 1600000000,
+   "source_url": "https://techcrunch.com/2021/04/08/spend-management-startup-ramp-confirms-115m-raise-1-6b-valuation",
+   "quote": "Spend management startup Ramp confirms $115M raise at a $1.6B valuation"
+  },
+  {
+   "date": "2021-08-24",
+   "date_precision": "day",
+   "value": 3900000000,
+   "source_url": "https://techcrunch.com/2021/08/24/ramp-raises-300m-at-a-3-9b-valuation-makes-its-first-acquisition/",
+   "quote": "a Series C round of funding that values the company at $3.9 billion"
+  },
+  {
+   "date": "2022-03-21",
+   "date_precision": "day",
+   "value": 8100000000,
+   "source_url": "https://techcrunch.com/2022/03/21/corporate-spend-startup-ramp-closes-on-750-million-confirms-new-8-1b-valuation/",
+   "quote": "a new financing that doubles its valuation to $8.1 billion"
+  },
+  {
+   "date": "2023-08-22",
+   "date_precision": "day",
+   "value": 5800000000,
+   "source_url": "https://www.pymnts.com/news/investment-tracker/2023/fintech-ramp-secures-300-million-series-d-to-expand-business-categories/",
+   "quote": "bringing its post-money valuation to $5.8 billion"
+  },
+  {
+   "date": "2024-04-17",
+   "date_precision": "day",
+   "value": 7650000000,
+   "source_url": "https://techcrunch.com/2024/04/17/ramp-raises-another-150-million-co-led-by-khosla-founders-fund-at-a-7-65b-valuation/",
+   "quote": "a post-money valuation of $7.65 billion"
+  },
+  {
+   "date": "2025-03-03",
+   "date_precision": "day",
+   "value": 13000000000,
+   "source_url": "https://techcrunch.com/2025/03/03/ramp-has-more-than-doubled-its-annualized-revenue-to-700-million/",
+   "quote": "it has nearly doubled its valuation to $13 billion after a $150 million secondary share sale"
+  },
+  {
+   "date": "2025-06-17",
+   "date_precision": "day",
+   "value": 16000000000,
+   "source_url": "https://techcrunch.com/2025/06/17/in-just-3-months-ramps-valuation-jumped-to-16b-up-from-13b/",
+   "quote": "at a post-money valuation of $16 billion"
+  },
+  {
+   "date": "2025-07-30",
+   "date_precision": "day",
+   "value": 22500000000,
+   "source_url": "https://techcrunch.com/2025/07/30/ramp-hits-22-5b-valuation-just-45-days-after-reaching-16b/",
+   "quote": "a fresh $500 million raise at a whopping $22.5 billion post-money valuation"
+  },
+  {
+   "date": "2025-11-17",
+   "date_precision": "day",
+   "value": 32000000000,
+   "source_url": "https://techcrunch.com/2025/11/17/ramp-hits-32b-valuation-just-three-months-after-hitting-22-5b/",
+   "quote": "the company leapt from being worth $13 billion to $32 billion"
+  },
+  {
+   "date": "2026-06-04",
+   "date_precision": "day",
+   "value": 44000000000,
+   "source_url": "https://techcrunch.com/2026/06/04/ramp-raises-750m-at-44b-valuation-as-investors-hunger-for-fintechs-with-an-ai-story/",
+   "quote": "it has raised $750 million at a valuation of $44 billion"
+  },
+  {
+   "date": "2026-10-15",
+   "date_precision": "day",
+   "value": 60000000000,
+   "source_url": "https://techcrunch.com/2026/10/15/ramp-reaches-60b-valuation-as-it-pushes-deeper-into-ai/",
+   "quote": "a new funding round that values it at $60 billion"
+  }
+ ],
+ "notes": "Post-money valuation at each announced round: Series B (Apr 2021; TechCrunch notes a two-part raise, $1.1B for the D1-led part and $1.6B for the Stripe-led part, recorded at $1.6B), Series C (Aug 2021), Series C add-on (Mar 2022, $200M equity plus $550M debt), Series D down round (Aug 2023), D-2 (Apr 2024), E (Jun 2025), E-2 (Jul 2025), Nov 2025 ($300M primary plus employee tender), F (Jun 2026), Oct 2026 round. 2025-03-03 is a $150M secondary share sale, not a primary round. For Oct 2026, Ramp/TechCrunch say the round 'values it at $60 billion'; Bloomberg sources reportedly called $60B pre-money, so it is unclear whether that figure is pre- or post-money. found 11, dry-run accepted 11",
+ "failed_reason": "",
+ "searches": 8,
+ "pages_read": 15,
+ "minutes": 12
+}

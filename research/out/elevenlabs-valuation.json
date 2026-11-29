@@ -1,0 +1,54 @@
+{
+ "request": "ElevenLabs valuation",
+ "metric": "ElevenLabs post-money valuation in USD at each announced funding round or employee tender (secondary) offer",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2023-06-20",
+   "date_precision": "day",
+   "value": 100000000,
+   "source_url": "https://finance.yahoo.com/news/ai-firm-elevenlabs-achieves-100-083125626.html",
+   "quote": "has already reached a $100 million valuation"
+  },
+  {
+   "date": "2024-01-22",
+   "date_precision": "day",
+   "value": 1100000000,
+   "source_url": "https://techstartups.com/2024/01/22/voice-ai-startup-elevenlabs-reaches-unicorn-status-with-80-million-series-b-raise/",
+   "quote": "the funding round valued ElevenLabs at $1.1 billion"
+  },
+  {
+   "date": "2025-01-30",
+   "date_precision": "day",
+   "value": 3300000000,
+   "source_url": "https://elevenlabs.io/blog/series-c",
+   "quote": "This latest funding values ElevenLabs at $3.3 billion"
+  },
+  {
+   "date": "2025-09-08",
+   "date_precision": "day",
+   "value": 6600000000,
+   "source_url": "https://elevenlabs.io/blog/announcing-an-employee-tender",
+   "quote": "the $100 million tender at a valuation of $6.6 billion"
+  },
+  {
+   "date": "2026-02-04",
+   "date_precision": "day",
+   "value": 11000000000,
+   "source_url": "https://elevenlabs.io/blog/series-d",
+   "quote": "This latest funding values ElevenLabs at $11 billion"
+  },
+  {
+   "date": "2026-09-30",
+   "date_precision": "day",
+   "value": 22000000000,
+   "source_url": "https://techcrunch.com/2026/09/30/ai-voice-startup-elevenlabs-doubles-valuation-to-22b/",
+   "quote": "at a $22 billion valuation"
+  }
+ ],
+ "notes": "Primary rounds: 2023-06-20 $19M Series A (~$100M; Evening Standard via Yahoo also says 'around $99 million'), 2024-01-22 $80M Series B ($1.1B per a Reuters source; company did not disclose), 2025-01-30 $180M Series C ($3.3B, company blog), 2026-02-04 $500M Series D ($11B, company blog). SECONDARY/TENDER points (no new capital): 2025-09-08 $100M employee tender at $6.6B (company blog) and 2026-09-30 $300M employee tender at $22B led by Wellington and T. Rowe Price (TechCrunch). Left out: Jan 2023 $2M pre-seed (no valuation), a May 2026 second tender alongside the Series D third close (no separate valuation found), Nov 2026 reported talks at $33B (not closed). Importer dry run 2026-11-29: found 6, dry-run accepted 6.",
+ "failed_reason": "",
+ "searches": 6,
+ "pages_read": 7,
+ "minutes": 8
+}

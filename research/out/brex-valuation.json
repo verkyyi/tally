@@ -1,0 +1,54 @@
+{
+ "request": "Brex valuation",
+ "metric": "Brex post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2017-04-30",
+   "date_precision": "month",
+   "value": 25000000,
+   "source_url": "https://techcrunch.com/2019/06/11/brex-series-c2/",
+   "quote": "April 2017: $6.5M Series A | $25M valuation"
+  },
+  {
+   "date": "2018-04-30",
+   "date_precision": "month",
+   "value": 220000000,
+   "source_url": "https://techcrunch.com/2019/06/11/brex-series-c2/",
+   "quote": "April 2018: $50M Series B | $220M valuation"
+  },
+  {
+   "date": "2018-10-05",
+   "date_precision": "day",
+   "value": 1100000000,
+   "source_url": "https://techcrunch.com/2018/10/05/how-the-22-year-old-founders-of-brex-built-a-billion-dollar-business-in-less-than-2-years/",
+   "quote": "a $125 million Series C for their second successful payments business, called Brex, at a $1.1 billion valuation"
+  },
+  {
+   "date": "2019-06-11",
+   "date_precision": "day",
+   "value": 2600000000,
+   "source_url": "https://techcrunch.com/2019/06/11/brex-series-c2/",
+   "quote": "$100 million in Series C-2 funding at a valuation of $2.6 billion"
+  },
+  {
+   "date": "2021-04-26",
+   "date_precision": "day",
+   "value": 7400000000,
+   "source_url": "https://techcrunch.com/2021/04/26/brex-raises-425m-at-a-7-4b-valuation-as-the-corporate-spend-war-rages-on/",
+   "quote": "Brex raises $425M at a $7.4B valuation"
+  },
+  {
+   "date": "2022-01-11",
+   "date_precision": "day",
+   "value": 12300000000,
+   "source_url": "https://www.brex.com/journal/welcoming-karan-and-our-series-d-2-round",
+   "quote": "we closed a Series D-2 funding round of $300 million, led by Greenoaks Capital and TCV, at a valuation of $12.3 billion"
+  }
+ ],
+ "notes": "Post-money valuation at each announced primary round. The Series A (Apr 2017) and Series B (Apr 2018) values come from the funding-history table in TechCrunch's June 2019 article, which gives only the month (month precision). Other rounds: Series C (Oct 2018), C-2 (Jun 2019), D (Apr 2021, 'over $7.4 billion', recorded as $7.4B), D-2 (Jan 2022, the last private round). The May 2020 $150M Series C extension is reported at 'just over $3bn', but only on pages that did not open here, so it was left out. Not included because it is not a funding round: Capital One agreed on 2026-01-22 to buy Brex for $5.15B in cash and stock and closed the deal on 2026-04-07. found 6, dry-run accepted 6",
+ "failed_reason": "",
+ "searches": 7,
+ "pages_read": 10,
+ "minutes": 8
+}

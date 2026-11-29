@@ -1,0 +1,47 @@
+{
+ "request": "Gusto valuation",
+ "metric": "Gusto valuation in USD at each announced funding round or employee tender offer",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2015-04-30",
+   "date_precision": "month",
+   "value": 560000000,
+   "source_url": "https://techcrunch.com/2015/12/21/gusto-is-looking-for-another-50m-to-take-on-zenefits/",
+   "quote": "at a $560 million post-money valuation"
+  },
+  {
+   "date": "2018-07-31",
+   "date_precision": "day",
+   "value": 2000000000,
+   "source_url": "https://finovate.com/gusto-brings-in-140-million/",
+   "quote": "boosts its valuation to almost $2 billion"
+  },
+  {
+   "date": "2019-07-24",
+   "date_precision": "day",
+   "value": 3800000000,
+   "source_url": "https://finovate.com/gusto-raises-200-million/",
+   "quote": "a valuation of $3.8 billion"
+  },
+  {
+   "date": "2021-08-31",
+   "date_precision": "month",
+   "value": 9500000000,
+   "source_url": "https://research.contrary.com/company/gusto",
+   "quote": "Gusto announced a $175 million Series E led by T. Rowe Price at a $9.5 billion valuation"
+  },
+  {
+   "date": "2025-06-30",
+   "date_precision": "month",
+   "value": 9300000000,
+   "source_url": "https://techcrunch.com/2026/05/07/gusto-hits-1b-revenue-a-figure-that-brings-it-closer-to-public-markets/",
+   "quote": "Gusto was last valued at $9.3 billion, Fortune reported, when it launched a $200 million tender offer"
+  }
+ ],
+ "notes": "Post-money where stated. Dec 2015 figure is the reported $1B PRE-money valuation of the $50M Series B (post-money not published). 2018 Series C reported as 'almost $2 billion'. June 2025 point is an employee tender offer (secondary, no new capital). May 2022 $55M Series E extension at the same $9.5B valuation (Fortune) and is omitted as a repeat value. Forbes pages for 2019/2021 were not openable. Counts: found 6, dry-run accepted 6. Review: dropped at review: the Dec 2015 $1B figure was a reported pre-money target for a round still being raised; 5 points remain.",
+ "failed_reason": "",
+ "searches": 6,
+ "pages_read": 7,
+ "minutes": 15
+}

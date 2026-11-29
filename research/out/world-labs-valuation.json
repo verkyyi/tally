@@ -1,0 +1,19 @@
+{
+ "request": "World Labs valuation",
+ "metric": "World Labs post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2024-09-13",
+   "date_precision": "day",
+   "value": 1000000000,
+   "source_url": "https://dataphoenix.info/news/world-labs-has-emerged-from-stealth-with-230-million-to-unlock-spatial-reasoning-for-ai",
+   "quote": "reportedly valued at over $1 billion"
+  }
+ ],
+ "notes": "found 1, dry-run accepted 1. Only one funding-round valuation is public: ~$1B ('over $1 billion', reported) when World Labs emerged from stealth with $230M on 2024-09-13 (Data Phoenix page dated 2024-09-16). The $1B round of 2026-02-18 (Autodesk $200M) had no disclosed valuation (Reuters: 'World Labs did not disclose a valuation'); Bloomberg's January 2026 ~$5B figure was talks only. AMD agreed on 2026-09-26 to acquire World Labs for ~$8.2B in stock (closed 2026-11-13 per AMD 8-K/A); that is an acquisition price, not a funding-round valuation, so it is not a point.",
+ "failed_reason": "metric not published: only one funding round with a disclosed valuation (2024 at ~$1B); the 2026 round's valuation was undisclosed and the company was then acquired",
+ "searches": 3,
+ "pages_read": 2,
+ "minutes": 4
+}

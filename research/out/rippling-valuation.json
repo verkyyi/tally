@@ -1,0 +1,61 @@
+{
+ "request": "Rippling valuation",
+ "metric": "Rippling post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2019-04-04",
+   "date_precision": "day",
+   "value": 270000000,
+   "source_url": "http://www.finsmes.com/2019/04/rippling-raises-45m-in-series-a-funding.html",
+   "quote": "The round, which brought post-money valuation to $270m"
+  },
+  {
+   "date": "2020-08-04",
+   "date_precision": "day",
+   "value": 1350000000,
+   "source_url": "https://techcrunch.com/2020/08/04/rippling-nabs-145m-at-a-1-35b-valuation-to-build-out-its-all-in-one-platform-for-employee-data/",
+   "quote": "a monster Series B that catapults the company to a valuation of $1.35 billion"
+  },
+  {
+   "date": "2021-10-21",
+   "date_precision": "day",
+   "value": 6500000000,
+   "source_url": "https://siliconangle.com/2021/10/21/sequoia-leads-250m-round-employee-management-startup-rippling/",
+   "quote": "it has raised $250 million in funding at a $6.5 billion valuation"
+  },
+  {
+   "date": "2022-05-11",
+   "date_precision": "day",
+   "value": 11250000000,
+   "source_url": "https://builtinsf.com/2022/05/11/rippling-raises-250m-11b-valuation-hiring",
+   "quote": "This new capital brings Rippling\u2019s valuation to $11.25 billion"
+  },
+  {
+   "date": "2023-03-17",
+   "date_precision": "day",
+   "value": 11250000000,
+   "source_url": "https://www.rippling.com/blog/rippling-raises-500m-in-series-e-funding",
+   "quote": "The round values the company at $11.25 billion, the same as the company\u2019s Series D financing in May 2022."
+  },
+  {
+   "date": "2024-04-22",
+   "date_precision": "day",
+   "value": 13500000000,
+   "source_url": "https://finance.yahoo.com/news/hr-tech-startup-rippling-valued-163928306.html",
+   "quote": "it was valued at $13.5 billion after raising $200 million in a financing round led by investment firm Coatue"
+  },
+  {
+   "date": "2025-05-09",
+   "date_precision": "day",
+   "value": 16800000000,
+   "source_url": "https://techcrunch.com/2025/05/09/rippling-raises-450m-at-a-16-8b-valuation-reveals-yc-is-a-customer/",
+   "quote": "Rippling has raised a $450 million Series G round at a $16.8 billion valuation"
+  }
+ ],
+ "notes": "Post-money valuation at each announced primary round: Series A (Apr 2019, dated by the FinSMEs post; the round was reported Apr 3), B (Aug 2020), C (Oct 2021), D (May 2022), E (Mar 2023, flat at $11.25B, raised during the SVB collapse), F (Apr 2024; Reuters/Rippling say $13.5B, TechCrunch says $13.4B; recorded as $13.5B; the round came with a $590M tender), G (May 2025, with a $200M employee tender). No new priced round found for 2025-2026 after the Series G; secondary-market estimates were left out. The importer skips the Series E point as a repeat of the same value, so it would add 6 points. found 7, dry-run accepted 7",
+ "failed_reason": "",
+ "searches": 8,
+ "pages_read": 13,
+ "minutes": 10
+}

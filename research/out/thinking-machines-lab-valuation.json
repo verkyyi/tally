@@ -1,0 +1,19 @@
+{
+ "request": "Thinking Machines Lab valuation",
+ "metric": "Thinking Machines Lab post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2025-07-15",
+   "date_precision": "day",
+   "value": 12000000000,
+   "source_url": "https://techcrunch.com/2025/07/15/mira-muratis-thinking-machines-lab-is-worth-12b-in-seed-round/",
+   "quote": "values the startup at $12 billion, the spokesperson said"
+  }
+ ],
+ "notes": "found 1, dry-run accepted 1. Only one announced, closed round: the $2B seed led by a16z (July 2025) at $12B. Late-2025 talks at ~$50B were abandoned without a deal. Nvidia's March 2026 investment had no disclosed valuation. A $5B Accel-led round at a $40B pre-money valuation (~$45B post) was reported by Business Insider on 2026-11-06 but not confirmed closed or announced as of the latest coverage (jawlah.co 2026-11-08: company 'has not officially announced that the financing is complete'), so it is omitted.",
+ "failed_reason": "metric not published: only one announced funding round with a valuation (July 2025 seed at $12B); later rounds are unconfirmed talks",
+ "searches": 2,
+ "pages_read": 2,
+ "minutes": 4
+}

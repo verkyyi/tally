@@ -1,0 +1,40 @@
+{
+ "request": "Runway valuation",
+ "metric": "Runway (AI video company, Runway AI Inc.) post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2022-12-31",
+   "date_precision": "month",
+   "value": 500000000,
+   "source_url": "https://www.felicis.com/portfolio/runway",
+   "quote": "valuing the company at $500 million"
+  },
+  {
+   "date": "2023-06-29",
+   "date_precision": "day",
+   "value": 1500000000,
+   "source_url": "https://techcrunch.com/2023/06/29/runway-a-startup-building-generative-ai-for-content-creators-raises-141m/",
+   "quote": "values Runway at $1.5 billion"
+  },
+  {
+   "date": "2025-04-03",
+   "date_precision": "day",
+   "value": 3000000000,
+   "source_url": "https://finance.yahoo.com/news/runway-raises-308m-series-d-170850166.html",
+   "quote": "the funding round values the company at about $3 billion"
+  },
+  {
+   "date": "2026-02-10",
+   "date_precision": "day",
+   "value": 5300000000,
+   "source_url": "https://techcrunch.com/2026/02/10/ai-video-startup-runway-raises-315m-at-5-3b-valuation-eyes-more-capable-world-models/",
+   "quote": "nearly doubling its valuation to $5.3 billion"
+  }
+ ],
+ "notes": "Primary rounds only. 2022-12: $50M Series C led by Felicis at $500M (Felicis portfolio page; Forbes broke it on 2022-12-05 but returned 403). 2023-06-29: $141M Series C extension from Google, Nvidia, Salesforce at $1.5B (source to TechCrunch; Reuters/Investing.com same figure). 2025-04-03: $308M Series D led by General Atlantic at 'about $3 billion' per a person familiar (Deadline via Yahoo; Reuters said 'more than $3bn'; company disclosed no valuation). 2026-02-10: $315M Series E led by General Atlantic at $5.3B (TechCrunch). Left out: Dec 2021 Series B at a reported $200M (no page opened; Forbes 403). No newer priced round found through 2026-11-29. Importer dry run 2026-11-29: found 4, dry-run accepted 4.",
+ "failed_reason": "",
+ "searches": 4,
+ "pages_read": 8,
+ "minutes": 7
+}

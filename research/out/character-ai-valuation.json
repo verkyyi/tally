@@ -1,0 +1,26 @@
+{
+ "request": "Character.AI valuation",
+ "metric": "Character.AI post-money valuation in USD at each announced funding round or investor share buyout",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2023-03-23",
+   "date_precision": "day",
+   "value": 1000000000,
+   "source_url": "https://www.cnbc.com/2023/03/23/characterai-valued-at-1-billion-after-150-million-round-from-a16z.html",
+   "quote": "raised $150 million at a $1 billion valuation"
+  },
+  {
+   "date": "2024-08-31",
+   "date_precision": "month",
+   "value": 2500000000,
+   "source_url": "https://finance.yahoo.com/news/us-doj-probing-google-over-150045054.html",
+   "quote": "the deal valued Character.AI at $2.5bn"
+  }
+ ],
+ "notes": "Only one priced primary round was ever disclosed: 2023-03-23 $150M Series A led by Andreessen Horowitz at $1B (CNBC). 2024-08 point is NOT a funding round: Google's non-exclusive licence deal (Alphabet 10-K: $2.7B cash plus cancelled convertible instruments) funded a buyout of existing investors' shares at a reported ~$2.5B valuation (The Information/Bloomberg, cited by Reuters via Yahoo Finance 2025-05-23); company never confirmed it. Left out: 2021 ~$43M seed (no valuation published), Sept 2023 talks at >$5B (never closed), 2025 reports of sale/raise talks above $1B (no transaction), and the October 2026 Chapter 11 filing with an asset sale to Disney for $20M (Wikipedia, citing Reuters/CNBC; an asset sale price, not an enterprise valuation). Importer dry run 2026-11-29: found 2, dry-run accepted 2.",
+ "failed_reason": "metric not published: only one priced funding round (2023) plus one reported investor-buyout valuation (2024) exist before the company's 2026 Chapter 11 filing; fewer than 3 dated points",
+ "searches": 4,
+ "pages_read": 3,
+ "minutes": 5
+}

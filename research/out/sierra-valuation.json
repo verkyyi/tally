@@ -1,0 +1,47 @@
+{
+ "request": "Sierra valuation",
+ "metric": "Sierra (Bret Taylor's AI customer-service agent company) post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2024-01-31",
+   "date_precision": "month",
+   "value": 1000000000,
+   "source_url": "https://www.nbcsandiego.com/news/business/money-report/bret-taylors-ai-startup-sierra-raises-funding-at-4-5-billion-valuation/3660401/",
+   "quote": "which was valued at $1 billion in January"
+  },
+  {
+   "date": "2024-10-28",
+   "date_precision": "day",
+   "value": 4500000000,
+   "source_url": "https://www.nbcsandiego.com/news/business/money-report/bret-taylors-ai-startup-sierra-raises-funding-at-4-5-billion-valuation/3660401/",
+   "quote": "is more than quadrupling its valuation to $4.5 billion in a fresh funding round"
+  },
+  {
+   "date": "2025-09-04",
+   "date_precision": "day",
+   "value": 10000000000,
+   "source_url": "https://techcrunch.com/2025/09/04/bret-taylors-sierra-raises-350m-at-a-10b-valuation/",
+   "quote": "values the startup at $10 billion"
+  },
+  {
+   "date": "2026-05-04",
+   "date_precision": "day",
+   "value": 15800000000,
+   "source_url": "https://www.cnbc.com/2026/05/04/bret-taylor-sierra-fundraise-openai.html",
+   "quote": "$15.8 billion post-money valuation"
+  },
+  {
+   "date": "2026-11-23",
+   "date_precision": "day",
+   "value": 30000000000,
+   "source_url": "https://techcrunch.com/2026/11/23/sierra-doubles-valuation-to-30b-within-six-months-as-demand-for-ai-in-cx-takes-off/",
+   "quote": "doubles the company's valuation to $30 billion"
+  }
+ ],
+ "notes": "Primary rounds only. 2024-01: ~$110M from Sequoia and Benchmark, valuation reported by press (CNBC 'valued at $1 billion in January'; Sierra did not confirm; other outlets say 'nearly $1 billion'). 2024-10-28: $175M led by Greenoaks (CNBC via NBC San Diego). 2025-09-04: $350M led by Greenoaks (TechCrunch). 2026-05-04: $950M Series E led by Tiger Global and GV at $15.8B post-money (CNBC; TechCrunch rounds it to $15 billion). 2026-11-23: $1.75B Series F led by Greenoaks and Lightspeed at $30B (TechCrunch). Left out: reported Oct 2026 talks at ~$20B (talks, not a closed round). Reuters/Inc. page returned 403. Importer dry run 2026-11-29: found 5, dry-run accepted 5.",
+ "failed_reason": "",
+ "searches": 3,
+ "pages_read": 5,
+ "minutes": 6
+}

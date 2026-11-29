@@ -1,0 +1,33 @@
+{
+ "request": "Skild AI valuation",
+ "metric": "Skild AI post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2024-07-09",
+   "date_precision": "day",
+   "value": 1500000000,
+   "source_url": "https://www.lw.com/en/news/2024/07/latham-watkins-advises-skild-ai-in-us300-million-series-a-funding",
+   "quote": "The funding brings the company to a valuation of US$1.5 billion."
+  },
+  {
+   "date": "2025-06-16",
+   "date_precision": "day",
+   "value": 4500000000,
+   "source_url": "https://finance.yahoo.com/news/nvidia-samsung-back-4-5b-203049332.html",
+   "quote": "values Skild AI at approximately $4.5 billion"
+  },
+  {
+   "date": "2026-01-14",
+   "date_precision": "day",
+   "value": 14000000000,
+   "source_url": "https://techcrunch.com/2026/01/14/robotic-software-maker-skild-ai-hits-14b-valuation/",
+   "quote": "values it at more than $14 billion"
+  }
+ ],
+ "notes": "found 3, dry-run accepted 3. 2023 seed (~$14.5M) had no public valuation. Series A announced 2024-07-09 (Latham page dated 2024-07-10). Series B (mid-2025) was never formally announced; $4.5B is per Bloomberg as reported by Benzinga/Yahoo on 2025-06-16; a Reuters-cited figure of $4.7B for the same round exists. Series C value is 'more than $14 billion', recorded as 14e9. No new round through Nov 2026 found.",
+ "failed_reason": "",
+ "searches": 4,
+ "pages_read": 3,
+ "minutes": 5
+}

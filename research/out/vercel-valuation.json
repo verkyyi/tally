@@ -1,0 +1,40 @@
+{
+ "request": "Vercel valuation",
+ "metric": "Vercel post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2021-06-23",
+   "date_precision": "day",
+   "value": 1100000000,
+   "source_url": "https://techcrunch.com/2021/06/23/vercel-raises-102m-series-c-for-its-next-js-based-front-end-development-platform/",
+   "quote": "its current valuation is $1.1 billion"
+  },
+  {
+   "date": "2021-11-23",
+   "date_precision": "day",
+   "value": 2500000000,
+   "source_url": "https://vercel.com/blog/vercel-funding-series-d-and-valuation",
+   "quote": "at a valuation of over $2.5 billion"
+  },
+  {
+   "date": "2024-05-16",
+   "date_precision": "day",
+   "value": 3250000000,
+   "source_url": "https://finance.yahoo.com/news/exclusive-vercel-completes-250-million-144101385.html",
+   "quote": "Series E funding round that values the company at $3.25 billion"
+  },
+  {
+   "date": "2025-09-30",
+   "date_precision": "day",
+   "value": 9300000000,
+   "source_url": "https://vercel.com/blog/series-f",
+   "quote": "a Series F funding round valuing our company at $9.3 billion"
+  }
+ ],
+ "notes": "Series C (Jun 2021, Bedrock), Series D (Nov 2021, GGV; company says 'over $2.5 billion'), Series E (May 2024, Accel), Series F (Sep 2025, Accel/GIC; accompanied by a ~$300M tender offer at the same round). Series A/B (2020) valuations not published. No confirmed 2026 priced round found. Counts: found 4, dry-run accepted 4.",
+ "failed_reason": "",
+ "searches": 5,
+ "pages_read": 4,
+ "minutes": 10
+}
