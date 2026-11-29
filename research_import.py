@@ -7,6 +7,7 @@ Nothing is estimated and nothing is overwritten: a date that already holds this 
     python research_import.py COMPANY.json --series 0 [--min 1] [--drop 2026-06-30,...] [--write]
 
 Without --write it only reports what it would do."""
+import env  # noqa: F401  the app's .env first: without it the default database is a new empty file beside the code
 import json
 import re
 import sys
