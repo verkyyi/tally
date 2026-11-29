@@ -435,12 +435,18 @@ def _words(q):
     return [w for w in re.split(r"[^a-z0-9+#]+", re.sub(r"['’]s\b", "", " ".join(q.lower().split())[:160])) if w]
 
 
-def _matches(words, hay):
-    """Every meaningful word typed is in the text, give or take a plural or another word for the same thing:
-    "profound employees" and "how many people work at Profound" both find "Profound · employee count"."""
+def _matcher(words):
+    """The test _matches applies, worked out once for what was typed: [the forms any one of which must be in the text]."""
     words = [x for w in words for x in _words(w)] or words
     keep = [w for w in words if w not in FILLER] or words
-    return all(any(v in hay or _stem(v) in hay for v in SAME.get(w, {w}) | {w}) for w in keep)
+    return [tuple({f for v in SAME.get(w, {w}) | {w} for f in (v, _stem(v))}) for w in keep]
+
+
+def _matches(words, hay, need=None):
+    """Every meaningful word typed is in the text, give or take a plural or another word for the same thing:
+    "profound employees" and "how many people work at Profound" both find "Profound · employee count".
+    need: _matcher(words), when the same words are tried against many texts."""
+    return all(any(f in hay for f in forms) for forms in (need or _matcher(words)))
 
 
 COMMON_WORDS = {"now", "net", "ma", "v", "hd", "dis", "ko", "coin", "mu", "ant", "meta", "uber", "shop", "cost", "amd", "ibm", "team", "path", "fig", "iot", "frog", "dt"} - {"amd", "ibm", "uber"}
@@ -505,7 +511,7 @@ def _versus_for(raw):
     groups = pp.groups()
     names = {n.lower(): n for n in groups}
     sizes = {n: len(ids) for n, ids in groups.items()}
-    aliases = {r["alias"]: r["subject"] for r in db.q("SELECT alias, subject FROM aliases") if r["alias"] not in COMMON_WORDS}
+    aliases = _search_index()["aliases"]
     if any(n.startswith(" ".join(low)) for n in names):  # one company's name, still being typed
         return []
     fallback = []
@@ -540,6 +546,31 @@ def _in_record(q):
     return bool(r["numbers"] or r["boards"])
 
 
+_search = {"key": None, "rows": [], "tick": {}, "aliases": {}, "checked": 0.0}
+_search_lock = threading.Lock()
+
+
+def _search_index():
+    """What the search box matches against: (id, title, lower-case text) for every number, the tickers and the other names.
+    Built again only when the numbers change (count and newest id, looked at most every ten seconds) or a minute has passed.
+    Reading all 42,000 numbers with every column on each keystroke took two to five seconds a suggestion."""
+    if _search["key"] and _search["key"][0] == db.DB_PATH and time.time() - _search["checked"] < 10:
+        return _search
+    with _search_lock:
+        if _search["key"] and _search["key"][0] == db.DB_PATH and time.time() - _search["checked"] < 10:
+            return _search
+        sig = db.one("SELECT COUNT(*) n, MAX(id) top FROM metrics")
+        key = (db.DB_PATH, sig["n"], sig["top"], int(time.time() // 60))
+        _search["checked"] = time.time()
+        if _search["key"] != key:
+            rows = [(m["id"], m["title"] or "", " ".join([m["title"] or "", m["question"] or "", m["company"] or "", m["unit"] or ""]).lower())
+                    for m in db.q(f"SELECT id, title, question, company, unit FROM metrics WHERE NOT ({core.FOLDED}) ORDER BY id")]
+            aliases = db.q("SELECT alias, subject, kind FROM aliases")
+            _search.update(key=key, rows=rows, tick={r["subject"]: r["alias"].upper() for r in aliases if r["kind"] == "ticker"},
+                           aliases={r["alias"]: r["subject"] for r in aliases if r["alias"] not in COMMON_WORDS})
+    return _search
+
+
 @app.get("/api/suggest")
 def suggest(q: str = ""):
     """Numbers matching what was typed, for the search box on every public page: each with its current value and its page."""
@@ -553,7 +584,8 @@ def suggest(q: str = ""):
     al = db.one("SELECT subject, kind FROM aliases WHERE alias=?", (words[0],))
     if al and (al["kind"] != "ticker" or words[0] not in COMMON_WORDS or raw[0].isupper() or len(words) == 1):
         words = al["subject"].lower().split() + words[1:]
-    tick = {r["subject"]: r["alias"].upper() for r in db.q("SELECT alias, subject FROM aliases WHERE kind='ticker'")}
+    idx = _search_index()
+    tick = idx["tick"]
     # a company, sector or investor whose name matches: its page lists every number tracked about it
     boards = sorted(((n, len(ids)) for n, ids in pp.groups().items() if len(ids) >= 2 and all(w in n.lower() for w in words)), key=lambda x: (x[0].lower() != " ".join(words), not x[0].lower().startswith(words[0]), -x[1]))[:3]
     try:
@@ -562,14 +594,11 @@ def suggest(q: str = ""):
         versus = []
         print("versus suggestion failed:", type(e).__name__, str(e)[:120])
     # two companies typed together are a comparison: "openai vs anthropic", "ant open", "msft nvda revenue"
-    hits = []
-    for m in db.q(f"SELECT * FROM metrics WHERE NOT ({core.FOLDED}) ORDER BY id"):
-        hay = " ".join([m["title"] or "", m["question"] or "", m.get("company") or "", m.get("unit") or ""]).lower()
-        if _matches(words, hay):
-            hits.append(m)
-    hits.sort(key=lambda m: (0 if _matches(words, (m["title"] or "").lower()) else 1, len(m["title"] or "")))
+    need = _matcher(words)
+    hits = [(mid, title) for mid, title, hay in idx["rows"] if all(any(f in hay for f in forms) for forms in need)]
+    hits.sort(key=lambda h: (0 if _matches(words, h[1].lower(), need) else 1, len(h[1])))
     out = []
-    for m in hits[:7]:
+    for m in (core.metric(mid) for mid, _ in hits[:7]):
         t = tile(m, None)
         txt, unit = pp.fmt(t["value"], t["unit"])
         row = {"id": m["id"], "title": m["title"], "value": (txt + (" " + unit if unit else "")) if txt else t.get("publication_label", "no value yet"), "path": pp.number_path(m)}
