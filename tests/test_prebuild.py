@@ -50,11 +50,15 @@ class PrebuiltTests(unittest.TestCase):
         import prebuild
         with patch.object(prebuild, "OUT", self.dir):
             took = dict(prebuild.build())
-        for name in ("years", "rankings", "sectors", "alike", "pairs", "week", "sitemap", "comparables"):
+        for name in ("years", "rankings", "sectors", "alike", "pairs", "week", "sitemap", "comparables", "taxonomy"):
             self.assertIn(name, took)
             self.assertTrue(os.path.exists(os.path.join(self.dir, name + ".pkl")))
         with patch.dict(os.environ, {"TALLY_PREBUILT_DIR": self.dir}):
             self.assertIsNotNone(main._sitemaps())
+            import taxonomy
+            taxonomy._cache.update(key=None, v=None, checked=0.0)
+            with patch("taxonomy.build", side_effect=AssertionError("worked out in the web process")):
+                self.assertEqual(taxonomy.get()["subjects"], {})  # the prebuilt copy, for the same numbers
 
 
 class IndexNowQueueTests(unittest.TestCase):

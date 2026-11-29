@@ -1,0 +1,212 @@
+"""What kind of thing each subject is, and what each number measures, worked out from the numbers themselves.
+
+Nothing here is labelled by hand. A subject is a listed company because the SEC files its figures, a country because the World
+Bank or FRED reports on it, an AI model maker because its numbers come from Hugging Face, and so on; a number is about
+hiring or the economy because of what its title says it measures. When a new kind of source is added, this is where it
+gets a place, so search, the catalog, the hubs and the subject pages all describe it the same way.
+"""
+import re
+import threading
+import time
+
+import core
+import db
+
+# (key, label, short label for a chip, plural for a hub page heading)
+TYPES = (("listed", "Listed company", "Listed", "listed companies"),
+         ("private", "Private company", "Private", "private companies"),
+         ("country", "Country", "Country", "countries"),
+         ("project", "Open-source project", "Project", "open-source projects"),
+         ("model", "AI model", "AI model", "AI model makers"),
+         ("accelerator", "Accelerator", "Accelerator", "accelerators"),
+         ("investor", "Investor", "Investor", "investors"),
+         ("sector", "Sector", "Sector", "sectors"))
+TYPE_LABEL = {k: label for k, label, _, _ in TYPES}
+TYPE_SHORT = {k: short for k, _, short, _ in TYPES}
+
+CATEGORIES = (("financials", "Financials"), ("funding", "Valuation & funding"), ("hiring", "Hiring"), ("pricing", "Pricing & product"),
+              ("adoption", "Adoption"), ("economy", "Economy"), ("society", "Population & society"), ("other", "Other"))
+CATEGORY_LABEL = dict(CATEGORIES)
+
+REGISTRIES = {"gh": "GitHub", "npm": "npm", "pypi": "PyPI", "crates": "crates.io", "docker": "Docker Hub", "hf": "Hugging Face"}
+PROJECT_SOURCES = ("gh", "npm", "pypi", "crates", "docker")
+_REGISTRY_COUNT = re.compile(r"\bstars?\b|downloads|\blikes\b|\bpulls\b|stargazers", re.I)  # what only a registry counts: a company's customers are not
+
+# What a number measures, tried in this order on the words after " · ". Order matters where words overlap: "latest round size"
+# is funding before anything else reads "size"; "GitHub stars" is adoption before "price" could match a package name.
+_CAT = (("adoption", re.compile(r"\bstars?\b|downloads|\blikes\b|\bpulls\b|installs|stargazers|customers|\busers\b|subscribers", re.I)),
+        ("hiring", re.compile(r"\broles?\b|headcount|employees?\b|hiring|job (openings|posts?)|\bstaff\b", re.I)),
+        ("funding", re.compile(r"valuation|funding|\bround|raised|fund size|investments|\bdeals\b|\bipo\b", re.I)),
+        ("pricing", re.compile(r"price|\bplans?\b|launch|\brating|\bseats?\b|\btier\b|per million", re.I)),
+        ("financials", re.compile(r"revenue|income|profit|cash|earnings per share|\beps\b|assets|equity|research and development|capital expenditure|"
+                                  r"shares outstanding|market cap|expense|\bdebt\b|indebted|loss\b|commitments|committed spend", re.I)),
+        ("society", re.compile(r"population|life expectancy|fertility|internet users|urban|literacy|birth|death", re.I)),
+        ("economy", re.compile(r"\bgdp\b|gross domestic|growth|inflation|unemployment|\brates?\b|consumer price|\bcpi\b|price index|yield|\bdebt\b|"
+                               r"exports|imports|payroll|jobless|housing|money supply|saving|retail sales|industrial production|productivity|credit", re.I)))
+
+
+def source(skill):
+    """The public source a number is read from, from its skill: 'free|sec|0000320193|…' -> 'sec'. None for a researched number."""
+    parts = (skill or "").split("|")
+    return parts[1] if len(parts) > 1 and parts[0] == "free" else None
+
+
+def category(title, country=False):
+    """Which part of the record a number belongs to, from what it measures (the title after ' · ').
+    For a country everything is the economy unless it is about its people: a country's 'job openings' or 'total assets' of
+    its central bank are economic series, not hiring or a balance sheet."""
+    what = (title or "").split(" · ")[-1]
+    if country:
+        return "society" if _CAT[5][1].search(what) else "economy"
+    return next((k for k, rx in _CAT if rx.search(what)), "other")
+
+
+def subject_type(numbers):
+    """A subject's type from its numbers: [(skill, template_id, title)].
+
+    The SEC files only for listed companies, and the World Bank and FRED report only on countries, so one such number decides.
+    A template pack (accelerator, sector, investor) decides next. Then any number from company research (a valuation, open
+    roles, a price) makes it a private company, even when it also has GitHub stars. What is left is measured only by
+    registries: an AI model maker when Hugging Face holds most of its numbers and it has no GitHub repository, otherwise an
+    open-source project."""
+    srcs = [source(s) for s, _, _ in numbers]
+    if "sec" in srcs:
+        return "listed"
+    if "wb" in srcs or "fred" in srcs:
+        return "country"
+    for _, tid, _ in numbers:
+        tid = tid or ""
+        if tid.startswith("acc_") or tid.startswith("yc_"):
+            return "accelerator"
+        if tid.startswith("sector_"):
+            return "sector"
+        if tid.startswith("inv_"):
+            return "investor"
+    if "yc" in srcs:
+        return "accelerator"
+    hf = sum(1 for s in srcs if s == "hf")
+    registry = sum(1 for (s, _, t), src in zip(numbers, srcs) if src in PROJECT_SOURCES or (src is None and _REGISTRY_COUNT.search(t.split(" · ")[-1])))
+    if len(numbers) - hf - registry > 0:  # something only research or a company's own pages give: a company
+        return "private"
+    if hf and hf >= registry and not any(x == "gh" for x in srcs):  # a GitHub repository makes it a project that also hosts models (Qdrant)
+        return "model"
+    return "project" if registry else "private"
+
+
+def _attributes(kind, numbers, ticker=None, sector=None):
+    """What identifies a subject of this type at a glance: a ticker and industry, an ISO code, a registry and repository."""
+    out = {}
+    if kind == "listed":
+        if ticker:
+            out["ticker"] = ticker
+        if sector:
+            out["industry"] = sector
+    elif kind == "country":
+        iso = next((s.split("|")[3] for s, _, _ in numbers if source(s) == "wb" and len(s.split("|")) > 3), None)
+        if iso:
+            out["iso"] = iso
+    elif kind in ("project", "model"):
+        seen = {}
+        for s, _, _ in numbers:
+            src = source(s)
+            if src in REGISTRIES:
+                seen.setdefault(src, s.split("|")[2] if len(s.split("|")) > 2 else "")
+        if seen:
+            src = max(seen, key=lambda k: (k == "gh", sum(1 for x, _, _ in numbers if source(x) == k)))  # a GitHub repository names a project best
+            out["registry"] = REGISTRIES[src]
+            if seen[src]:
+                out["repo"] = seen[src]
+            if kind == "model" and seen.get("hf"):  # a model maker is its Hugging Face organisation, not its first model
+                out["repo"] = seen["hf"].split("/")[0]
+            others = [REGISTRIES[k] for k in seen if k != src]
+            if others:
+                out["also"] = others
+    return out
+
+
+def build():
+    """{'subjects': {name: {'type', 'n', attributes…}}, 'cats': {number id: category}, 'counts': {(type, category): numbers}}.
+    One read of the numbers' titles and skills; the tickers and industries from their own small tables."""
+    import public_pages as pp  # the subject of a number is worked out the one way the pages do
+    by = {}
+    rows = db.q(f"SELECT id, title, company, skill, template_id FROM metrics WHERE NOT ({core.FOLDED}) ORDER BY id")
+    for m in rows:
+        by.setdefault(pp.subject(m), []).append(m)
+    ticker = {r["subject"]: r["alias"].upper() for r in db.q("SELECT alias, subject FROM aliases WHERE kind='ticker'")}
+    sector = {r["subject"]: r["label"] for r in db.q("SELECT subject, label FROM sectors") if r["label"]}
+    subjects, cats, counts = {}, {}, {}
+    for name, ms in by.items():
+        numbers = [(m["skill"] or "", m["template_id"] or "", m["title"] or "") for m in ms]
+        kind = subject_type(numbers)
+        subjects[name] = {"type": kind, "n": len(ms)} | _attributes(kind, numbers, ticker.get(name), sector.get(name))
+        for m in ms:
+            c = category(m["title"], kind == "country")
+            cats[m["id"]] = c
+            counts[(kind, c)] = counts.get((kind, c), 0) + 1
+    return {"subjects": subjects, "cats": cats, "counts": counts}
+
+
+_cache = {"key": None, "v": None, "checked": 0.0}
+_lock = threading.Lock()
+
+
+def get():
+    """build(), kept like public_pages.groups(): one thread at a time looks, at most every five seconds, whether the numbers have
+    changed (their count and newest id, and the minute's turn for a rename), and the others serve the copy in hand.
+    prebuild.py's copy is used when the web process has one (main._prebuilt('taxonomy'))."""
+    have = _cache["key"] is not None and _cache["key"][0] == db.DB_PATH
+    if have and time.time() - _cache["checked"] < 5:
+        return _cache["v"]
+    if have and not _lock.acquire(blocking=False):
+        return _cache["v"]
+    if not have:
+        _lock.acquire()
+    try:
+        if _cache["key"] is not None and _cache["key"][0] == db.DB_PATH and time.time() - _cache["checked"] < 5:
+            return _cache["v"]
+        sig = db.one("SELECT COUNT(*) n, MAX(id) top FROM metrics")
+        _cache["checked"] = time.time()
+        key = (db.DB_PATH, sig["n"], sig["top"], int(time.time() // 60))
+        if _cache["key"] != key:
+            _cache.update(key=key, v=_prebuilt() or build())
+    finally:
+        _lock.release()
+    return _cache["v"]
+
+
+def _prebuilt():
+    """prebuild.py's copy, when it is for the numbers in the database now (the same count): a fresh import is never hidden."""
+    import sys
+    main = sys.modules.get("main")
+    got = main._prebuilt("taxonomy") if main else None
+    if got and len(got.get("cats", {})) == db.one(f"SELECT COUNT(*) n FROM metrics WHERE NOT ({core.FOLDED})")["n"]:
+        return got
+    return None
+
+
+def of(name):
+    """{'type', 'n', attributes…} for a subject, or None when nothing is tracked under that name."""
+    return get()["subjects"].get(name)
+
+
+def type_of(name):
+    return (of(name) or {}).get("type")
+
+
+def category_of(mid):
+    return get()["cats"].get(mid, "other")
+
+
+def chips(info):
+    """The few words that place a subject: ['Listed', 'AAPL', 'Electronic Computers'], ['Country', 'DEU'], ['Project', 'GitHub']."""
+    if not info:
+        return []
+    k = info["type"]
+    out = [TYPE_SHORT[k]]
+    if k == "listed":
+        out += [x for x in (info.get("ticker"), info.get("industry")) if x]
+    elif k == "country" and info.get("iso"):
+        out.append(info["iso"])
+    elif k in ("project", "model") and info.get("registry"):
+        out.append(info["registry"])
+    return out
