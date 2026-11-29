@@ -531,11 +531,11 @@ def shell(title, desc, path, body, ld=None, image="/static/img/board.png"):
 {f'<script type="application/ld+json">{ld}</script>' if ld else ''}<style>{CSS}</style></head><body><div class="wrap">
 <header style="gap:14px;flex-wrap:wrap"><a class="brand" href="/"><img src="/static/img/logo.svg" alt="" width="30" height="30">Tally</a>
 <div class="sbox"><input type="search" data-suggest autocomplete="off" placeholder="Search a number" aria-label="Search a number"></div>
-<nav style="display:flex;gap:16px;flex-wrap:wrap;justify-content:flex-end;font-size:15px"><a href="/changes" style="text-decoration:none">What changed</a><a href="/numbers" style="text-decoration:none">All numbers</a><a href="/app" style="text-decoration:none;font-weight:600">Your board</a></nav></header>
+<nav style="display:flex;gap:16px;flex-wrap:wrap;justify-content:flex-end;font-size:15px"><a href="/companies" style="text-decoration:none">Companies</a><a href="/countries" style="text-decoration:none">Countries</a><a href="/projects" style="text-decoration:none">Projects</a><a href="/models" style="text-decoration:none">AI models</a><a href="/numbers" style="text-decoration:none">All numbers</a><a href="/app" style="text-decoration:none;font-weight:600">Your board</a></nav></header>
 {body}
 <script src="/static/pub.js?v=15" defer></script>
 <footer>The record is free to use with a link back (<a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>, for the compilation Tally makes: <a href="/terms#data">what that covers</a>); every number has a JSON and a CSV address, see <a href="/llms.txt">llms.txt</a>, or take the whole record from the <a href="https://github.com/verkyyi/tally-data" rel="noopener">open dataset</a>. Tally keeps a running tally of the outside world. Every number shows its evidence; when a value is not on the page, Tally says "no value yet". ·
-<a href="/numbers">All numbers</a> · <a href="/top">Rankings</a> · <a href="/this-week">This week</a> · <a href="/changes">What changed</a> · <a href="/findings">Findings</a> · <a href="/coverage">Coverage</a> · <a href="/corrections">Corrections</a> · <a href="/growth">Growth</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer></div></body></html>"""
+<a href="/numbers">All numbers</a> · <a href="/companies">Companies</a> · <a href="/countries">Countries</a> · <a href="/projects">Projects</a> · <a href="/models">AI models</a> · <a href="/top">Rankings</a> · <a href="/this-week">This week</a> · <a href="/changes">What changed</a> · <a href="/findings">Findings</a> · <a href="/coverage">Coverage</a> · <a href="/corrections">Corrections</a> · <a href="/growth">Growth</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer></div></body></html>"""
 
 
 _PATHS = {"at": 0.0, "by_id": {}, "by_path": {}}
@@ -1543,6 +1543,75 @@ def subject_page(name, tiles, metrics=None, series=None, rivals=(), ticker=None,
     return shell(title[:110], desc[:300], subject_path(name), body, ld, image=f"/c/{slug(name)}/card.png")
 
 
+# What each hub page is called and how its figures read: (heading, title, description, the noun for one row, money columns, percent columns)
+HUB_TEXT = {"companies": ("Companies", "Companies by revenue, valuation and more", "Listed and private companies side by side: revenue, net income and total assets from SEC filings, valuations and funding from research. Sort by any column.",
+                          "company", ("revenue", "income", "assets", "valuation", "funding"), ()),
+            "countries": ("Countries", "Countries by GDP, population and more", "Every country the World Bank reports on: GDP, population, GDP per capita, growth, inflation and unemployment. Sort by any column.",
+                          "country", ("gdp", "per-capita"), ("growth", "inflation", "unemployment")),
+            "projects": ("Open-source projects", "Open-source projects by GitHub stars, downloads and more", "Open-source projects by GitHub stars and weekly downloads from npm, PyPI and crates.io, and Docker Hub pulls. Sort by any column.",
+                         "project", (), ()),
+            "models": ("AI models", "AI model makers by Hugging Face downloads and likes", "The organisations publishing AI models on Hugging Face: downloads over the last 30 days and likes, summed over their models. Sort by any column.",
+                       "model maker", (), ())}
+HUB_NAV = (("companies", "Companies"), ("countries", "Countries"), ("projects", "Projects"), ("models", "AI models"))
+
+
+def hub_query(hub, sort="", page=1):
+    q = "&".join(f"{k}={v}" for k, v in (("sort", sort), ("page", page if page > 1 else "")) if v)
+    return f"/{hub}" + ("?" + q if q else "")
+
+
+def hub_page(hub, cols, rows, sort, page, pages, total, rankings=()):
+    """One kind of subject as a sortable table: name, what places it, its headline figures; each column heading orders by it.
+    rows: (subject, taxonomy info, {column: value}). rankings: (figure, ranking address), for the ranking pages behind the columns."""
+    import taxonomy as tx
+    heading, title, desc, noun, money, pct = HUB_TEXT[hub]
+    default = cols[0][0]
+
+    def show(key, v):
+        if v is None:
+            return '<span style="color:#98a2b3">–</span>'
+        if key in pct:
+            return f"{v:.1f}%"
+        txt, _ = fmt(round(v) if abs(v) >= 1000 else v, "USD" if key in money else "")  # $60,496, not $60,496.44
+        return esc(txt)
+
+    def place(name, info):
+        info = info or {}
+        if info.get("type") == "listed":
+            bits = [info.get("ticker"), info.get("industry")]
+        elif info.get("type") == "country":
+            bits = [info.get("iso")]
+        elif info.get("type") in ("project", "model"):
+            bits = [info.get("repo") or info.get("registry")]
+            bits = [b for b in bits if b != name]  # a model maker's organisation is usually its name already
+        else:
+            bits = []
+        return " · ".join([tx.TYPE_SHORT.get(info.get("type"), "")] * (hub == "companies") + [b for b in bits if b])
+
+    head = (f'<th><a href="{esc(hub_query(hub, "name"))}"{" class=on" if sort == "name" else ""}>Name</a></th><th></th>'
+            + "".join(f'<th class="v"><a href="{esc(hub_query(hub, "" if k == default else k))}"{" class=on" if sort == k else ""}>{esc(h)}{" ↓" if sort == k else ""}</a></th>' for k, h, _, _ in cols))
+    trs = "".join(f'<tr><td><a href="{subject_path(n)}">{esc(n)}</a></td><td class="ty">{esc(place(n, info))}</td>'
+                  + "".join(f'<td class="v">{show(k, v.get(k))}</td>' for k, _, _, _ in cols) + "</tr>" for n, info, v in rows)
+    pager = ""
+    if pages > 1:
+        pager = ('<p class="meta">' + (f'<a href="{esc(hub_query(hub, "" if sort == default else sort, page - 1))}" rel="prev">← Previous</a> · ' if page > 1 else "")
+                 + f"Page {page} of {pages}" + (f' · <a href="{esc(hub_query(hub, "" if sort == default else sort, page + 1))}" rel="next">Next →</a>' if page < pages else "") + "</p>")
+    others = " · ".join(f'<a href="/{k}">{esc(label)}</a>' for k, label in HUB_NAV if k != hub)
+    ranks = (f'<p class="meta">Rankings: ' + " · ".join(f'<a href="{esc(u)}">{esc(f)}</a>' for f, u in rankings) + "</p>") if rankings else ""
+    css = ("<style>.hub-t{border-collapse:collapse;width:100%;font-size:15px}.hub-t td,.hub-t th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:baseline}"
+           ".hub-t th{font:12px var(--mono);color:var(--mute);font-weight:400;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}.hub-t th a{text-decoration:none;color:inherit}"
+           ".hub-t th a.on{color:var(--ink);font-weight:600}.hub-t td.v,.hub-t th.v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}"
+           ".hub-t td.ty{font:12px var(--mono);color:var(--mute)}.hub-t td a{text-decoration:none}.hub-t td a:hover{text-decoration:underline}</style>")
+    label = next(h for k, h, _, _ in cols if k == sort) if sort != "name" else "name"
+    body = (f'<div class="crumb"><a href="/numbers">Numbers</a> / {esc(heading)}</div><h1 style="margin-top:6px">{esc(heading)}</h1>'
+            f'<p class="q">{esc(desc)} {total:,} in all, each linking to every number Tally keeps about it.</p>{ranks}'
+            f'<p class="meta">Also: {others} · <a href="/numbers">every number</a></p>'
+            f'<div style="overflow-x:auto;margin-top:14px"><table class="hub-t"><tr>{head}</tr>{trs}</table></div>{pager}')
+    ordered = f" (by {label.lower()}{f', page {page}' if page > 1 else ''})" if sort != default or page > 1 else ""
+    ld = ld_json(item_list(title, [(n, subject_path(n)) for n, _, _ in rows]), crumbs(("Numbers", "/numbers"), (heading, f"/{hub}")))
+    return shell(f"{title}{ordered} | Tally", desc[:300], hub_query(hub, "" if sort == default else sort, page), css + body, ld)
+
+
 def numbers_query(type="", cat="", page=1):
     """The address of a view of the catalog: /numbers?type=country&cat=economy&page=2, with only what is set."""
     q = "&".join(f"{k}={v}" for k, v in (("type", type), ("cat", cat), ("page", page if page > 1 else "")) if v)
@@ -1558,7 +1627,7 @@ def _day(d):
 
 def numbers_page(rows, type, cat, counts, page, pages, total, subjects=None):
     """The catalog, filtered by what its subjects are and what its numbers measure, as a table: Subject · Type · Number · Value · As of.
-    rows: (id, path, subject, what it measures, value as shown, day, charted). counts: {(type, category): numbers}.
+    rows: (id, path, subject, what it measures, value as shown, day, charted, value). counts: {(type, category): numbers}.
     subjects: (subject, numbers, with a history), for the whole catalog's first page."""
     import taxonomy as tx
     by_type = {}
@@ -1586,7 +1655,7 @@ def numbers_page(rows, type, cat, counts, page, pages, total, subjects=None):
         heading, lede = "The catalog", f"{total:,} numbers about companies, countries, open-source projects, AI models, accelerators, sectors and investors"
     trs = "".join(f'<tr><td><a href="{subject_path(sub)}">{esc(sub)}</a></td><td class="ty">{esc(tx.TYPE_SHORT.get((tx.of(sub) or {}).get("type"), ""))}</td>'
                   f'<td><a href="{esc(path)}">{esc(what_)}</a></td><td class="v">{esc(val) if val else "<span style=color:#98a2b3>no value yet</span>"}</td><td class="d">{esc(_day(d))}</td></tr>'
-                  for _, path, sub, what_, val, d, _ in rows)
+                  for _, path, sub, what_, val, d, *_ in rows)
     pager = ""
     if pages > 1:
         pager = ('<p class="meta pager">' + (f'<a href="{esc(numbers_query(type, cat, page - 1))}" rel="prev">← Previous</a> · ' if page > 1 else "")
