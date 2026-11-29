@@ -988,7 +988,7 @@ def listed_tag(t):
             f'title="Listed: valued here by the market, or at its public offering">LISTED{"" if t["_ipo"] == "listed" else " " + esc(t["_ipo"])}</small>')
 
 
-def top_page(name, sl, rows, replay=None, sectors=(), who=None, group=None):
+def top_page(name, sl, rows, replay=None, sectors=(), who=None, group=None, noun="companies"):
     """rows: tiles with a value, already ranked. replay: race.frames() of the same ranking, or None. sectors: [(industry title,
     slug, companies)] ranked within on the same figure. who / group: this is the ranking within one industry."""
     lis = "".join(f'<li><span style="font:inherit;color:inherit"><b style="display:inline-block;width:2em;color:#667085">{i + 1}</b><a href="{number_path(t)}">{esc(subject(t))}</a>{listed_tag(t)}</span>'
@@ -996,9 +996,9 @@ def top_page(name, sl, rows, replay=None, sectors=(), who=None, group=None):
     lead = rows[0]
     made = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "race", sl + ".mp4")  # rendered by infra/race_video.py
     video = f' <a href="/static/race/{sl}.mp4">Watch it as a video with music</a> (MP4, as of {datetime.fromtimestamp(os.path.getmtime(made), timezone.utc).strftime("%B %-d, %Y")}).' if os.path.exists(made) else ""
-    path, h1, title = (f"/top/{sl}/{group}", f"{who[:1].upper() + who[1:]} ranked by {name}", f"Largest {who} by {name}") if who else (f"/top/{sl}", f"Ranked by {name}", f"Companies ranked by {name}")
+    path, h1, title = (f"/top/{sl}/{group}", f"{who[:1].upper() + who[1:]} ranked by {name}", f"Largest {who} by {name}") if who else (f"/top/{sl}", f"Ranked by {name}", f"{noun[:1].upper() + noun[1:]} ranked by {name}")
     desc = f"{subject(lead)} leads with {fmt(lead['value'], lead['unit'])[0]}. {len(rows)} {who or 'companies'} ranked by {name}, each number with its source, from their filings with the SEC." if who else \
-        f"{subject(lead)} leads with {fmt(lead['value'], lead['unit'])[0]}. {len(rows)} companies ranked by {name}, each number with its source, kept current on Tally."
+        f"{subject(lead)} leads with {fmt(lead['value'], lead['unit'])[0]}. {len(rows)} {noun} ranked by {name}, each number with its source, kept current on Tally."
     crumb = f'<a href="/top">Rankings</a> / <a href="/top/{sl}">{esc(name)}</a> / {esc(who)}' if who else f'<a href="/top">Rankings</a> / {esc(name)}'
     within = (f'<p class="q">Within one industry: ' + " · ".join(f'<a href="/top/{sl}/{gs}">{esc(t)}</a> ({c})' for t, gs, c in sectors) + "</p>") if sectors else ""
     body = (f'<div class="crumb">{crumb}</div><h1>{esc(h1)}</h1>{within}<p class="q">{len(rows)} tracked on Tally. Each number opens to its evidence.{" A private company stands at its latest round; a listed one at its market capitalization, or at its valuation when it went public." if sl == "latest-valuation" else ""}</p>'

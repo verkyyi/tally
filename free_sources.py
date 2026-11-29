@@ -41,6 +41,42 @@ def _get(url, ttl=1800):
     return _cache[url][1]
 
 
+def _get_csv(url, ttl=3600):
+    """Rows of a CSV file (FRED's downloads), header first."""
+    hit = _cache.get(url)
+    if hit and time.time() - hit[0] < ttl:
+        return hit[1]
+    r = httpx.get(url, timeout=60, headers={"User-Agent": "tally-catalog https://tallycatalog.com"}, follow_redirects=True)
+    if r.status_code != 200:
+        raise RuntimeError(f"{url} -> {r.status_code}")
+    rows = [line.split(",") for line in r.text.strip().splitlines()]
+    _cache[url] = (time.time(), rows)
+    return rows
+
+
+def fred_points(series):
+    """[(YYYY-MM-DD, value, page, note)] for a FRED series, oldest first. FRED dates a monthly or quarterly value by the first
+    day of its period; a missing value (".") is left out."""
+    rows = _get_csv(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}")
+    page = f"https://fred.stlouisfed.org/series/{series}"
+    out = []
+    for r in rows[1:]:
+        try:
+            out.append((r[0], float(r[1]), page, f"FRED series {series}, period beginning {r[0]}"))
+        except (ValueError, IndexError):
+            continue
+    return out
+
+
+def wb_points(indicator, country):
+    """[(YYYY-12-31, value, page, note)] for a World Bank indicator in one country (ISO3 code), oldest first."""
+    d = _get(f"https://api.worldbank.org/v2/country/{country}/indicator/{indicator}?format=json&per_page=200", ttl=24 * 3600)
+    rows = d[1] if isinstance(d, list) and len(d) > 1 and d[1] else []
+    page = f"https://data.worldbank.org/indicator/{indicator}?locations={rows[0]['country']['id'] if rows else country}"
+    return sorted((f'{x["date"]}-12-31', float(x["value"]), page, f'World Bank, {x["indicator"]["value"]}, {x["date"]}')
+                  for x in rows if x.get("value") is not None and str(x.get("date", "")).isdigit())
+
+
 SEC = "https://data.sec.gov/api/xbrl/companyconcept/CIK{}/{}/{}.json"
 _KIND = {"q": re.compile(r"^CY\d{4}Q\d$"), "a": re.compile(r"^CY\d{4}$"), "i": re.compile(r"I$")}
 
@@ -115,6 +151,12 @@ def read(spec):
                 return None
             d, v, url, note = pts[-1]
             return {"value": v, "quote": f'{p[3].split(":")[1]}, period ending {d}: {v:,.0f} ({note})', "evidence_url": url}
+        if p[1] in ("fred", "wb"):
+            pts = fred_points(p[2]) if p[1] == "fred" else wb_points(p[2], p[3])
+            if not pts:
+                return None
+            d, v, url, note = pts[-1]
+            return {"value": v, "quote": f"{note}: {v:,.0f}" if abs(v) >= 1000 else f"{note}: {v:g}", "evidence_url": url}
         if p[1] == "yc" and p[2] == "series":  # the newest full batch; its history is every batch before it
             b = [v for v in _get("https://yc-oss.github.io/api/meta.json")["batches"].values() if v["count"] >= 100][0]
             return {"value": b["count"], "quote": f'{b["name"]}: {b["count"]} companies', "evidence_url": "https://www.ycombinator.com/companies"}
@@ -249,6 +291,10 @@ def history(spec):
             return [o for o in pypi_log(p[2]) if not recent or o[0] < recent[0][0]] + recent
         if p[1] == "sec":
             return sec_points(spec)
+        if p[1] == "fred":
+            return fred_points(p[2])
+        if p[1] == "wb":
+            return wb_points(p[2], p[3])
         if p[1] == "tally":
             return own_history(p[2])
         if p[1] == "yc" and p[2] in ("tags", "industries"):
@@ -348,6 +394,65 @@ def sector(cik):
     """(industry code, its name, the SEC office that reviews the company) from the company's own SEC register entry."""
     d = _get(f"https://data.sec.gov/submissions/CIK{int(cik):010d}.json", ttl=3600)
     return str(d.get("sic") or ""), d.get("sicDescription") or "", d.get("ownerOrg") or ""
+
+
+# US figures from FRED, government sources only (BLS, BEA, the Federal Reserve, Census, Treasury, Freddie Mac): series id,
+# title after "United States · ", question, unit. Series whose owners restrict reuse (S&P, ICE, University of Michigan) are left out.
+FRED = (("CPIAUCSL", "consumer price index (CPI-U)", "What is the US consumer price index for all urban consumers (CPI-U, 1982-84=100), seasonally adjusted?", "index"),
+        ("CPILFESL", "core consumer price index", "What is the US consumer price index less food and energy (1982-84=100), seasonally adjusted?", "index"),
+        ("UNRATE", "unemployment rate", "What is the US unemployment rate, seasonally adjusted?", "percent"),
+        ("FEDFUNDS", "federal funds rate", "What is the effective federal funds rate, monthly average?", "percent"),
+        ("MORTGAGE30US", "30-year mortgage rate", "What is the average 30-year fixed mortgage rate in the US (Freddie Mac)?", "percent"),
+        ("GS10", "10-year Treasury yield", "What is the market yield on 10-year US Treasury securities, monthly average?", "percent"),
+        ("GS2", "2-year Treasury yield", "What is the market yield on 2-year US Treasury securities, monthly average?", "percent"),
+        ("GDP", "gross domestic product", "What is US gross domestic product, seasonally adjusted annual rate, in billions of dollars?", "USD bn"),
+        ("GDPC1", "real gross domestic product", "What is US real gross domestic product, in billions of chained 2017 dollars?", "USD bn"),
+        ("PAYEMS", "nonfarm payroll employment", "How many people are on US nonfarm payrolls, in thousands, seasonally adjusted?", "thousand people"),
+        ("CIVPART", "labor force participation rate", "What is the US labor force participation rate?", "percent"),
+        ("JTSJOL", "job openings", "How many job openings are there in the US (JOLTS), in thousands?", "thousand openings"),
+        ("ICSA", "initial jobless claims", "How many initial claims for unemployment insurance were filed in the US in the week?", "claims"),
+        ("M2SL", "M2 money supply", "What is the US M2 money stock, in billions of dollars?", "USD bn"),
+        ("PCEPI", "PCE price index", "What is the US personal consumption expenditures price index (2017=100)?", "index"),
+        ("RSAFS", "retail sales", "What were US retail and food services sales in the month, in millions of dollars?", "USD mn"),
+        ("HOUST", "housing starts", "How many new privately owned housing units were started in the US, annual rate in thousands?", "thousand units"),
+        ("MSPUS", "median home sale price", "What is the median sales price of houses sold in the US?", "USD"),
+        ("INDPRO", "industrial production index", "What is the US industrial production index (2017=100)?", "index"),
+        ("PPIACO", "producer price index", "What is the US producer price index for all commodities (1982=100)?", "index"),
+        ("MCOILWTICO", "WTI crude oil price", "What is the monthly average spot price of WTI crude oil?", "USD/barrel"),
+        ("GASREGW", "regular gasoline price", "What is the US average retail price of regular gasoline, per gallon?", "USD/gallon"),
+        ("GFDEBTN", "federal debt", "What is the total public debt of the US federal government, in millions of dollars?", "USD mn"),
+        ("WALCL", "Federal Reserve total assets", "What are the Federal Reserve's total assets, in millions of dollars?", "USD mn"),
+        ("TOTALSL", "consumer credit outstanding", "How much consumer credit is outstanding in the US, in billions of dollars?", "USD bn"),
+        ("PSAVERT", "personal saving rate", "What is the US personal saving rate?", "percent"))
+
+# World Bank indicators for every country: indicator, title after "<Country> · ", question ({} is the country), unit
+WORLD_BANK = (("NY.GDP.MKTP.CD", "GDP", "What was {}'s GDP in current US dollars, in the latest year the World Bank reports?", "USD"),
+              ("NY.GDP.PCAP.CD", "GDP per capita", "What was {}'s GDP per person in current US dollars, in the latest year the World Bank reports?", "USD"),
+              ("NY.GDP.MKTP.KD.ZG", "GDP growth", "How much did {}'s real GDP grow, in the latest year the World Bank reports?", "percent"),
+              ("SP.POP.TOTL", "population", "What was {}'s population, in the latest year the World Bank reports?", "people"),
+              ("FP.CPI.TOTL.ZG", "inflation rate", "What was {}'s consumer price inflation, in the latest year the World Bank reports?", "percent"),
+              ("SL.UEM.TOTL.ZS", "unemployment rate", "What was {}'s unemployment rate (ILO estimate), in the latest year the World Bank reports?", "percent"),
+              ("SP.DYN.LE00.IN", "life expectancy", "What was life expectancy at birth in {}, in the latest year the World Bank reports?", "years"),
+              ("SP.DYN.TFRT.IN", "fertility rate", "What was {}'s fertility rate (births per woman), in the latest year the World Bank reports?", "births per woman"),
+              ("NE.EXP.GNFS.CD", "exports", "What were {}'s exports of goods and services in current US dollars, in the latest year the World Bank reports?", "USD"),
+              ("BX.KLT.DVLP.CD.WD", "foreign direct investment inflows", "What were net foreign direct investment inflows to {}, in current US dollars, in the latest year the World Bank reports?", "USD"),
+              ("IT.NET.USER.ZS", "internet users", "What share of {}'s population used the internet, in the latest year the World Bank reports?", "percent"),
+              ("SP.URB.TOTL.IN.ZS", "urban population share", "What share of {}'s population lived in cities, in the latest year the World Bank reports?", "percent"))
+
+
+COUNTRY_NAMES = {"Bahamas, The": "Bahamas", "Brunei Darussalam": "Brunei", "Congo, Dem. Rep.": "DR Congo", "Congo, Rep.": "Republic of the Congo",
+                 "Egypt, Arab Rep.": "Egypt", "Micronesia, Fed. Sts.": "Micronesia", "Gambia, The": "Gambia", "Hong Kong SAR, China": "Hong Kong",
+                 "Iran, Islamic Rep.": "Iran", "Kyrgyz Republic": "Kyrgyzstan", "Korea, Rep.": "South Korea", "Lao PDR": "Laos", "Macao SAR, China": "Macao",
+                 "Korea, Dem. People's Rep.": "North Korea", "Russian Federation": "Russia", "Somalia, Fed. Rep.": "Somalia", "Slovak Republic": "Slovakia",
+                 "Syrian Arab Republic": "Syria", "Turkiye": "Turkey", "Venezuela, RB": "Venezuela", "Viet Nam": "Vietnam", "Yemen, Rep.": "Yemen",
+                 "Cote d'Ivoire": "Ivory Coast", "St. Martin (French part)": "Saint Martin", "St. Kitts and Nevis": "Saint Kitts and Nevis",
+                 "St. Lucia": "Saint Lucia", "St. Vincent and the Grenadines": "Saint Vincent and the Grenadines"}
+
+
+def countries():
+    """[(ISO3 code, everyday name)] of the World Bank's countries and economies, without its regional and income aggregates."""
+    d = _get("https://api.worldbank.org/v2/country?format=json&per_page=400", ttl=24 * 3600)[1]
+    return [(x["id"], COUNTRY_NAMES.get(x["name"], x["name"])) for x in d if x["region"]["value"] != "Aggregates"]
 
 
 # Industries people rank companies within, by the SEC's industry codes: (plural name for a title, slug, codes)
