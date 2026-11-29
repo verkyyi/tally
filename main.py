@@ -503,6 +503,27 @@ def _subject_for(words, names, sizes, aliases):
     return max(starts, key=lambda n: (sizes[n], -len(n))) if starts else None
 
 
+def _names_by_lower(groups):
+    """{lower-case name: subject}. Where a Hugging Face org and a company share a name ("openai" and OpenAI, "nvidia" and
+    Nvidia), the company or country is the one a person typing it means: the org yields."""
+    import taxonomy
+    out = {}
+    for n in groups:
+        low = n.lower()
+        if low not in out or (taxonomy.type_of(out[low]) == "model" and taxonomy.type_of(n) != "model"):
+            out[low] = n
+    return out
+
+
+def _figure_prefix(word):
+    """True when a single typed word is the start of what a number measures ("val", "rev", "emp"): with tens of thousands of
+    companies, one of them nearly always starts the same way (Valaris, Revolve), and the person meant the figure."""
+    words = _search_index().setdefault("figure_words", None)
+    if words is None:
+        words = _search_index()["figure_words"] = {w for _, title, _ in _search_index()["rows"] if " · " in title for w in title.split(" · ", 1)[1].lower().split()}
+    return len(word) >= 2 and any(w.startswith(word) for w in words)
+
+
 def _versus_for(raw):
     """Comparison pages for what was typed, when it names two different companies, with or without "vs" between them.
     Words left over say which number is meant ("openai anthropic revenue"): each kind both have gets its own line."""
@@ -510,7 +531,7 @@ def _versus_for(raw):
     if not 2 <= len(low) <= 7:
         return []
     groups = pp.groups()
-    names = {n.lower(): n for n in groups}
+    names = _names_by_lower(groups)
     sizes = {n: len(ids) for n, ids in groups.items()}
     aliases = _search_index()["aliases"]
     if any(n.startswith(" ".join(low)) for n in names):  # one company's name, still being typed
@@ -521,6 +542,8 @@ def _versus_for(raw):
         if not a:
             continue
         for j in range(len(low), i, -1):
+            if j == i + 1 and _figure_prefix(low[i]):
+                continue  # "anthropic val" is a valuation being typed, not Anthropic against Valaris
             b = _subject_for(low[i:j], names, sizes, aliases)
             if not b or b == a:
                 continue
@@ -567,7 +590,7 @@ def _search_index():
             rows = [(m["id"], m["title"] or "", " ".join([m["title"] or "", m["question"] or "", m["company"] or "", m["unit"] or ""]).lower())
                     for m in db.q(f"SELECT id, title, question, company, unit FROM metrics WHERE NOT ({core.FOLDED}) ORDER BY id")]
             aliases = db.q("SELECT alias, subject, kind FROM aliases")
-            _search.update(key=key, rows=rows, tick={r["subject"]: r["alias"].upper() for r in aliases if r["kind"] == "ticker"},
+            _search.update(key=key, rows=rows, figure_words=None, tick={r["subject"]: r["alias"].upper() for r in aliases if r["kind"] == "ticker"},
                            aliases={r["alias"]: r["subject"] for r in aliases if r["alias"] not in COMMON_WORDS})
     return _search
 
@@ -1925,7 +1948,7 @@ def _pairs(per=3):
 
 def _pairs0(per):
     alike = _alike()
-    names = {n.lower(): n for n in pp.groups()}
+    names = _names_by_lower(pp.groups())
     out = set()
     for a in alike:
         for b in _closest(a, per, alike, names):
@@ -2024,7 +2047,7 @@ def _sitemap_parts():
     subjects = [(pp.subject_path(n), of(n)) for n in groups]
     shown = _indexed_pairs()
     vs = [(pp.versus_path(a, b), max(of(a), of(b))) for a, b in _pairs() if _pair_key(a, b) in shown]
-    names = {n.lower(): n for n in groups}
+    names = _names_by_lower(groups)
     for x, y in CLASSIC:  # for the comparisons people search by name, each headline number has its own page
         if x.lower() in names and y.lower() in names:
             x, y = names[x.lower()], names[y.lower()]
