@@ -4,6 +4,7 @@ import html
 import json
 import os
 import re
+import time
 from datetime import datetime, timezone
 
 import brand
@@ -1639,11 +1640,12 @@ _groups = {"key": None, "g": {}}
 def groups():
     """{subject: [number ids]}. Asked for hundreds of times while a page or the site map is built: worked out again only when
     the numbers themselves have changed (a number added, renamed, folded or removed)."""
-    rows = db.q(f"SELECT id, title, company FROM metrics WHERE NOT ({core.FOLDED}) ORDER BY id")
-    key = (db.DB_PATH, tuple((r["id"], r["title"], r["company"]) for r in rows))
+    sig = db.one(f"SELECT COUNT(*) n, MAX(id) top, TOTAL(id * length(title)) t, TOTAL(id * length(COALESCE(company, ''))) c, "
+                 f"TOTAL(id * unicode(title)) u FROM metrics WHERE NOT ({core.FOLDED})")  # one pass inside SQLite: no rows come back
+    key = (db.DB_PATH, tuple(sig.values()), int(time.time() // 60))  # and at least once a minute regardless
     if _groups["key"] != key:
         g = {}
-        for m in rows:
+        for m in db.q(f"SELECT id, title, company FROM metrics WHERE NOT ({core.FOLDED}) ORDER BY id"):
             g.setdefault(subject(m), []).append(m["id"])
         _groups.update(key=key, g=g)
     return {k: list(v) for k, v in _groups["g"].items()}
