@@ -327,7 +327,7 @@ def clean_name(title):
 
 # The register files some names surname first, or under a form nobody uses
 RENAMED = {"Schwab Charles": "Charles Schwab", "Horton D R": "D.R. Horton", "Berkley W R": "W. R. Berkley", "Price T Rowe Group": "T. Rowe Price",
-           "Hunt J B Transport Services": "J.B. Hunt", "J M Smucker": "J.M. Smucker", "Novo Nordisk A S": "Novo Nordisk", "ARM": "Arm", "DOW": "Dow"}
+           "Hunt J B Transport Services": "J.B. Hunt", "J M Smucker": "J.M. Smucker", "Novo Nordisk A S": "Novo Nordisk", "ARM": "Arm", "DOW": "Dow", "Unitedhealth Group": "UnitedHealth Group", "Exxon Mobil": "ExxonMobil"}
 
 
 def universe(top, skip=0):
@@ -342,6 +342,23 @@ def universe(top, skip=0):
         seen.add(cik)
         out.append(named.get(cik) or (x["ticker"], clean_name(x["title"]), cik))
     return out[skip:skip + top]
+
+
+def sector(cik):
+    """(industry code, its name, the SEC office that reviews the company) from the company's own SEC register entry."""
+    d = _get(f"https://data.sec.gov/submissions/CIK{int(cik):010d}.json", ttl=3600)
+    return str(d.get("sic") or ""), d.get("sicDescription") or "", d.get("ownerOrg") or ""
+
+
+# Industries people rank companies within, by the SEC's industry codes: (plural name for a title, slug, codes)
+SECTORS = (("banks", "banks", ("6021", "6022", "6029", "6035", "6036")), ("semiconductor companies", "semiconductors", ("3674",)),
+           ("pharmaceutical companies", "pharma", ("2834", "2836")), ("software companies", "software", ("7372", "7371", "7370", "7374")),
+           ("oil and gas companies", "oil-and-gas", ("1311", "2911", "1381", "1389")), ("insurance companies", "insurance", ("6311", "6331", "6411", "6321", "6399")),
+           ("REITs", "reits", ("6798",)), ("retailers", "retail", ("5311", "5331", "5399", "5411", "5961", "5900", "5912", "5700", "5651")),
+           ("utilities", "utilities", ("4911", "4931", "4991", "4924", "4932")), ("aerospace and defense companies", "aerospace-defense", ("3721", "3724", "3728", "3760", "3812")),
+           ("automakers", "automakers", ("3711", "3714")), ("telecom companies", "telecom", ("4812", "4813", "4899")),
+           ("medical device companies", "medical-devices", ("3841", "3845", "3842")), ("asset managers and brokers", "asset-managers", ("6282", "6211", "6199")),
+           ("biotech companies", "biotech", ("2836", "8731")), ("restaurants", "restaurants", ("5812",)), ("railroads", "railroads", ("4011",)))
 
 
 # what is tracked for each: name after the dot (one definition per figure: a label with a different scope, such as cash with

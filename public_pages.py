@@ -987,20 +987,25 @@ def listed_tag(t):
             f'title="Listed: valued here by the market, or at its public offering">LISTED{"" if t["_ipo"] == "listed" else " " + esc(t["_ipo"])}</small>')
 
 
-def top_page(name, sl, rows, replay=None):
-    """rows: tiles with a value, already ranked. replay: race.frames() of the same ranking, or None."""
+def top_page(name, sl, rows, replay=None, sectors=(), who=None, group=None):
+    """rows: tiles with a value, already ranked. replay: race.frames() of the same ranking, or None. sectors: [(industry title,
+    slug, companies)] ranked within on the same figure. who / group: this is the ranking within one industry."""
     lis = "".join(f'<li><span style="font:inherit;color:inherit"><b style="display:inline-block;width:2em;color:#667085">{i + 1}</b><a href="{number_path(t)}">{esc(subject(t))}</a>{listed_tag(t)}</span>'
                   f'<span style="font:600 16px var(--display);color:#0e1320">{esc(fmt(t["value"], t["unit"])[0])} <small style="font:12px var(--mono);color:#667085">{esc(fmt(t["value"], t["unit"])[1])}</small></span></li>' for i, t in enumerate(rows))
     lead = rows[0]
     made = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "race", sl + ".mp4")  # rendered by infra/race_video.py
     video = f' <a href="/static/race/{sl}.mp4">Watch it as a video with music</a> (MP4, as of {datetime.fromtimestamp(os.path.getmtime(made), timezone.utc).strftime("%B %-d, %Y")}).' if os.path.exists(made) else ""
-    desc = f"{subject(lead)} leads with {fmt(lead['value'], lead['unit'])[0]}. {len(rows)} companies ranked by {name}, each number with its source, kept current on Tally."
-    body = (f'<div class="crumb"><a href="/top">Rankings</a> / {esc(name)}</div><h1>Ranked by {esc(name)}</h1><p class="q">{len(rows)} tracked on Tally. Each number opens to its evidence.{" A private company stands at its latest round; a listed one at its market capitalization, or at its valuation when it went public." if sl == "latest-valuation" else ""}</p>'
+    path, h1, title = (f"/top/{sl}/{group}", f"{who[:1].upper() + who[1:]} ranked by {name}", f"Largest {who} by {name}") if who else (f"/top/{sl}", f"Ranked by {name}", f"Companies ranked by {name}")
+    desc = f"{subject(lead)} leads with {fmt(lead['value'], lead['unit'])[0]}. {len(rows)} {who or 'companies'} ranked by {name}, each number with its source, from their filings with the SEC." if who else \
+        f"{subject(lead)} leads with {fmt(lead['value'], lead['unit'])[0]}. {len(rows)} companies ranked by {name}, each number with its source, kept current on Tally."
+    crumb = f'<a href="/top">Rankings</a> / <a href="/top/{sl}">{esc(name)}</a> / {esc(who)}' if who else f'<a href="/top">Rankings</a> / {esc(name)}'
+    within = (f'<p class="q">Within one industry: ' + " · ".join(f'<a href="/top/{sl}/{gs}">{esc(t)}</a> ({c})' for t, gs, c in sectors) + "</p>") if sectors else ""
+    body = (f'<div class="crumb">{crumb}</div><h1>{esc(h1)}</h1>{within}<p class="q">{len(rows)} tracked on Tally. Each number opens to its evidence.{" A private company stands at its latest round; a listed one at its market capitalization, or at its valuation when it went public." if sl == "latest-valuation" else ""}</p>'
             f'{race_block(replay, rows[0]["unit"])}' + (f'<p class="q" style="margin-top:0">Replay how this ranking changed, or <a href="/top/{sl}?play=1">share it playing</a>.{video} Embed: <code>&lt;iframe src="{SITE}/embed/top/{sl}" width="640" height="520"&gt;&lt;/iframe&gt;</code></p>' if replay else "") +
             f'<ul class="rows">{lis}</ul><div class="cta"><a class="btn" href="/app?setup=1">Track the companies you watch</a><a class="btn ghost" href="/top">More rankings</a></div>')
-    ld = ld_json(item_list(f"Companies ranked by {name}", [(f"{subject(t)}: {' '.join(x for x in fmt(t['value'], t['unit']) if x)}", number_path(t)) for t in rows]),
-                 crumbs(("Rankings", "/top"), (name, f"/top/{sl}")))
-    return shell(f"Companies ranked by {name} | Tally", desc[:300], f"/top/{sl}", body, ld)
+    ld = ld_json(item_list(title, [(f"{subject(t)}: {' '.join(x for x in fmt(t['value'], t['unit']) if x)}", number_path(t)) for t in rows]),
+                 crumbs(("Rankings", "/top"), (name, f"/top/{sl}"), *([(who, path)] if who else [])))
+    return shell(f"{title} | Tally", desc[:300], path, body, ld)
 
 
 def top_index(items):

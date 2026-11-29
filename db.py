@@ -103,6 +103,7 @@ MIGRATIONS = [
     "CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT)",
     "CREATE TABLE IF NOT EXISTS corrections(id INTEGER PRIMARY KEY, metric_id INTEGER, title TEXT, at TEXT, what TEXT, why TEXT)",  # the public log of what was removed or changed in the record, and why
     "CREATE TABLE IF NOT EXISTS paths(path TEXT PRIMARY KEY, metric_id INTEGER)",  # every address a number's page has had, so an old one still leads to it after a rename
+    "CREATE TABLE IF NOT EXISTS sectors(subject TEXT PRIMARY KEY, cik TEXT, sic TEXT, label TEXT, office TEXT)",  # a listed company's industry as it files with the SEC (free_sources.sector)
     "CREATE TABLE IF NOT EXISTS aliases(alias TEXT PRIMARY KEY, subject TEXT, kind TEXT)",  # other names people search a company by: its stock ticker, a former or common name
     "CREATE TABLE IF NOT EXISTS views(day TEXT, metric_id INTEGER, n INTEGER DEFAULT 0, PRIMARY KEY(day, metric_id))",  # people opening a number's page, per day; no IPs, no cookies
     "CREATE TABLE IF NOT EXISTS interest(subject TEXT PRIMARY KEY, article TEXT, week REAL, base REAL, at TEXT)",  # how much each subject is being read about this week (Wikipedia page views)  # the recipe version that produced this reading (empty for readings older than this column)

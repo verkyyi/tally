@@ -1371,11 +1371,40 @@ def _replay(sl, ts):
     return kept[1]
 
 
+SECTOR_MIN = 5  # companies an industry needs on a figure before it has its own ranking
+
+
+def _sector_rankings():
+    """[(industry title, industry slug, figure name, figure slug, ranked tiles)]: each figure filed with the SEC, ranked within
+    each industry (free_sources.SECTORS) that has at least SECTOR_MIN companies on it ("largest banks by total assets")."""
+    codes = {}
+    for r in db.q("SELECT subject, sic FROM sectors"):
+        codes[r["subject"]] = r["sic"]
+    out = []
+    for n, sl, ts in _rankings():
+        if n.lower() not in FILED:
+            continue
+        for title, gs, sics in free_sources.SECTORS:
+            rows = [t for t in ts if codes.get(pp.subject(t)) in sics]
+            if len(rows) >= SECTOR_MIN:
+                out.append((title, gs, n, sl, rows))
+    return out
+
+
 @app.get("/top/{slug}")
 def public_top_one(slug: str):
     for n, sl, ts in _rankings():
         if sl == slug:
-            return HTMLResponse(pp.top_page(n, sl, ts, _replay(sl, ts[:REPLAY_TOP])))
+            within = [(title, gs, len(rows)) for title, gs, _, s2, rows in _sector_rankings() if s2 == sl]
+            return HTMLResponse(pp.top_page(n, sl, ts, _replay(sl, ts[:REPLAY_TOP]), sectors=within))
+    raise HTTPException(404, "no such ranking yet")
+
+
+@app.get("/top/{slug}/{group}")
+def public_top_sector(slug: str, group: str):
+    for title, gs, n, sl, rows in _sector_rankings():
+        if sl == slug and gs == group:
+            return HTMLResponse(pp.top_page(n, sl, rows, None, who=title, group=gs))
     raise HTTPException(404, "no such ranking yet")
 
 
@@ -1622,7 +1651,8 @@ def _sitemap_parts():
     groups = pp.groups()
     of = lambda name: max((changed.get(i, "") for i in groups.get(name, [])), default="")
     today = db.now()[:10]
-    urls = [("/", today), ("/numbers", today), ("/changes", today), ("/this-week", today), ("/corrections", today), ("/growth", today), ("/findings", today), ("/coverage", today), ("/findings/ai-hiring", today), ("/findings/open-source-stars", today), ("/findings/ai-valuations", today), ("/top", today)] + [(f"/top/{sl}", max((changed.get(t["id"], "") for t in ts), default="")) for _, sl, ts in _rankings()]
+    urls = [("/", today), ("/numbers", today), ("/changes", today), ("/this-week", today), ("/corrections", today), ("/growth", today), ("/findings", today), ("/coverage", today), ("/findings/ai-hiring", today), ("/findings/open-source-stars", today), ("/findings/ai-valuations", today), ("/top", today)] + [(f"/top/{sl}", max((changed.get(t["id"], "") for t in ts), default="")) for _, sl, ts in _rankings()] \
+        + [(f"/top/{sl}/{gs}", max((changed.get(t["id"], "") for t in rows), default="")) for _, gs, _, sl, rows in _sector_rankings()]
     subjects = [(pp.subject_path(n), of(n)) for n in groups]
     shown = _indexed_pairs()
     vs = [(pp.versus_path(a, b), max(of(a), of(b))) for a, b in _pairs() if _pair_key(a, b) in shown]
