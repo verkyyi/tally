@@ -1,0 +1,40 @@
+{
+ "request": "Anysphere (Cursor) valuation",
+ "metric": "Post-money valuation in USD at each announced or reported-closed equity funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2024-08-22",
+   "date_precision": "day",
+   "value": 400000000,
+   "source_url": "https://techcrunch.com/2024/12/19/in-just-4-months-ai-coding-assistant-cursor-raised-another-100m-at-a-2-5b-valuation-led-by-thrive-sources-say/",
+   "quote": "$60 million Series A at a $400 million valuation"
+  },
+  {
+   "date": "2024-12-19",
+   "date_precision": "day",
+   "value": 2600000000,
+   "source_url": "https://techcrunch.com/2024/12/19/in-just-4-months-ai-coding-assistant-cursor-raised-another-100m-at-a-2-5b-valuation-led-by-thrive-sources-say/",
+   "quote": "post-money valuation of $2.6 billion"
+  },
+  {
+   "date": "2025-06-05",
+   "date_precision": "day",
+   "value": 9900000000,
+   "source_url": "https://cursor.com/blog/series-c",
+   "quote": "$900 million at a $9.9 billion valuation"
+  },
+  {
+   "date": "2025-11-13",
+   "date_precision": "day",
+   "value": 29300000000,
+   "source_url": "https://cursor.com/blog/series-d",
+   "quote": "our Series D of $2.3B at a $29.3B post-money valuation"
+  }
+ ],
+ "notes": "Post-money valuation at priced equity rounds; no tender offers or secondary sales with a disclosed valuation found, none included. Series C and D valuations are from Cursor's own announcements; Series A (Aug 2024, a16z-led $60M) and Series B ($100M-105M, Thrive-led) are from TechCrunch sources. Series B was reported 2024-12-19 and officially announced by Cursor on 2025-01-16 without a valuation; dated to the report. Oct 2023 $8M seed (OpenAI Startup Fund) had no disclosed valuation. Excluded as not closed: Mar 2025 talks at ~$10B, May 2025 report of $9B (superseded by the announced $9.9B), Apr 2026 talks to raise $2B+ at ~$50B (overtaken by SpaceX's option). Excluded by definition: SpaceX's acquisition of Anysphere at $60B (option announced 2026-04-21, exercised 2026-06-16, closed 2026-08-14) is an M&A price, not a funding round; since closing, Anysphere has no standalone valuation. Importer dry run 2026-11-29: 4 of 4 points accepted.",
+ "failed_reason": "",
+ "searches": 3,
+ "pages_read": 3,
+ "minutes": 8
+}

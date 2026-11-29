@@ -1,0 +1,89 @@
+{
+ "request": "OpenAI revenue history (run-rate definition chosen)",
+ "metric": "OpenAI annualized revenue run rate (ARR / annualized revenue), USD",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2023-10-31",
+   "date_precision": "month",
+   "value": 1300000000,
+   "source_url": "https://finance.yahoo.com/news/openai-annualized-revenue-tops-1-153028871.html",
+   "quote": "up from $1.3 billion as of mid-October"
+  },
+  {
+   "date": "2023-12-31",
+   "date_precision": "year",
+   "value": 2000000000,
+   "source_url": "https://openai.com/index/a-business-that-scales-with-the-value-of-intelligence/",
+   "quote": "$2B ARR in 2023, $6B in 2024, and $20B+ in 2025"
+  },
+  {
+   "date": "2024-06-12",
+   "date_precision": "day",
+   "value": 3400000000,
+   "source_url": "https://www.engadget.com/openais-revenue-is-reportedly-booming-230324957.html",
+   "quote": "OpenAI's annualized revenue was $3.4 billion, CEO Sam Altman reportedly told staff."
+  },
+  {
+   "date": "2024-12-31",
+   "date_precision": "year",
+   "value": 6000000000,
+   "source_url": "https://openai.com/index/a-business-that-scales-with-the-value-of-intelligence/",
+   "quote": "$6B in 2024"
+  },
+  {
+   "date": "2025-06-09",
+   "date_precision": "day",
+   "value": 10000000000,
+   "source_url": "https://www.cnbc.com/2025/06/09/openai-hits-10-billion-in-annualized-revenue-fueled-by-chatgpt-growth.html",
+   "quote": "OpenAI has hit $10 billion in annual recurring revenue, according to a company spokesperson."
+  },
+  {
+   "date": "2025-07-30",
+   "date_precision": "day",
+   "value": 12000000000,
+   "source_url": "https://finance.yahoo.com/news/openai-hits-12-billion-annualized-015009168.html",
+   "quote": "reaching $12 billion in annualized revenue"
+  },
+  {
+   "date": "2025-08-04",
+   "date_precision": "day",
+   "value": 13000000000,
+   "source_url": "https://www.cnbc.com/2025/08/04/openai-chatgpt-700-million-users.html",
+   "quote": "OpenAI's annual recurring revenue is now at $13 billion, up from $10 billion in June"
+  },
+  {
+   "date": "2025-12-31",
+   "date_precision": "year",
+   "value": 20000000000,
+   "source_url": "https://openai.com/index/a-business-that-scales-with-the-value-of-intelligence/",
+   "quote": "$20B+ in 2025"
+  },
+  {
+   "date": "2026-02-28",
+   "date_precision": "day",
+   "value": 25000000000,
+   "source_url": "https://finance.yahoo.com/news/openai-tops-25-billion-annualized-033836274.html",
+   "quote": "topped $25 billion in annualized revenue"
+  },
+  {
+   "date": "2026-08-17",
+   "date_precision": "day",
+   "value": 40000000000,
+   "source_url": "https://www.cnbc.com/2026/08/17/anthropic-says-annualized-revenue-climbed-to-65-billion-in-july.html",
+   "quote": "At OpenAI, annualized revenue run rate recently reached $40 billion."
+  },
+  {
+   "date": "2026-09-30",
+   "date_precision": "day",
+   "value": 50000000000,
+   "source_url": "https://www.cnbc.com/2026/10/08/open-ai-revenue-nvidia-oracle-coreweave.html",
+   "quote": "hit roughly $50 billion in annualized revenue at the end of September"
+  }
+ ],
+ "notes": "Definition chosen: annualized revenue run rate (ARR / annualized revenue), because the public record of run-rate figures is much fuller than calendar-year revenue (only ~2022, 2024, 2025 annual totals are public). Calendar-year/recognized revenue (e.g. $3.7B in 2024, ~$13.07B in 2025) and projections/targets (e.g. Altman's Nov 2025 'expect to end this year above $20 billion', the $70B end-2026 target) are excluded. 2023/2024/2025 points are OpenAI's own year-end ARR figures ('$2B ARR in 2023, $6B in 2024, and $20B+ in 2025', OpenAI CFO post); 2025 is '$20B+' (floor). Other points are press reports: Reuters via Yahoo Finance citing The Information ($1.3B as of mid-October 2023, dated to month end; Jul 30 2025 $12B; 'topped $25 billion' as of end-February 2026), CNBC Aug 4 2025 ($13B ARR, from OpenAI-related deal reporting), Engadget citing The Information (Jun 2024 $3.4B), CNBC (Jun 2025 $10B per company spokesperson; Aug 2026 'recently reached $40 billion'; end-Sept 2026 'roughly $50 billion', told to investors). Conflicts: The Information reported $1.6B annualized in late 2023 vs OpenAI's own $2B ARR for 2023 (OpenAI's figure used); CNBC said 'around $5.5 billion in ARR' for 2024 vs OpenAI's $6B (OpenAI's used); a widely reported ~$68-70B late-Sept 2026 figure included partners' gross revenue and was superseded by the ~$50B net figure (used). The 'approximately'/'roughly'/'+'/'tops' values are recorded at the stated number. CNBC notes OpenAI's ARR excludes Microsoft licensing revenue and large one-time deals (as of Jun 2025). Reuters/The Information put end-2025 at $21.4B annualized, consistent with OpenAI's '$20B+' (OpenAI's floor figure used). The Information's own pages are paywalled/unfetchable by the importer, so Reuters syndications were used. Importer dry run 2026-11-29: 11 of 11 points accepted.",
+ "failed_reason": "",
+ "searches": 8,
+ "pages_read": 12,
+ "minutes": 15
+}

@@ -1,0 +1,54 @@
+{
+ "request": "OpenAI valuation",
+ "metric": "OpenAI post-money valuation at each funding round or employee tender/secondary sale",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2023-04-28",
+   "date_precision": "day",
+   "value": 29000000000,
+   "source_url": "https://www.seattletimes.com/business/openai-in-talks-for-deal-that-would-value-company-at-80-billion/",
+   "quote": "valuing the company at around $29 billion"
+  },
+  {
+   "date": "2024-02-17",
+   "date_precision": "day",
+   "value": 86000000000,
+   "source_url": "https://gulfnews.com/business/markets/openai-deal-lets-employees-sell-shares-at-86-billion-valuation-1.1708172391808",
+   "quote": "The tender offer values the artificial intelligence startup at $86 billion"
+  },
+  {
+   "date": "2024-10-02",
+   "date_precision": "day",
+   "value": 157000000000,
+   "source_url": "https://openai.com/index/scale-the-benefits-of-ai/",
+   "quote": "We’ve raised $6.6B in new funding at a $157B post-money valuation"
+  },
+  {
+   "date": "2025-03-31",
+   "date_precision": "day",
+   "value": 300000000000,
+   "source_url": "https://openai.com/index/march-funding-updates/",
+   "quote": "$40 billion at a $300 billion post-money valuation"
+  },
+  {
+   "date": "2025-10-02",
+   "date_precision": "day",
+   "value": 500000000000,
+   "source_url": "https://www.cnbc.com/2025/10/02/openai-share-sale-500-billion-valuation.html",
+   "quote": "sell stock at a record $500 billion valuation"
+  },
+  {
+   "date": "2026-03-31",
+   "date_precision": "day",
+   "value": 852000000000,
+   "source_url": "https://openai.com/index/accelerating-the-next-phase-ai/",
+   "quote": "at a post money valuation of $852 billion"
+  }
+ ],
+ "notes": "Includes both primary rounds (Oct 2024, Mar 2025, Mar 2026 - from OpenAI's own posts) and employee tender/secondary sales that set a company valuation (Apr 2023 ~$29B tender per NYT via Seattle Times, deal date from TechCrunch Apr 28 2023 which gives a $27B-$29B range; Feb 2024 $86B Thrive-led tender per Bloomberg via Gulf News; Oct 2025 $500B secondary per CNBC). Tender valuations are as reported by press, not announced by OpenAI. The Feb 2026 announcement of $110B at a $730B pre-money valuation was the first tranche of the round that closed Mar 31, 2026 at $852B post-money; only the closed post-money figure is used. Left out: the Nov 2024 SoftBank tender (same $157B valuation), the Jan 2023 Microsoft investment (~$29B, valuation never announced) and the 2021 tender (~$14B, not checked). OpenAI filed a confidential S-1 (June 2026) but no IPO price had been set as of 2026-11-29. Also left out: the Aug 10, 2026 $7B employee tender (same $852B valuation, so not a new point) and the Nov 6, 2026 first close of $11B at a reported $1.25 trillion valuation (Bloomberg via Yahoo Finance; CFO said it is PRE-money and the round was still open, no post-money figure published) - the latest valuation may therefore be understated. Importer dry run 2026-11-29: 6 of 6 points accepted.",
+ "failed_reason": "",
+ "searches": 7,
+ "pages_read": 10,
+ "minutes": 10
+}

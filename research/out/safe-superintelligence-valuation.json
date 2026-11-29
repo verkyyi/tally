@@ -1,0 +1,26 @@
+{
+ "request": "Safe Superintelligence valuation",
+ "metric": "Safe Superintelligence (SSI) post-money valuation at each funding round (USD)",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2024-09-04",
+   "date_precision": "day",
+   "value": 5000000000,
+   "source_url": "https://techcrunch.com/2024/09/04/ilya-sutskevers-startup-safe-super-intelligence-raises-1b/",
+   "quote": "the new funding values SSI at $5 billion"
+  },
+  {
+   "date": "2025-04-12",
+   "date_precision": "day",
+   "value": 32000000000,
+   "source_url": "https://techcrunch.com/2025/04/12/openai-co-founder-ilya-sutskevers-safe-superintelligence-reportedly-valued-at-32b/",
+   "quote": "has raised an additional $2 billion in funding at a $32 billion valuation"
+  }
+ ],
+ "notes": "SSI has never stated a valuation itself: its Sept 2024 post announced only the $1B raise. Both points are press reports of completed rounds, citing Reuters (Sept 2024, $1B raise) and the Financial Times (Apr 2025, $2B raise led by Greenoaks). No tender offers or secondary sales setting a valuation were found. Left out: the Feb 2025 report of talks at 'at least $20 billion' and the March 2025 report of a ~$30B valuation. Both describe the same Greenoaks round before it closed, and the $32B closed figure is used instead. Nvidia's July 27, 2026 investment (reported at ~$5B) came with no disclosed valuation. Silicon Republic (Jul 2026) says 'SSI was last valued at $32bn in 2025', so it adds no point. Some secondary sites claim a $32B post-money for that deal, but no first-hand report supports it. Importer dry run 2026-11-29: 2 of 2 points accepted (the metric would not be created: the importer needs at least 3 dates).",
+ "failed_reason": "metric not published: only 2 valuation-setting rounds are on the public record (Sept 2024, Apr 2025), and SSI's July 2026 Nvidia investment disclosed no valuation",
+ "searches": 5,
+ "pages_read": 7,
+ "minutes": 6
+}

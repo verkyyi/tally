@@ -1,0 +1,75 @@
+{
+ "request": "Databricks valuation",
+ "metric": "Databricks post-money valuation at each announced funding round (USD)",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2019-02-05",
+   "date_precision": "day",
+   "value": 2750000000,
+   "source_url": "https://www.databricks.com/company/newsroom/press-releases/databricks-250-million-funding-supports-explosive-growth-and-global-demand-for-unified-analytics-brings-valuation-to-2-75-billion",
+   "quote": "raises the company’s valuation to $2.75 billion"
+  },
+  {
+   "date": "2019-10-22",
+   "date_precision": "day",
+   "value": 6200000000,
+   "source_url": "https://techcrunch.com/2019/10/22/databricks-announces-400m-round-on-6-2b-valuation-as-analytics-platform-continues-to-grow/",
+   "quote": "a massive $400 million Series F funding round on a hefty $6.2 billion valuation"
+  },
+  {
+   "date": "2021-02-01",
+   "date_precision": "day",
+   "value": 28000000000,
+   "source_url": "https://www.databricks.com/company/newsroom/press-releases/databricks-raises-1-billion-series-g-investment-at-28-billion-valuation",
+   "quote": "puts Databricks at a $28 billion post-money valuation"
+  },
+  {
+   "date": "2021-08-31",
+   "date_precision": "day",
+   "value": 38000000000,
+   "source_url": "https://www.databricks.com/company/newsroom/press-releases/databricks-raises-1-6-billion-series-h-investment-at-38-billion-valuation",
+   "quote": "puts Databricks at a $38 billion post-money valuation"
+  },
+  {
+   "date": "2023-09-14",
+   "date_precision": "day",
+   "value": 43000000000,
+   "source_url": "https://www.databricks.com/company/newsroom/press-releases/databricks-raises-series-i-investment-43b-valuation",
+   "quote": "This funding values the company at $43 billion"
+  },
+  {
+   "date": "2024-12-17",
+   "date_precision": "day",
+   "value": 62000000000,
+   "source_url": "https://www.databricks.com/company/newsroom/press-releases/databricks-raising-10b-series-j-investment-62b-valuation",
+   "quote": "This funding values Databricks at $62 billion"
+  },
+  {
+   "date": "2025-09-08",
+   "date_precision": "day",
+   "value": 100000000000,
+   "source_url": "https://www.databricks.com/company/newsroom/press-releases/databricks-surpasses-4b-revenue-run-rate-exceeding-1b-ai-revenue",
+   "quote": "This investment values the company at over $100 billion"
+  },
+  {
+   "date": "2025-12-16",
+   "date_precision": "day",
+   "value": 134000000000,
+   "source_url": "https://www.databricks.com/company/newsroom/press-releases/databricks-surpasses-4-8b-revenue-run-rate-growing-55-year-over-year",
+   "quote": "valuing the company at $134 billion"
+  },
+  {
+   "date": "2026-08-13",
+   "date_precision": "day",
+   "value": 190000000000,
+   "source_url": "https://www.databricks.com/company/newsroom/press-releases/databricks-grows-80-yoy-surpasses-7b-revenue-run-rate-scales",
+   "quote": "closed a $5 billion strategic funding round at a $190 billion valuation"
+  }
+ ],
+ "notes": "Valuation set by each announced primary equity round (Series E 2019 through the 2026 strategic round); employee tender offers are not included as separate points. Series D (Aug 2017, $140M) is omitted: Databricks did not disclose a valuation and the ~$940M figure appears only on aggregators. Series J dated to the Dec 17, 2024 announcement ($8.6B of $10B completed then). Series K (Sept 8, 2025 close) is stated as 'over $100 billion'; recorded as 100e9 (a floor; the Aug 19, 2025 term-sheet release said '>$100 billion'). Series L is dated to its Dec 16, 2025 announcement at $134B; the Feb 2026 completion was at the same $134B valuation and is not repeated. The Jul 16, 2026 term-sheet figure of $188B is superseded by the closed round at $190B (Aug 13, 2026), which is the point used. Importer dry run 2026-11-29: 9 of 9 points accepted.",
+ "failed_reason": "",
+ "searches": 6,
+ "pages_read": 13,
+ "minutes": 12
+}
