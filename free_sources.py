@@ -417,6 +417,8 @@ def clean_name(title):
             out.append(w)  # mixed case as filed, or an abbreviation (DTE, IBM, HDFC)
         elif w.lower() in _SMALL and i:
             out.append(w.lower())
+        elif "&" in w and len(w) <= 5:
+            out.append(w)  # AT&T, H&R, S&P: an abbreviation joined by "&" keeps its capitals
         else:
             out.append("-".join(re.sub(r"^Mc(\w)", lambda m: "Mc" + m.group(1).upper(), x[:1].upper() + x[1:].lower()) for x in w.split("-")))
     name = " ".join(out).strip()
@@ -425,7 +427,10 @@ def clean_name(title):
 
 # The register files some names surname first, or under a form nobody uses
 RENAMED = {"Schwab Charles": "Charles Schwab", "Horton D R": "D.R. Horton", "Berkley W R": "W. R. Berkley", "Price T Rowe Group": "T. Rowe Price",
-           "Hunt J B Transport Services": "J.B. Hunt", "J M Smucker": "J.M. Smucker", "Novo Nordisk A S": "Novo Nordisk", "ARM": "Arm", "DOW": "Dow", "Unitedhealth Group": "UnitedHealth Group", "Exxon Mobil": "ExxonMobil"}
+           "Hunt J B Transport Services": "J.B. Hunt", "J M Smucker": "J.M. Smucker", "Novo Nordisk A S": "Novo Nordisk", "ARM": "Arm", "DOW": "Dow", "Unitedhealth Group": "UnitedHealth Group", "Exxon Mobil": "ExxonMobil",
+           "Pepsico": "PepsiCo", "McDonalds": "McDonald's", "Fedex": "FedEx", "Lowes Companies": "Lowe's", "Colgate Palmolive": "Colgate-Palmolive",
+           "Booking": "Booking Holdings", "Ebay": "eBay", "Paypal": "PayPal", "Intuit": "Intuit", "Oreilly Automotive": "O'Reilly Automotive",
+           "Kimberly Clark": "Kimberly-Clark", "Mondelez International": "Mondelez", "Estee Lauder Companies": "Estee Lauder", "At&t": "AT&T", "H&r Block": "H&R Block", "S&p Global": "S&P Global"}
 
 
 def universe(top, skip=0):
@@ -544,11 +549,16 @@ def countries():
 SECTORS = (("banks", "banks", ("6021", "6022", "6029", "6035", "6036")), ("semiconductor companies", "semiconductors", ("3674",)),
            ("pharmaceutical companies", "pharma", ("2834", "2836")), ("software companies", "software", ("7372", "7371", "7370", "7374")),
            ("oil and gas companies", "oil-and-gas", ("1311", "2911", "1381", "1389")), ("insurance companies", "insurance", ("6311", "6331", "6411", "6321", "6399")),
-           ("REITs", "reits", ("6798",)), ("retailers", "retail", ("5311", "5331", "5399", "5411", "5961", "5900", "5912", "5700", "5651")),
+           ("REITs", "reits", ("6798",)), ("retailers", "retail", ("5311", "5331", "5399", "5411", "5961", "5900", "5912", "5700", "5651", "5211", "5200", "5531", "5990")),
            ("utilities", "utilities", ("4911", "4931", "4991", "4924", "4932")), ("aerospace and defense companies", "aerospace-defense", ("3721", "3724", "3728", "3760", "3812")),
            ("automakers", "automakers", ("3711", "3714")), ("telecom companies", "telecom", ("4812", "4813", "4899")),
            ("medical device companies", "medical-devices", ("3841", "3845", "3842")), ("asset managers and brokers", "asset-managers", ("6282", "6211", "6199")),
-           ("biotech companies", "biotech", ("2836", "8731")), ("restaurants", "restaurants", ("5812",)), ("railroads", "railroads", ("4011",)))
+           ("biotech companies", "biotech", ("2836", "8731")), ("restaurants", "restaurants", ("5812", "5810")), ("railroads", "railroads", ("4011",)),
+           ("beverage companies", "beverages", ("2080", "2082", "2086")), ("airlines", "airlines", ("4512", "4513", "4522")),
+           ("media and entertainment companies", "media", ("4841", "4833", "7812", "7841", "7990", "2711")),
+           ("household and personal products companies", "household-products", ("2840", "2844", "2670")),
+           ("transport and logistics companies", "logistics", ("4210", "4213", "4731", "4400")),
+           ("food companies", "food", ("2000", "2011", "2020", "2030", "2040", "2050", "2060", "2070", "2090")))
 
 
 # what is tracked for each: name after the dot (one definition per figure: a label with a different scope, such as cash with

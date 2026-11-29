@@ -16,7 +16,7 @@ class StockTests(unittest.TestCase):
                           ("SHINHAN FINANCIAL GROUP CO LTD", "Shinhan Financial Group"), ("ELI LILLY & Co", "Eli Lilly"),
                           ("BANK OF AMERICA CORP /DE/", "Bank of America"), ("COCA-COLA CO", "Coca-Cola"), ("Veralto Corp", "Veralto"),
                           ("BANK OF MONTREAL /CAN/", "Bank of Montreal"), ("HDFC BANK LTD", "HDFC Bank"), ("MARSH & MCLENNAN COMPANIES, INC.", "Marsh & McLennan Companies"),
-                          ("KEURIG DR PEPPER INC", "Keurig Dr Pepper"), ("3M CO", "3M"), ("SCHWAB CHARLES CORP", "Charles Schwab"), ("HORTON D R INC /DE/", "D.R. Horton")):
+                          ("KEURIG DR PEPPER INC", "Keurig Dr Pepper"), ("3M CO", "3M"), ("AT&T INC.", "AT&T"), ("PEPSICO INC", "PepsiCo"), ("MCDONALDS CORP", "McDonald's"), ("SCHWAB CHARLES CORP", "Charles Schwab"), ("HORTON D R INC /DE/", "D.R. Horton")):
             self.assertEqual(fs.clean_name(raw), want)
 
     def test_universe_keeps_the_hand_named_and_one_entry_per_company(self):

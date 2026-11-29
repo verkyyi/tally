@@ -639,6 +639,26 @@ def indexnow_all():
     print("queued:", len(paths), "| waiting:", db.one("SELECT COUNT(*) n FROM indexnow_queue")["n"])
 
 
+def rename_subjects():
+    """Apply free_sources.RENAMED to subjects already in the record: each number's title and company, the subject's search names
+    and its industry row. The old addresses keep leading to the pages (the paths table). Safe to run again. Usage: rename_subjects"""
+    import free_sources as fs
+    n = 0
+    for old, new in fs.RENAMED.items():
+        if old == new:
+            continue
+        rows = db.q("SELECT id, title FROM metrics WHERE company=? OR title LIKE ?", (old, old + " · %"))
+        for m in rows:
+            title = new + m["title"][len(old):] if m["title"].startswith(old + " · ") else m["title"]
+            db.run("UPDATE metrics SET title=?, company=? WHERE id=?", (title, new, m["id"]))
+        if rows:
+            db.run("UPDATE aliases SET subject=? WHERE subject=?", (new, old))
+            db.run("UPDATE OR REPLACE sectors SET subject=? WHERE subject=?", (new, old))
+            n += 1
+            print(f"  {old} -> {new}: {len(rows)} numbers")
+    print("subjects renamed:", n)
+
+
 def export_free():
     """Write the free-source numbers made since a time, with their points and the search names of their subjects, to one file:
     the result of a run done on a copy of the database, to bring into the live one with import_free.
@@ -869,4 +889,4 @@ def snapshot():
 
 if __name__ == "__main__":
     db.init()
-    {"monitors": monitors, "build": build, "presets": presets, "seed": seed, "tick": tick, "rehold": rehold, "reset": reset, "curate": curate, "prewarm": prewarm, "yc": yc, "aggregates": aggregates, "free": free, "jobs": jobs, "round_history": round_history, "price_history": price_history, "archive_history": price_history, "periods": periods, "stocks": stocks, "growth": growth, "gsc": gsc, "gsc_pull": gsc_pull, "snapshot": snapshot, "requests": requests, "market_caps": market_caps, "cited_history": cited_history, "resource": resource, "create_numbers": create_numbers, "scout": scout, "export_free": export_free, "registries": registries, "indexnow_all": indexnow_all, "fix_dates": fix_dates, "macro": macro, "states": states, "sectors": sectors, "import_free": import_free, "add_popular": add_popular, "yc_history": yc_history, "retire": retire, "period_history": period_history}[sys.argv[1]]()
+    {"monitors": monitors, "build": build, "presets": presets, "seed": seed, "tick": tick, "rehold": rehold, "reset": reset, "curate": curate, "prewarm": prewarm, "yc": yc, "aggregates": aggregates, "free": free, "jobs": jobs, "round_history": round_history, "price_history": price_history, "archive_history": price_history, "periods": periods, "stocks": stocks, "growth": growth, "gsc": gsc, "gsc_pull": gsc_pull, "snapshot": snapshot, "requests": requests, "market_caps": market_caps, "cited_history": cited_history, "resource": resource, "create_numbers": create_numbers, "scout": scout, "export_free": export_free, "rename_subjects": rename_subjects, "registries": registries, "indexnow_all": indexnow_all, "fix_dates": fix_dates, "macro": macro, "states": states, "sectors": sectors, "import_free": import_free, "add_popular": add_popular, "yc_history": yc_history, "retire": retire, "period_history": period_history}[sys.argv[1]]()
