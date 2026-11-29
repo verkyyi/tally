@@ -42,7 +42,7 @@ def _ago(n):
 
 def land(day, path, ref):
     """Count one arrival on this exact page. ref: the referring site, or "bot:<assistant>"."""
-    db.run("INSERT INTO landings(day,path,ref,n) VALUES(?,?,?,1) ON CONFLICT(day,path,ref) DO UPDATE SET n=n+1", (day, path[:200], ref[:60]))
+    db.count("INSERT INTO landings(day,path,ref,n) VALUES(?,?,?,1) ON CONFLICT(day,path,ref) DO UPDATE SET n=n+1", (day, path[:200], ref[:60]))
 
 
 def counts_as_landing(ref):
