@@ -50,6 +50,9 @@
   });
 
   // ---- search: numbers, each with its current value
+  const TYPE_NAMES = { listed: "Listed companies", private: "Private companies", country: "Countries", project: "Open-source projects", model: "AI models",
+    accelerator: "Accelerators", investor: "Investors", sector: "Sectors" };
+  const TYPE_MARKS = { listed: "$", private: "◆", country: "◎", project: "{}", model: "✦", accelerator: "»", investor: "¤", sector: "▦" };
   document.querySelectorAll("input[data-suggest]").forEach(input => {
     const box = document.createElement("div");
     box.className = "sug"; box.hidden = true;
@@ -58,7 +61,8 @@
     // Tell the site what was searched for once the visitor has stopped typing (or picks a row): the words and how many numbers matched.
     const tell = (q, found) => { if (q.length < 3 || q === told) return; told = q;
       try { navigator.sendBeacon("/api/asked", new Blob([JSON.stringify({ q, found })], { type: "application/json" })); } catch (e) {} };
-    const mark = () => [...box.children].forEach((a, i) => a.classList.toggle("sel", i === sel));
+    const rows = () => [...box.querySelectorAll("a")];  // the headings between groups are not rows
+    const mark = () => rows().forEach((a, i) => a.classList.toggle("sel", i === sel));
     const show = async () => {
       const q = input.value.trim();
       if (!q) { box.hidden = true; return; }
@@ -68,7 +72,17 @@
       const j = await fetch("/api/suggest?q=" + encodeURIComponent(q), { signal: inflight.signal }).then(r => r.json()).catch(() => ({ numbers: [], aborted: true }));
       if (j.aborted && mine !== seq) return;
       if (mine !== seq) return;  // a later keystroke already answered
-      box.innerHTML = (j.boards || []).map(b => `<a class="board" href="${esc(b.path)}"><span><b>${esc(b.name)}</b> · ${b.vs ? esc(b.note || "side by side") : `all ${b.count} numbers`}</span><em>${b.vs ? "compare" : "board"}</em></a>`).join("") + j.numbers.map(n => `<a href="${esc(n.path)}"><span>${esc(n.title)}</span><em>${esc(n.value)}</em></a>`).join("")
+      // Subjects come grouped by type, each with the words that place it (Listed · AAPL · Electronic Computers); a heading
+      // only when more than one type is shown. Each number row has its subject's type as a small mark and where its value is from.
+      const bs = j.boards || [], kinds = new Set(bs.filter(b => !b.vs).map(b => b.type));
+      let last = null;
+      box.innerHTML = bs.map(b => {
+        const head = !b.vs && kinds.size > 1 && b.type !== last ? `<div class="sgh">${esc(TYPE_NAMES[b.type] || "Other")}</div>` : "";
+        if (!b.vs) last = b.type;
+        return head + (b.vs
+          ? `<a class="board" href="${esc(b.path)}"><span><b>${esc(b.name)}</b> · ${esc(b.note || "side by side")}</span><em>compare</em></a>`
+          : `<a class="board" href="${esc(b.path)}"><span><b>${esc(b.subject || b.name)}</b>${(b.chips || []).length ? ` <i class="chip">${b.chips.map(esc).join(" · ")}</i>` : ""}</span><em>${b.count} numbers</em></a>`);
+      }).join("") + j.numbers.map(n => `<a href="${esc(n.path)}"><span>${n.type ? `<i class="ti ti-${esc(n.type)}" title="${esc(TYPE_NAMES[n.type] || "")}">${TYPE_MARKS[n.type] || ""}</i>` : ""}${esc(n.title)}${n.from ? `<small>${esc(n.from)}</small>` : ""}</span><em>${esc(n.value)}</em></a>`).join("")
         + `<a class="new" href="/request?q=${encodeURIComponent(q)}"><span>Research “${esc(q)}” now, with sources</span><em>${j.numbers.length ? "not listed?" : "not on record yet"}</em></a>`;
       sel = -1; box.hidden = false;
       clearTimeout(settle); settle = setTimeout(() => { if (input.value.trim() === q) tell(q, j.numbers.length + (j.boards || []).length); }, 1500);
@@ -77,10 +91,10 @@
     input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(show, 140); });
     input.addEventListener("focus", show);
     input.addEventListener("keydown", e => {
-      const n = box.children.length;
+      const n = rows().length;
       if (e.key === "ArrowDown" && n) { e.preventDefault(); sel = (sel + 1) % n; mark(); }
       else if (e.key === "ArrowUp" && n) { e.preventDefault(); sel = (sel - 1 + n) % n; mark(); }
-      else if (e.key === "Enter") { e.preventDefault(); const a = box.children[Math.max(sel, 0)]; if (a && !box.hidden) location.href = a.href; else if (input.value.trim()) show(); }
+      else if (e.key === "Enter") { e.preventDefault(); const a = rows()[Math.max(sel, 0)]; if (a && !box.hidden) location.href = a.href; else if (input.value.trim()) show(); }
       else if (e.key === "Escape") box.hidden = true;
     });
     document.addEventListener("click", e => { if (!input.parentNode.contains(e.target)) box.hidden = true; });

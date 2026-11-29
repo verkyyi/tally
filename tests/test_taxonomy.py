@@ -101,3 +101,18 @@ class BuildTests(unittest.TestCase):
             tx._cache["checked"] = 0.0
             self.assertEqual(tx.type_of("France"), "country")
             self.assertEqual(built, [1])
+
+
+class ProvenanceTests(unittest.TestCase):
+    """A search row says where and when its value comes from."""
+
+    def test_each_source(self):
+        self.assertEqual(tx.provenance("free|sec|0000320193|us-gaap:Revenues|a|USD", "Revenues, period ending 2026-09-26: 478,834,000,000 (10-K filed 2026-11-03)"), "10-K Sep 2026")
+        self.assertEqual(tx.provenance("free|sec|0000320193|us-gaap:Revenues|q|USD", "(10-Q filed 2026-08-01)", "2026-06-28T00:00:00Z"), "10-Q Jun 2026")
+        self.assertEqual(tx.provenance("free|wb|NY.GDP.MKTP.CD|DEU", "World Bank, GDP (current US$), 2025: 5,050,922,925,047"), "World Bank 2025")
+        self.assertEqual(tx.provenance("free|fred|CPIAUCSL", "FRED series CPIAUCSL, period beginning 2026-10-01: 337.476"), "FRED Oct 2026")
+        self.assertEqual(tx.provenance("free|npm|next", "3767910 downloads"), "npm weekly")
+        self.assertEqual(tx.provenance("free|hf|Qwen/Qwen3-8B|downloads"), "Hugging Face 30 days")
+        self.assertEqual(tx.provenance("free|hf|Qwen/Qwen3-8B|likes"), "Hugging Face total")
+        self.assertEqual(tx.provenance("valuation", None, "2026-11-02T10:00:00Z", "https://www.techcrunch.com/x"), "techcrunch.com Nov 2026")
+        self.assertIsNone(tx.provenance("", None, None, None))

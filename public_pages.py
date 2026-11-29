@@ -100,6 +100,11 @@ ul.rows li span{font:13px var(--mono);color:var(--mute);white-space:nowrap}
 .sbox input:focus{outline:2px solid var(--accent);outline-offset:1px}
 .sug{position:absolute;left:0;right:0;top:calc(100% + 6px);min-width:300px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(14,19,32,.14);z-index:9;overflow:hidden;text-align:left}
 .sug a{display:flex;justify-content:space-between;gap:14px;padding:10px 14px;text-decoration:none;border-bottom:1px solid var(--line);font-size:15px}.sug a:last-child{border-bottom:0}
+.sug .sgh{padding:8px 14px 4px;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);background:#fafbfc;border-bottom:1px solid var(--line)}
+.sug i.chip{font:500 12px var(--mono);font-style:normal;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+.sug small{display:block;font:12px var(--mono);color:var(--mute);margin-top:2px}.sug i.ti~small{margin-left:25px}
+.sug i.ti{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-right:7px;border-radius:5px;font:600 10px var(--mono);font-style:normal;vertical-align:-3px;background:#eef0f4;color:#475467}
+.sug .ti-listed{background:#e8efff;color:#2f5bff}.sug .ti-private{background:#f3eaff;color:#7a3ff2}.sug .ti-country{background:#e6f6ee;color:#0a8f5b}.sug .ti-project{background:#fff1e6;color:#c4520a}.sug .ti-model{background:#fdeaf1;color:#c4255c}
 .sug a:hover,.sug a.sel{background:#eaf0ff}.sug a span{min-width:0}.sug a em{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.sug a.new{color:var(--accent);font-weight:600}.sug a.new em,.sug a.board em{font-weight:400;color:var(--mute);font-size:13px}
 .share{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.share a,.share button{font:14px var(--display);padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);text-decoration:none;cursor:pointer}
 .share a:hover,.share button:hover{border-color:var(--accent);color:var(--accent)}
@@ -528,7 +533,7 @@ def shell(title, desc, path, body, ld=None, image="/static/img/board.png"):
 <div class="sbox"><input type="search" data-suggest autocomplete="off" placeholder="Search a number" aria-label="Search a number"></div>
 <nav style="display:flex;gap:16px;flex-wrap:wrap;justify-content:flex-end;font-size:15px"><a href="/changes" style="text-decoration:none">What changed</a><a href="/numbers" style="text-decoration:none">All numbers</a><a href="/app" style="text-decoration:none;font-weight:600">Your board</a></nav></header>
 {body}
-<script src="/static/pub.js?v=14" defer></script>
+<script src="/static/pub.js?v=15" defer></script>
 <footer>The record is free to use with a link back (<a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>, for the compilation Tally makes: <a href="/terms#data">what that covers</a>); every number has a JSON and a CSV address, see <a href="/llms.txt">llms.txt</a>, or take the whole record from the <a href="https://github.com/verkyyi/tally-data" rel="noopener">open dataset</a>. Tally keeps a running tally of the outside world. Every number shows its evidence; when a value is not on the page, Tally says "no value yet". ·
 <a href="/numbers">All numbers</a> · <a href="/top">Rankings</a> · <a href="/this-week">This week</a> · <a href="/changes">What changed</a> · <a href="/findings">Findings</a> · <a href="/coverage">Coverage</a> · <a href="/corrections">Corrections</a> · <a href="/growth">Growth</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer></div></body></html>"""
 

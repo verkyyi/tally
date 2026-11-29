@@ -25,6 +25,7 @@ import core
 import coverage
 import db
 import publication
+import taxonomy
 import telem
 import public_pages as pp
 import free_sources
@@ -587,7 +588,12 @@ def suggest(q: str = ""):
     idx = _search_index()
     tick = idx["tick"]
     # a company, sector or investor whose name matches: its page lists every number tracked about it
-    boards = sorted(((n, len(ids)) for n, ids in pp.groups().items() if len(ids) >= 2 and all(w in n.lower() for w in words)), key=lambda x: (x[0].lower() != " ".join(words), not x[0].lower().startswith(words[0]), -x[1]))[:3]
+    boards = sorted(((n, len(ids)) for n, ids in pp.groups().items() if len(ids) >= 2 and all(w in n.lower() for w in words)), key=lambda x: (x[0].lower() != " ".join(words), not x[0].lower().startswith(words[0]), -x[1]))[:4]
+    kinds = taxonomy.get()["subjects"]
+    order = {}
+    for n, _ in boards:  # boards of one type together, the types in the order their best match came: "Apple" the company before "apple" the models
+        order.setdefault((kinds.get(n) or {}).get("type"), len(order))
+    boards.sort(key=lambda x: order[(kinds.get(x[0]) or {}).get("type")])
     try:
         versus = _versus_for(raw)
     except Exception as e:  # a suggestion is a convenience: search must answer even when this fails
@@ -602,6 +608,9 @@ def suggest(q: str = ""):
         t = tile(m, None)
         txt, unit = pp.fmt(t["value"], t["unit"])
         row = {"id": m["id"], "title": m["title"], "value": (txt + (" " + unit if unit else "")) if txt else t.get("publication_label", "no value yet"), "path": pp.number_path(m)}
+        last = db.one("SELECT quote, evidence_url, as_of FROM observations WHERE metric_id=? AND value IS NOT NULL ORDER BY as_of DESC, id DESC LIMIT 1", (m["id"],)) if txt else None
+        row |= {"type": (kinds.get(pp.subject(m)) or {}).get("type"), "category": taxonomy.category_of(m["id"]),
+                "from": taxonomy.provenance(m.get("skill"), last["quote"], last["as_of"], last["evidence_url"] or m.get("source_url")) if last else None}
         if day:  # what the record says it was on that day, and the page opened at that day
             then = core.value_on(m, _public_series(m, t), day)
             was = " ".join(x for x in pp.fmt(then["value"], t["unit"]) if x) if then.get("value") is not None else None
@@ -611,7 +620,8 @@ def suggest(q: str = ""):
     if not out and not versus and not boards and demand.wellformed(q):  # nothing found, and it reads like a number: say what happens next
         n = demand.count(q)
         wanted = f"asked {n} times · Tally looks up what people keep asking for" if n >= 2 else "Tally looks up what people keep asking for"
-    return {"numbers": out, "total": len(hits), "wanted": wanted, "boards": versus + [{"name": n + (f" ({tick[n]})" if n in tick else ""), "count": c, "path": pp.subject_path(n)} for n, c in boards]}
+    return {"numbers": out, "total": len(hits), "wanted": wanted, "boards": versus + [{"name": n + (f" ({tick[n]})" if n in tick else ""), "subject": n, "count": c, "path": pp.subject_path(n),
+                                                                           "type": (kinds.get(n) or {}).get("type"), "chips": taxonomy.chips(kinds.get(n))} for n, c in boards]}
 
 
 @app.get("/track")
@@ -847,7 +857,7 @@ def _mcp_search(args):
     r = suggest(q)
     asked(q, "agent", len(r["numbers"]) + len(r.get("boards", [])))
     return {"numbers": [{"id": n["id"], "title": n["title"], "value": n["value"], "page": pp.SITE + n["path"]} for n in r["numbers"]], "total": r.get("total", 0),
-            "companies": [{"name": b["name"], "numbers": b["count"], "page": pp.SITE + b["path"]} for b in r.get("boards", [])],
+            "companies": [{"name": b["name"], "numbers": b["count"], "type": b.get("type"), "page": pp.SITE + b["path"]} for b in r.get("boards", [])],
             "note": None if r["numbers"] or r.get("boards") else "Nothing in the record matches. Try the company name alone, or fewer words."}
 
 
