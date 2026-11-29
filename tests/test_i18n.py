@@ -158,6 +158,28 @@ class Pages(unittest.TestCase):
         t = self.c.get("/", headers=H).text
         self.assertIn("<h1>Any number, with its history and its source.</h1>", t)
 
+    def test_number_and_subject_pages_in_each_language(self):
+        t = self.c.get("/zh/c/apple/annual-revenue", headers=H).text
+        self.assertIn("<title>Apple 年度营收历史：$410B（2025年6月）| Tally</title>", t)
+        self.assertIn("<h1>Apple · 年度营收</h1>", t)
+        self.assertIn("Apple 最新的年度营收是多少？", t)  # generated from the figure's name, not machine-translated
+        self.assertIn("Apple 年度营收在2024年6月为 $328B，在2025年6月为 $410B，增长 25%。", t)
+        self.assertIn('<blockquote lang="en" translate="no">Revenues: 410,000,000,000</blockquote>', t)  # quotes stay verbatim
+        self.assertIn('"inLanguage": "zh-Hans"', t)
+        self.assertIn('"item": "https://tallycatalog.com/zh/c/apple/annual-revenue"', t)
+        self.assertIn('href="/zh/c/apple"', t)
+        self.assertIn('href="/c/apple/annual-revenue/2024"', t)  # year pages stay English
+        t = self.c.get("/es/c/apple/annual-revenue", headers=H).text
+        self.assertIn("Ingresos anuales de Apple: $328B en junio de 2024 y $410B en junio de 2025, un 25 % más.", t)
+        self.assertIn("Fuente: example.org, vía Tally, https://tallycatalog.com/es/c/apple/annual-revenue", t)
+        t = self.c.get("/es/c/microsoft", headers=H).text
+        self.assertIn("Microsoft en cifras", t)
+        self.assertIn("Empresa cotizada", t)
+        t = self.c.get("/c/apple/annual-revenue", headers=H).text  # the English page is as it was
+        self.assertIn("<blockquote>Revenues: 410,000,000,000</blockquote>", t)
+        self.assertIn("Apple annual revenue was $328B in June 2024 and $410B in June 2025, up 25%.", t)
+        self.assertNotIn("inLanguage", t)
+
     def test_language_site_maps(self):
         index = self.c.get("/sitemap.xml").text
         for name in ("pages-zh-1", "pages-es-1", "numbers-zh-1", "subjects-es-1"):
@@ -206,7 +228,8 @@ class Catalogs(unittest.TestCase):
         asked = set()
         for f in ("public_pages.py", "main.py", "i18n.py"):
             asked |= self._asked(f)
-        asked |= {x for h in pp.HUB_TEXT.values() for x in h[:3]} | {"Pending verification"}  # handed to tr() from a table, or as a number's label
+        asked |= {x for h in pp.HUB_TEXT.values() for x in h[:3]} | {"Pending verification", "about ", "read by Tally"}  # handed to tr() from a table, or as a number's label
+        asked |= set(pp.FORMS.values()) | set(pp.KINDS.values()) | {lab for _, lab, _ in pp.RANGES}
         self.assertGreater(len(asked), 5)
         for code in i18n.OTHER:
             ui = i18n.CATALOGS[code]["ui"]

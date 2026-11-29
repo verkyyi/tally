@@ -454,8 +454,8 @@ def citation(m, t, pts):
     src = (pts[-1].get("url") if pts else None) or m.get("source_url") or ""
     host = re.sub(r"^www\.", "", src.split("/")[2]) if src.count("/") >= 2 else ""
     asof = when(t.get("as_of") or t.get("last_checked")) or ""
-    return (f'{m["title"]}: {txt}{" " + unit if unit else ""}{", as of " + asof if asof else ""}.'
-            f'{" Source: " + host + "," if host else ""} via Tally, {SITE}{number_path(m)}')
+    return tr("{title}: {value}{asof}.{source} via Tally, {url}", title=i18n.title(m["title"]), value=f'{txt}{" " + unit if unit else ""}', asof=tr(", as of {date}", date=asof) if asof else "",
+              source=tr(" Source: {host},", host=host) if host else "", url=SITE + i18n.prefixed(number_path(m)))
 
 
 def number_text(m, t, pts):
@@ -497,18 +497,16 @@ def use_box(m, t, pts):
         return ""
     url, mid = SITE + number_path(m), m["id"]
     cite = citation(m, t, pts)
-    return (f'<h2>Cite or use this number</h2><div class="card usebox"><p class="meta" style="margin:0 0 6px">Paste into a report or a post</p>'
-            f'<pre id="cite">{esc(cite)}</pre><div class="share" style="margin-top:0"><button type="button" data-copy="{esc(cite)}">Copy citation</button>'
-            f'<a href="/n/{mid}.json">JSON</a><a href="/n/{mid}/history.csv">CSV</a><a href="/n/{mid}.md">Plain text</a><a href="/n/{mid}/chart.svg">Chart image</a></div>'
-            f'<p class="meta" style="margin:14px 0 6px">A live card for a website (it updates by itself)</p>'
+    return (f'<h2>{esc(tr("Cite or use this number"))}</h2><div class="card usebox"><p class="meta" style="margin:0 0 6px">{esc(tr("Paste into a report or a post"))}</p>'
+            f'<pre id="cite">{esc(cite)}</pre><div class="share" style="margin-top:0"><button type="button" data-copy="{esc(cite)}">{esc(tr("Copy citation"))}</button>'
+            f'<a href="/n/{mid}.json">JSON</a><a href="/n/{mid}/history.csv">CSV</a><a href="/n/{mid}.md">{esc(tr("Plain text"))}</a><a href="/n/{mid}/chart.svg">{esc(tr("Chart image"))}</a></div>'
+            f'<p class="meta" style="margin:14px 0 6px">{esc(tr("A live card for a website (it updates by itself)"))}</p>'
             f'<pre>&lt;iframe src="{SITE}/embed/n/{mid}" width="600" height="270" style="border:0" loading="lazy" title="{esc(m["title"])}"&gt;&lt;/iframe&gt;</pre>'
-            f'<p class="meta" style="margin:14px 0 6px">A badge for a README (it updates by itself): <img src="/badge/n/{mid}.svg" alt="" height="20" style="vertical-align:middle"></p>'
+            f'<p class="meta" style="margin:14px 0 6px">{esc(tr("A badge for a README (it updates by itself):"))} <img src="/badge/n/{mid}.svg" alt="" height="20" style="vertical-align:middle"></p>'
             f'<pre>[![{esc(m["title"])} history]({SITE}/badge/n/{mid}.svg)]({url})</pre>'
             f'<details style="margin-top:10px"><summary class="meta" style="cursor:pointer">BibTeX</summary><pre>{esc(bibtex(m, t))}</pre></details>'
-            f'<p class="meta" style="margin:10px 0 0">Citing the whole record: Tally, <i>Company and open-source numbers with history and sources</i>, '
-            f'<a href="https://doi.org/{DATASET_DOI}" rel="noopener">doi:{DATASET_DOI}</a> (a dated snapshot is archived at Zenodo every week).</p>'
-            f'<p class="meta" style="margin:10px 0 0">Free to use with a link back to this page (<a href="{LICENSE_URL}" rel="license noopener">CC BY 4.0</a>). '
-            f'Each past value links to the page it was read from.</p></div>')
+            f'<p class="meta" style="margin:10px 0 0">{tr("Citing the whole record: Tally, {name}, {doi} (a dated snapshot is archived at Zenodo every week).", name="<i>Company and open-source numbers with history and sources</i>", doi=f"""<a href="https://doi.org/{DATASET_DOI}" rel="noopener">doi:{DATASET_DOI}</a>""")}</p>'
+            f'<p class="meta" style="margin:10px 0 0">{tr("Free to use with a link back to this page ({cc}). Each past value links to the page it was read from.", cc=f"""<a href="{LICENSE_URL}" rel="license noopener">CC BY 4.0</a>""")}</p></div>')
 
 
 def embed_page(m, t, pts):
@@ -522,9 +520,10 @@ def share_bar(path, text):
     """Ways to pass a page on: copy its link, or open a post about it on X or LinkedIn with the link filled in."""
     from urllib.parse import quote
     url = SITE + path
-    return (f'<div class="share"><button type="button" data-copy="{esc(url)}">Copy link</button>'
-            f'<a href="https://twitter.com/intent/tweet?text={quote(text)}&url={quote(url, safe="")}" target="_blank" rel="noopener">Post on X</a>'
-            f'<a href="https://www.linkedin.com/sharing/share-offsite/?url={quote(url, safe="")}" target="_blank" rel="noopener">Share on LinkedIn</a></div>')
+    url = SITE + i18n.prefixed(path) if i18n.translated(path) else url  # the page in the reader's language
+    return (f'<div class="share"><button type="button" data-copy="{esc(url)}">{esc(tr("Copy link"))}</button>'
+            f'<a href="https://twitter.com/intent/tweet?text={quote(text)}&url={quote(url, safe="")}" target="_blank" rel="noopener">{esc(tr("Post on X"))}</a>'
+            f'<a href="https://www.linkedin.com/sharing/share-offsite/?url={quote(url, safe="")}" target="_blank" rel="noopener">{esc(tr("Share on LinkedIn"))}</a></div>')
 
 
 def nav_links():
@@ -1103,6 +1102,24 @@ def plain_name(m):
     return re.sub(r"\s+", " ", re.sub(r"\(latest\)|\blatest\b ?", "", f"{who} {kind}".replace(" · ", " "), flags=re.I)).strip()
 
 
+def named(m):
+    """A number's name in a sentence: plain_name in English ('OpenAI valuation'); in another language the subject and the
+    figure's translated name in that language's order ('OpenAI 最新估值', 'última valoración de OpenAI')."""
+    if i18n.lang() == i18n.DEFAULT:
+        return plain_name(m)
+    who, _, kind = (m.get("title") or "").rpartition(" · ")
+    return tr("{subject} {what}", subject=who or subject(m), what=i18n.term(kind)) if who else i18n.term(m.get("title") or "")
+
+
+def question(m):
+    """The question a number answers. The English one is the record's own; in another language it is generated from the
+    subject and the figure's name, never machine-translated."""
+    if i18n.lang() == i18n.DEFAULT or " · " not in (m.get("title") or ""):
+        return m.get("question") or ""
+    who, _, kind = m["title"].rpartition(" · ")
+    return tr("What is the latest {what} of {subject}?", what=i18n.term(kind), subject=who)
+
+
 def story(m, pts):
     """One plain sentence on how a number moved over its recorded history: the line a person or an answer engine quotes.
     Empty when the history is shorter than a month."""
@@ -1116,40 +1133,46 @@ def story(m, pts):
     if (day(last) - day(first)).days < 30:
         return ""
     f = lambda v: re.sub(r"^(1 \w+)s$", r"\1", " ".join(x for x in fmt(v, m.get("unit")) if x))  # '1 downloads' -> '1 download'
-    mon = lambda p: day(p).strftime("%B %Y")
+    mon = lambda p: i18n.date(day(p), "month")
     a, b = first["value"], last["value"]
-    name = plain_name(m)
+    name = named(m)
     if all(p["value"] == a for p in pts):
-        return f"{name} has been {f(a)} since {mon(first)}, the earliest Tally has on record."
+        return i18n.cap(tr("{name} has been {value} since {when}, the earliest Tally has on record.", name=name, value=f(a), when=mon(first)))
     if a == b:
-        move = "the same at both ends"
+        move = tr("the same at both ends")
     elif a > 0 and b > 0:
         r = b / a
-        move = ("" if r >= 1000 or r <= 0.001 else f"{r:,.0f} times higher" if r >= 10 else f"{r:.1f} times higher".replace(".0 times", " times") if r >= 2
-                else f"up {(r - 1) * 100:.0f}%" if r > 1 else f"down {(1 - r) * 100:.0f}%")
+        move = ("" if r >= 1000 or r <= 0.001 else tr("{r} times higher", r=f"{r:,.0f}") if r >= 10 else tr("{r} times higher", r=f"{r:.1f}".replace(".0", "")) if r >= 2
+                else tr("up {p}%", p=f"{(r - 1) * 100:.0f}") if r > 1 else tr("down {p}%", p=f"{(1 - r) * 100:.0f}"))
     else:
         move = ""
     periodic = core.by_period(m, pts)
-    out = (f"{name} was {f(a)} in {mon(first)} and {f(b)} in {mon(last)}" if periodic else f"{name} went from {f(a)} in {mon(first)} to {f(b)} in {mon(last)}") + (f", {move}" if move else "")
+    out = (tr("{name} was {a} in {when_a} and {b} in {when_b}", name=name, a=f(a), when_a=mon(first), b=f(b), when_b=mon(last)) if periodic
+           else tr("{name} went from {a} in {when_a} to {b} in {when_b}", name=name, a=f(a), when_a=mon(first), b=f(b), when_b=mon(last))) + (tr(", {move}", move=move) if move else "")
     top = max(pts, key=lambda p: p["value"])
     if top is not last and top is not first and b > 0 and top["value"] > b * 1.15 and mon(top) != mon(last):
-        out += f"; the highest on record is {f(top['value'])} in {mon(top)}"
+        out += tr("; the highest on record is {value} in {when}", value=f(top['value']), when=mon(top))
     moves = sum(1 for x, y in zip(pts, pts[1:]) if x["value"] != y["value"])
     if not periodic and 2 <= moves <= 24 and core.stepped(m):
-        out += f", across {moves} recorded changes"
-    return out + "."
+        out += tr(", across {n} recorded changes", n=moves)
+    return i18n.cap(tr("{sentence}.", sentence=out))
+
+
+def _here(p):
+    """A page's address in the language being written, where it has a translation (structured data names absolute addresses)."""
+    return i18n.prefixed(p) if i18n.lang() != i18n.DEFAULT and i18n.translated(p) else p
 
 
 def crumbs(*steps):
     """Breadcrumb structured data: steps are (name, path)."""
     return {"@context": "https://schema.org", "@type": "BreadcrumbList",
-            "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": SITE + p} for i, (n, p) in enumerate(steps)]}
+            "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": SITE + _here(p)} for i, (n, p) in enumerate(steps)]}
 
 
 def item_list(name, items):
     """An ordered list as structured data: items are (text, path)."""
     return {"@context": "https://schema.org", "@type": "ItemList", "name": name, "numberOfItems": len(items),
-            "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "url": SITE + p} for i, (n, p) in enumerate(items)]}
+            "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "url": SITE + _here(p)} for i, (n, p) in enumerate(items)]}
 
 
 def ld_json(*things):
@@ -1166,19 +1189,43 @@ def on_box(m, pts, asked):
     if asked:
         nice = when(asked["date"] + "T00:00:00Z") or asked["date"]
         if asked.get("value") is None:
-            out = f'<div class="meta" id="on" style="color:var(--ink)"><b>On {esc(nice)}:</b> no value. {esc(asked.get("why") or "")}</div>'
+            out = f'<div class="meta" id="on" style="color:var(--ink)"><b>{esc(tr("On {date}:", date=nice))}</b> {esc(tr("no value."))} {esc(_why(m, pts, asked))}</div>'
         else:
             txt, unit = fmt(asked["value"], m.get("unit"))
             src = asked.get("source") or ""
             host = re.sub(r"^www\.", "", src.split("/")[2]) if src.count("/") >= 2 else ""
             nxt = asked.get("next_change")
-            out = (f'<div class="meta" id="on" style="color:var(--ink);font-size:15px"><b>On {esc(nice)}: {esc(txt)}{" " + esc(unit) if unit else ""}</b>'
-                   f'{" · " + esc(asked["label"]) if asked.get("label") else ""}<br><span style="color:var(--mute)">{esc(asked["how"])}'
-                   + (f' It next changed on {esc(when(nxt["date"] + "T00:00:00Z") or nxt["date"])}, to {esc(" ".join(x for x in fmt(nxt["value"], m.get("unit")) if x))}.' if nxt else "")
-                   + (f' Source: <a href="{esc(src)}" rel="nofollow noopener">{esc("web.archive.org copy" if host == "web.archive.org" else host)}</a>.' if host else "") + "</span></div>")
-    return out + (f'<form method="get" action="{number_path(m)}#on" class="meta" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label for="ond">What was it on</label>'
+            out = (f'<div class="meta" id="on" style="color:var(--ink);font-size:15px"><b>{esc(tr("On {date}:", date=nice))} {esc(txt)}{" " + esc(unit) if unit else ""}</b>'
+                   f'{" · " + esc(asked["label"]) if asked.get("label") else ""}<br><span style="color:var(--mute)">{esc(_how(m, asked))}'
+                   + (" " + esc(tr("It next changed on {date}, to {value}.", date=when(nxt["date"] + "T00:00:00Z") or nxt["date"], value=" ".join(x for x in fmt(nxt["value"], m.get("unit")) if x))) if nxt else "")
+                   + (" " + tr("Source: {link}.", link=f'<a href="{esc(src)}" rel="nofollow noopener">{esc(tr("web.archive.org copy") if host == "web.archive.org" else host)}</a>') if host else "") + "</span></div>")
+    return out + (f'<form method="get" action="{number_path(m)}#on" class="meta" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label for="ond">{esc(tr("What was it on"))}</label>'
                   f'<input id="ond" type="date" name="on" min="{first}" max="{today}" value="{esc((asked or {}).get("date") or "")}" required style="font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:8px">'
-                  '<button type="submit" style="font:inherit;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer">Show</button></form>')
+                  f'<button type="submit" style="font:inherit;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer">{esc(tr("Show"))}</button></form>')
+
+
+def _how(m, asked):
+    """How the value on an asked day was found (core.value_on's 'how'), in the page's language."""
+    if i18n.lang() == i18n.DEFAULT:
+        return asked["how"]
+    first, at, gap = asked.get("since") or "", asked.get("recorded_on") or "", asked.get("days_before") or 0
+    d = lambda iso: when(iso + "T00:00:00Z") or iso
+    if core.reported_by_period(m):
+        return tr("The latest period reported by then ended on {date}.", date=d(first))
+    if core.stepped(m):
+        return tr("The value set on {date} still held.", date=d(first)) if asked.get("next_change") or gap == 0 else tr("The value set on {date} is the latest on record.", date=d(first))
+    return tr("Recorded on that day.") if gap == 0 else tr("The nearest earlier reading, from {date} ({n} days before). Nothing is filled in between readings.", date=d(at), n=gap)
+
+
+def _why(m, pts, asked):
+    """Why there is no value on an asked day (core.value_on's 'why'), in the page's language."""
+    if i18n.lang() == i18n.DEFAULT:
+        return asked.get("why") or ""
+    if publication.pending(m["id"]):
+        return tr("Pending verification: original readings are retained for review.")
+    if pts and asked["date"] < pts[0]["at"][:10]:
+        return tr("The record of this number starts on {date}.", date=when(pts[0]["at"][:10] + "T00:00:00Z") or pts[0]["at"][:10])
+    return tr("This number has no value yet.")
 
 
 def number_page(m, t, ev, related=(), pts=(), rng="all", recipe=None, versions=(), compare=(), per=None, rank=None, asked=None, year=None, sector_ranks=()):
@@ -1187,7 +1234,7 @@ def number_page(m, t, ev, related=(), pts=(), rng="all", recipe=None, versions=(
     sub = subject(m)
     asof = when(t.get("as_of") or t.get("last_checked"))
     told = story(m, pts) if txt and not (per and not per["current"]) else ""
-    val = txt + (" " + unit if unit else "") if txt else t.get("publication_label", "no value yet")
+    val = txt + (" " + unit if unit else "") if txt else tr(t.get("publication_label", "no value yet"))
     pts = list(pts)
     stamp = pts[-1]["at"] if pts and core.reported_by_period(m) else (t.get("as_of") or t.get("last_checked") or "")  # a quarter's figure is dated by its quarter, not by when it was read
     if pts and core.stepped(m) and not core.reported_by_period(m):  # a round or a price holds from the day it was set: the title carries that day, not today's reading
@@ -1197,12 +1244,13 @@ def number_page(m, t, ev, related=(), pts=(), rng="all", recipe=None, versions=(
                 break
             held = q
         stamp = held["at"]
-    title = (f'{plain_name(m)} history: {val} ({datetime.strptime(stamp[:10], "%Y-%m-%d").strftime("%b %Y")}) | Tally' if told and asof
-             else f'{m["title"]}: {val} | Tally')
+    title = (tr("{name} history: {value} ({when}) | Tally", name=named(m), value=val, when=i18n.date(datetime.strptime(stamp[:10], "%Y-%m-%d"), "mon")) if told and asof
+             else tr("{title}: {value} | Tally", title=i18n.title(m["title"]), value=val))
     form = filing(pts[-1].get("note") if pts else "")
-    filed = f" From {sub}'s {FORMS[form]} filed with the SEC." if form else ""
-    desc = (f'{m["question"]} {txt}{" " + unit if unit else ""}{", as of " + asof if asof else ""}.{filed} {told or "Tracked on Tally with its source and history."}'[:300] if txt
-            else f'{m["question"]} Tally is tracking this and will show the value with its source as soon as one is found.')
+    filed = tr(" From {subject}'s {form} filed with the SEC.", subject=sub, form=tr(FORMS[form])) if form else ""
+    ask = question(m)
+    desc = (f'{ask} {txt}{" " + unit if unit else ""}{tr(", as of {date}", date=asof) if asof else ""}{tr(".")}{filed} {told or tr("Tracked on Tally with its source and history.")}'[:300] if txt
+            else f'{ask} {tr("Tally is tracking this and will show the value with its source as soon as one is found.")}')
     if publication.pending(m["id"]):
         desc = publication.LABEL + ". " + publication.PENDING[m["id"]]["reason"]
     lede = f'<p class="lede">{esc(told)}</p>' if told else ""
@@ -1241,40 +1289,40 @@ def number_page(m, t, ev, related=(), pts=(), rng="all", recipe=None, versions=(
         desc = (said + " " + "; ".join(f'{(when(p["at"]) or p["at"][:10])}: {show(p["value"])}' + (f' ({p["label"]})' if p.get("label") else "") for p in steps[:6]))[:300]
         path = f"{path}/{year}"
     elif len(years) >= 2 and not per:  # every year of a number's history has a page of its own: the past is what this record is for
-        lede += '<p class="meta" style="margin:6px 0 0">By year: ' + " · ".join(f'<a href="{path}/{y}">{y}</a>' for y in years) + "</p>"
+        lede += f'<p class="meta" style="margin:6px 0 0">{esc(tr("By year:"))} ' + " · ".join(f'<a href="{path}/{y}">{y}</a>' for y in years) + "</p>"
     now_shown = not (per and not per["current"])  # a past period's page shows that period, not the latest move
     # the question answered in a sentence, where a search engine or an assistant looks for it first
     about = "about " if pts and re.match(r"(?i)\s*(about|approx)", pts[-1].get("label") or "") or pts and "(about " in (pts[-1].get("label") or "").lower() else ""  # the source gave the figure as approximate
-    answer = f' <b style="color:var(--ink)">{about}{esc(val)}</b>{", as of " + esc(asof) if asof else ""}.' if txt and now_shown and not publication.pending(m["id"]) else ""
-    body = f'<div class="crumb"><a href="/numbers">Numbers</a> / <a href="{subject_path(sub)}">{esc(sub)}</a></div><h1>{esc(m["title"])}</h1><p class="q">{esc(m["question"])}{answer}</p>{lede}<div class="card">'
-    body += ('<div class="valrow">' + (f'<div class="val">{esc(txt)}<small>{esc(unit)}</small>{move_chip(pts, t["unit"]) if now_shown else ""}</div>' if txt else ('<div class="none">Pending verification</div>' if publication.pending(m["id"]) else '<div class="none">No value yet. Tally does not guess.</div>'))
-             + f'<button class="follow" type="button" data-follow="{m["id"]}" aria-pressed="false">Follow</button></div>')
+    answer = f' <b style="color:var(--ink)">{esc(tr(about))}{esc(val)}</b>{esc(tr(", as of {date}", date=asof)) if asof else ""}{tr(".")}' if txt and now_shown and not publication.pending(m["id"]) else ""
+    body = f'<div class="crumb"><a href="/numbers">{esc(tr("Numbers"))}</a> / <a href="{subject_path(sub)}">{esc(sub)}</a></div><h1>{esc(i18n.title(m["title"]))}</h1><p class="q">{esc(ask)}{answer}</p>{lede}<div class="card">'
+    body += ('<div class="valrow">' + (f'<div class="val">{esc(txt)}<small>{esc(unit)}</small>{move_chip(pts, t["unit"]) if now_shown else ""}</div>' if txt else (f'<div class="none">{esc(tr("Pending verification"))}</div>' if publication.pending(m["id"]) else f'<div class="none">{esc(tr("No value yet. Tally does not guess."))}</div>'))
+             + f'<button class="follow" type="button" data-follow="{m["id"]}" aria-pressed="false">{esc(tr("Follow"))}</button></div>')
     if publication.pending(m["id"]):
-        body += f'<p class="meta">{esc(publication.PENDING[m["id"]]["reason"])} Original records and recipe trials are retained for review. Current value, history chart and comparisons are withheld; no replacement value is inferred. <a href="/corrections">Correction record</a>.</p>'
+        body += f'<p class="meta">{esc(publication.PENDING[m["id"]]["reason"])} {esc(tr("Original records and recipe trials are retained for review. Current value, history chart and comparisons are withheld; no replacement value is inferred."))} <a href="/corrections">{esc(tr("Correction record"))}</a>.</p>'
     if per:
         tabs = "".join(f'<a href="{number_path(m)}{"" if i == 0 else "?period=" + k[:7]}" class="rg{" on" if on else ""}">{esc(lab)}</a>' for i, (k, lab, on) in enumerate(per["tabs"]))
-        body += f'<div class="meta" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b style="color:var(--ink)">{esc(per["label"])}{" so far" if per["current"] else ""}</b><span class="rgs" style="flex-wrap:wrap">{tabs}</span></div>'
+        body += f'<div class="meta" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b style="color:var(--ink)">{esc(per["label"])}{esc(tr(" so far")) if per["current"] else ""}</b><span class="rgs" style="flex-wrap:wrap">{tabs}</span></div>'
     if (m.get("read_failures") or 0) >= 3:
-        body += (f'<div class="meta" style="color:#b54708">Tally has not been able to read this number for {m["read_failures"]} days in a row. '
-                 + ("An agent re-researched it and could not find a page that states it; it tries again weekly." if m.get("repaired_at") else "An agent is being sent to re-research it.") + "</div>")
+        body += (f'<div class="meta" style="color:#b54708">{esc(tr("Tally has not been able to read this number for {n} days in a row.", n=m["read_failures"]))} '
+                 + esc(tr("An agent re-researched it and could not find a page that states it; it tries again weekly.") if m.get("repaired_at") else tr("An agent is being sent to re-research it.")) + "</div>")
     made = (m.get("created_at") or "")[:10]
     if not m.get("curated") and m.get("created_by") not in (None, "system", "tally") and made:
         from datetime import timedelta as _td2
         newish = made >= (datetime.now(timezone.utc) - _td2(days=core.MIN_DAYS)).strftime("%Y-%m-%d")
-        body += (f'<div class="meta">{"<b style=color:var(--accent)>New</b> · " if newish else ""}created by {esc(who(m["created_by"]))} on {esc(when(made + "T00:00:00Z") or made)}'
-                 f'{". It joins rankings and the front page once it has two weeks of readings." if newish else ""}</div>')
+        body += (f'<div class="meta">{"<b style=color:var(--accent)>" + esc(tr("New")) + "</b> · " if newish else ""}{esc(tr("created by {who} on {date}", who=who(m["created_by"]), date=when(made + "T00:00:00Z") or made))}'
+                 f'{esc(tr(". It joins rankings and the front page once it has two weeks of readings.")) if newish else ""}</div>')
     if rank:
-        body += f'<div class="meta"><a href="/top/{rank[3]}"><b style="color:var(--ink)">#{rank[0]} of {rank[1]}</b> by {esc(rank[2])}</a>' + "".join(
-            f' · <a href="/top/{sl}/{gs}"><b style="color:var(--ink)">#{place} of {total}</b> {esc(title)}</a>' for title, gs, place, total, _, sl in sector_ranks[:2]) + '</div>'
+        body += f'<div class="meta"><a href="/top/{rank[3]}"><b style="color:var(--ink)">{esc(tr("#{place} of {total}", place=rank[0], total=rank[1]))}</b> {esc(tr("by {name}", name=i18n.term(rank[2])))}</a>' + "".join(
+            f' · <a href="/top/{sl}/{gs}"><b style="color:var(--ink)">{esc(tr("#{place} of {total}", place=place, total=total))}</b> {esc(i18n.term(title))}</a>' for title, gs, place, total, _, sl in sector_ranks[:2]) + '</div>'
     if txt and now_shown:
         mv = last_move(pts)
         body += (f'<div class="meta">{fresh(m.get("last_checked_at"), m.get("read_failures"), core.read_every(m))}'
-                 + (f' · last change: {esc(fmt(mv[0]["value"], t["unit"])[0])} → {esc(fmt(mv[1]["value"], t["unit"])[0])} on {esc(when(mv[1]["at"]) or mv[1]["at"][:10])}{" (" + esc(mv[1]["label"]) + ")" if mv[1].get("label") else ""}' if mv else " · has not changed since Tally began reading it") + "</div>")
+                 + (" · " + esc(tr("last change: {a} → {b} on {date}", a=fmt(mv[0]["value"], t["unit"])[0], b=fmt(mv[1]["value"], t["unit"])[0], date=when(mv[1]["at"]) or mv[1]["at"][:10])) + (" (" + esc(mv[1]["label"]) + ")" if mv[1].get("label") else "") if mv else " · " + esc(tr("has not changed since Tally began reading it"))) + "</div>")
     if txt and now_shown:
         body += on_box(m, list(pts), asked)
-    body += (f'<div class="meta">{publication.LABEL if publication.pending(m["id"]) else "As of " + asof if asof else "Not read yet"} · followed by {t["followers"]} <span id="follownote" style="margin-left:6px"></span></div>'
+    body += (f'<div class="meta">{esc(tr(publication.LABEL)) if publication.pending(m["id"]) else esc(tr("As of {date}", date=asof)) if asof else esc(tr("Not read yet"))} · {esc(tr("followed by {n}", n=t["followers"]))} <span id="follownote" style="margin-left:6px"></span></div>'
              '<div class="signin" id="signin" hidden></div>'
-             + share_bar(number_path(m), f'{m["title"]}: {txt + (" " + unit if unit else "") if txt else "no value yet"}, with its history and source') + '</div>')
+             + share_bar(number_path(m), tr("{title}: {value}, with its history and source", title=i18n.title(m["title"]), value=txt + (" " + unit if unit else "") if txt else tr("no value yet"))) + '</div>')
     pts = list(pts)
     if len(pts) >= 2:
         from datetime import datetime as _dt, timedelta as _td
@@ -1283,61 +1331,75 @@ def number_page(m, t, ev, related=(), pts=(), rng="all", recipe=None, versions=(
         shown = [p for p in pts if p["at"][:10] >= cut] if cut else pts
         shown = shown if len(shown) >= 2 else pts
         span = (_dt.strptime(pts[-1]["at"][:10], "%Y-%m-%d") - _dt.strptime(pts[0]["at"][:10], "%Y-%m-%d")).days
-        tabs = "".join(f'<a href="{number_path(m)}{"" if k == "all" else "?range=" + k}" class="rg{" on" if k == rng else ""}">{lab}</a>' for k, lab, d in RANGES if d is None or span > d * 0.6)
+        tabs = "".join(f'<a href="{number_path(m)}{"" if k == "all" else "?range=" + k}" class="rg{" on" if k == rng else ""}">{esc(tr(lab))}</a>' for k, lab, d in RANGES if d is None or span > d * 0.6)
         hist = sum(1 for p in pts if p["origin"] == "source_history")
-        note = (f'{len(pts):,} points since {when(pts[0]["at"])}. ' + (f'{hist:,} come from the source\'s own records; the rest were observed by Tally.' if hist else "All observed by Tally.")
-                + (" Computed from the entries\' own dates where marked in the download." if any(p["origin"] == "backfill" for p in pts) else ""))
+        note = (tr("{n} points since {date}.", n=f"{len(pts):,}", date=when(pts[0]["at"])) + " " + (tr("{n} come from the source's own records; the rest were observed by Tally.", n=f"{hist:,}") if hist else tr("All observed by Tally."))
+                + (" " + tr("Computed from the entries' own dates where marked in the download.") if any(p["origin"] == "backfill" for p in pts) else ""))
         url = SITE + number_path(m)
-        body += (f'<h2 style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><span>{esc(plain_name(m))} history</span><span class="rgs">{tabs}</span></h2>'
-                 f'<div class="card" style="padding:16px 16px 8px">{chart(shown, t["unit"], versions=() if core.by_period(m, shown) else versions, step=core.stepped(m), bars=core.by_period(m, shown), events=True)}</div><p class="meta">{esc(note)}{" Red marks show where the recipe changed." if versions else ""}</p>'
-                 f'<div class="cta" style="margin-top:14px"><a class="btn ghost" href="/n/{m["id"]}/history.csv">Download CSV</a>'
-                 f'<details class="emb"><summary class="btn ghost">Embed this chart</summary><div class="embbox"><p class="meta" style="margin:0 0 6px">A live image. Paste into a README, a post or a doc.</p>'
+        body += (f'<h2 style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><span>{esc(tr("{name} history", name=named(m)))}</span><span class="rgs">{tabs}</span></h2>'
+                 f'<div class="card" style="padding:16px 16px 8px">{chart(shown, t["unit"], versions=() if core.by_period(m, shown) else versions, step=core.stepped(m), bars=core.by_period(m, shown), events=True)}</div><p class="meta">{esc(note)}{" " + esc(tr("Red marks show where the recipe changed.")) if versions else ""}</p>'
+                 f'<div class="cta" style="margin-top:14px"><a class="btn ghost" href="/n/{m["id"]}/history.csv">{esc(tr("Download CSV"))}</a>'
+                 f'<details class="emb"><summary class="btn ghost">{esc(tr("Embed this chart"))}</summary><div class="embbox"><p class="meta" style="margin:0 0 6px">{esc(tr("A live image. Paste into a README, a post or a doc."))}</p>'
                  f'<b>Markdown</b><pre>[![{esc(m["title"])}]({SITE}/n/{m["id"]}/chart.svg)]({url})</pre><b>HTML</b><pre>&lt;a href="{url}"&gt;&lt;img src="{SITE}/n/{m["id"]}/chart.svg" alt="{esc(m["title"])}" width="600"&gt;&lt;/a&gt;</pre>'
                  f'<img src="/n/{m["id"]}/chart.svg" alt="" width="420" style="max-width:100%;margin-top:6px"></div></details></div>')
     else:
-        body += (f'<p class="meta" style="margin-top:14px">History starts {esc(when(pts[0]["at"]))}. No source keeps this number\'s past, so Tally builds it from here: it is read again every day.</p>'
-                 if pts else '<p class="meta" style="margin-top:14px">No reading yet. History starts with the first value Tally can quote.</p>')
+        starts = tr("History starts {date}. No source keeps this number's past, so Tally builds it from here: it is read again every day.", date=when(pts[0]["at"])) if pts else ""
+        body += (f'<p class="meta" style="margin-top:14px">{esc(starts)}</p>'
+                 if pts else f'<p class="meta" style="margin-top:14px">{esc(tr("No reading yet. History starts with the first value Tally can quote."))}</p>')
     if compare:
-        body += ('<h2>Compare on one chart</h2><div class="chips">' + "".join(f'<a href="{esc(compare_path(m, o))}">vs {esc(label)}</a>' for o, label in compare) + "</div>")
+        body += (f'<h2>{esc(tr("Compare on one chart"))}</h2><div class="chips">' + "".join(f'<a href="{esc(compare_path(m, o))}">{esc(tr("vs {name}", name=label))}</a>' for o, label in compare) + "</div>")
     if not ev.get("locked"):
         if m["kind"] == "direct":
             o = ev.get("observation") or {}
             if o.get("quote") or o.get("evidence_url"):
-                body += "<h2>Evidence</h2>" + (f'<blockquote>{esc(o["quote"])}</blockquote>' if o.get("quote") else "") + (
-                    f'<p class="meta">Source: <a href="{esc(o["evidence_url"])}" rel="nofollow noopener">{esc(o["evidence_url"])}</a></p>' if o.get("evidence_url") else "")
+                body += f"<h2>{esc(tr('Evidence'))}</h2>" + (quote_block(o["quote"]) if o.get("quote") else "") + (
+                    f'<p class="meta">{tr("Source: {link}", link=f"""<a href="{esc(o["evidence_url"])}" rel="nofollow noopener">{esc(o["evidence_url"])}</a>""")}</p>' if o.get("evidence_url") else "")
         else:
             es = ev.get("entries") or []
             if es:
                 rows = "".join(f'<li>{(f"""<a href="{esc(e["url"])}" rel="nofollow noopener">{esc(e["title"])}</a>""" if e.get("url") else esc(e["title"]))}'
                                f'<span>{esc(fmt(e["value"], m["unit"])[0]) if e.get("value") is not None else esc(e.get("date") or "")}</span></li>' for e in es[:40])
-                body += f'<h2>The {len(es)} entries behind this number{", " + esc(per["label"]) if per else ""}</h2><ul class="rows">{rows}</ul>' + (f'<p class="meta">{len(es) - 40} more in the app.</p>' if len(es) > 40 else "")
+                body += f'<h2>{esc(tr("The {n} entries behind this number", n=len(es)))}{", " + esc(per["label"]) if per else ""}</h2><ul class="rows">{rows}</ul>' + (f'<p class="meta">{esc(tr("{n} more in the app.", n=len(es) - 40))}</p>' if len(es) > 40 else "")
     else:
-        body += '<p class="meta" style="margin-top:14px">The live value, its source and the full list of entries are in the app.</p>'
+        body += f'<p class="meta" style="margin-top:14px">{esc(tr("The live value, its source and the full list of entries are in the app."))}</p>'
     body += points_table(m, pts) + use_box(m, t, pts)
     if recipe:
-        body += (f'<h2>Recipe <span style="font:13px var(--mono);color:#667085;font-weight:400">version {recipe["version"]}</span></h2>'
-                 f'<p class="q" style="margin:0 0 10px">How this number is obtained, in plain words, with every earlier version. Anyone signed in can improve it; a change counts only if an agent can verify it.</p>'
-                 f'<div class="cta" style="margin-top:0"><a class="btn ghost" href="/n/{m["id"]}/recipe">Read or improve the recipe</a><a class="btn ghost" href="/n/{m["id"]}/recipe#how">See how it was produced</a></div>')
-    body += f'<div class="cta"><a class="btn ghost" href="{subject_path(sub)}">More about {esc(sub)}</a><a class="btn ghost" href="/track">Create a number that is not here</a></div>'
+        body += (f'<h2>{esc(tr("Recipe"))} <span style="font:13px var(--mono);color:#667085;font-weight:400">{esc(tr("version {n}", n=recipe["version"]))}</span></h2>'
+                 f'<p class="q" style="margin:0 0 10px">{esc(tr("How this number is obtained, in plain words, with every earlier version. Anyone signed in can improve it; a change counts only if an agent can verify it."))}</p>'
+                 f'<div class="cta" style="margin-top:0"><a class="btn ghost" href="/n/{m["id"]}/recipe">{esc(tr("Read or improve the recipe"))}</a><a class="btn ghost" href="/n/{m["id"]}/recipe#how">{esc(tr("See how it was produced"))}</a></div>')
+    body += f'<div class="cta"><a class="btn ghost" href="{subject_path(sub)}">{esc(tr("More about {subject}", subject=sub))}</a><a class="btn ghost" href="/track">{esc(tr("Create a number that is not here"))}</a></div>'
     if related:
-        body += f'<h2>More about {esc(sub)}</h2><div class="grid">{"".join(tile_link(r) for r in related[:8])}</div>'
+        body += f'<h2>{esc(tr("More about {subject}", subject=sub))}</h2><div class="grid">{"".join(tile_link(r) for r in related[:8])}</div>'
     ld = None
     if txt:
         import json
-        answer = f'{txt}{" " + unit if unit else ""}{", as of " + asof if asof else ""}, according to the source Tally tracks.'
-        page = SITE + number_path(m)
-        data = {"@context": "https://schema.org", "@type": "Dataset", "name": m["title"], "description": desc[:500], "url": page, "license": LICENSE_URL, "isAccessibleForFree": True,
-                "creator": {"@type": "Organization", "name": "Tally", "url": SITE}, "variableMeasured": m["title"].split(" · ")[-1], "keywords": [sub, m["title"].split(" · ")[-1], "history"],
+        answer = tr("{value}{asof}, according to the source Tally tracks.", value=f'{txt}{" " + unit if unit else ""}', asof=tr(", as of {date}", date=asof) if asof else "")
+        page = SITE + i18n.prefixed(number_path(m))
+        data = {"@context": "https://schema.org", "@type": "Dataset", "name": i18n.title(m["title"]), "description": desc[:500], "url": page, "license": LICENSE_URL, "isAccessibleForFree": True,
+                "creator": {"@type": "Organization", "name": "Tally", "url": SITE}, "variableMeasured": i18n.term(m["title"].split(" · ")[-1]), "keywords": [sub, i18n.term(m["title"].split(" · ")[-1]), tr("history")],
                 "distribution": [{"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": f"{SITE}/n/{m['id']}/history.csv"},
                                  {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": f"{SITE}/n/{m['id']}.json"}]}
         if len(pts) >= 2:
             data["temporalCoverage"] = f'{pts[0]["at"][:10]}/{pts[-1]["at"][:10]}'
             data["dateModified"] = changed_on(pts)
-        asked = [{"@type": "Question", "name": m["question"], "acceptedAnswer": {"@type": "Answer", "text": answer}}]
+        if i18n.lang() != i18n.DEFAULT:
+            data["inLanguage"] = i18n.META[i18n.lang()]["html_lang"]
+        asked = [{"@type": "Question", "name": ask, "acceptedAnswer": {"@type": "Answer", "text": answer}}]
         if told:
-            asked.append({"@type": "Question", "name": f"How has {plain_name(m)} changed over time?", "acceptedAnswer": {"@type": "Answer", "text": told}})
-        ld = ld_json({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": asked}, data, crumbs(("Numbers", "/numbers"), (sub, subject_path(sub)), (m["title"], number_path(m))))
+            asked.append({"@type": "Question", "name": tr("How has {name} changed over time?", name=named(m)), "acceptedAnswer": {"@type": "Answer", "text": told}})
+        ld = ld_json({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": asked}, data,
+                     crumbs((tr("Numbers"), "/numbers"), (sub, subject_path(sub)), (i18n.title(m["title"]), number_path(m))))
     return shell(title, desc, path, body, ld, image=f"/n/{m['id']}/card.png")
+
+
+def quote_block(q):
+    """A quote from the source, verbatim. On a page in another language it is marked as the source's language (the record's
+    quotes are read from English pages unless they hold Chinese characters) and said to be quoted as written."""
+    if i18n.lang() == i18n.DEFAULT:
+        return f'<blockquote>{esc(q)}</blockquote>'
+    src = "zh" if re.search(r"[\u4e00-\u9fff]", q or "") else "en"
+    return (f'<blockquote lang="{src}" translate="no">{esc(q)}</blockquote>'
+            f'<p class="meta" style="margin:4px 0 0">{esc(tr("Quoted verbatim from the source, in its own language."))}</p>')
 
 
 FORMS = {"10-K": "annual report (Form 10-K)", "20-F": "annual report (Form 20-F)", "40-F": "annual report (Form 40-F)", "10-Q": "quarterly report (Form 10-Q)"}
@@ -1377,18 +1439,18 @@ def points_table(m, pts, limit=40):
     rows = ""
     for r in reversed(runs[-limit:]):
         p = r["p"]
-        day = lambda iso: datetime.strptime(iso[:10], "%Y-%m-%d").strftime("%b %-d, %Y")
+        day = lambda iso: i18n.date(datetime.strptime(iso[:10], "%Y-%m-%d"), "short")
         tm = lambda iso: f'<time datetime="{iso[:10]}">{day(iso)}</time>'
-        span = tm(r["from"]) if r["from"][:10] == r["to"][:10] else f'{tm(r["from"])} to {tm(r["to"])}'
+        span = tm(r["from"]) if r["from"][:10] == r["to"][:10] else tr("{a} to {b}", a=tm(r["from"]), b=tm(r["to"]))
         url = p.get("url") or (m.get("source_url") if p["origin"] != "source_history" else "")
         host = re.sub(r"^www\.", "", url.split("/")[2]) if url and url.count("/") >= 2 else ""
-        src = f'<a href="{esc(url)}" rel="nofollow noopener">{esc("web.archive.org copy" if host == "web.archive.org" else host)}</a>' if host else ("the entries below" if m["kind"] == "count" else "")
+        src = f'<a href="{esc(url)}" rel="nofollow noopener">{esc(tr("web.archive.org copy") if host == "web.archive.org" else host)}</a>' if host else (esc(tr("the entries below")) if m["kind"] == "count" else "")
         note = p.get("note") if p["origin"] == "source_history" and p.get("note") and not str(p.get("note")).startswith("recipe v") else ""
         note = (str(p["note"]).split(": ", 1)[1][:140] if str(p.get("note") or "").startswith("recipe v") and ": " in str(p["note"]) and "running total" not in str(p["note"]) else note)
         rows += (f'<tr><td>{span}</td><td>{esc(" ".join(x for x in fmt(p["value"], m.get("unit")) if x))}{"<br><span style=color:#667085>" + esc(p["label"]) + "</span>" if p.get("label") else ""}</td>'
-                 f'<td>{src}<span style="color:#667085"> · {esc(note or kinds.get(p["origin"], "read by Tally"))}</span></td></tr>')
-    more = f'<p class="meta">{len(runs) - limit} earlier rows are in the <a href="/n/{m["id"]}/history.csv">CSV</a>, each with its source.</p>' if len(runs) > limit else ""
-    return f'<h2>Where each point comes from</h2><div style="overflow-x:auto"><table class="pts"><tr><th>When</th><th>Value</th><th>Source</th></tr>{rows}</table></div>{more}'
+                 f'<td>{src}<span style="color:#667085"> · {esc(note or tr(kinds.get(p["origin"], "read by Tally")))}</span></td></tr>')
+    more = f'<p class="meta">{tr("{n} earlier rows are in the {csv}, each with its source.", n=len(runs) - limit, csv=f"""<a href="/n/{m["id"]}/history.csv">CSV</a>""")}</p>' if len(runs) > limit else ""
+    return (f'<h2>{esc(tr("Where each point comes from"))}</h2><div style="overflow-x:auto"><table class="pts"><tr><th>{esc(tr("When"))}</th><th>{esc(tr("Value"))}</th><th>{esc(tr("Source"))}</th></tr>{rows}</table></div>{more}')
 
 
 GROUPS = ("Money", "Customers and usage", "Prices and plans", "People", "Compute", "Other")
@@ -1595,10 +1657,10 @@ def industry_block(name, ind):
     """Where a listed company stands among its industry's companies, and the ones nearest it in size, as links."""
     if not ind:
         return ""
-    places = " · ".join(f'<a href="{esc(u)}"><b>#{p} of {n}</b> by {esc(fig)}</a>' for fig, u, p, n in ind["places"][:8])
+    places = " · ".join(f'<a href="{esc(u)}"><b>{esc(tr("#{place} of {total}", place=p, total=n))}</b> {esc(tr("by {name}", name=i18n.term(fig)))}</a>' for fig, u, p, n in ind["places"][:8])
     peers = " · ".join(f'<a href="{subject_path(x)}">{esc(x)}</a>' for x in ind["peers"])
-    return (f'<h2>Among {esc(ind["title"])}</h2><p class="meta">{esc(name)} ranks {places}.</p>'
-            + (f'<p class="meta">Similar in size: {peers}</p>' if peers else ""))
+    return (f'<h2>{esc(tr("Among {group}", group=i18n.term(ind["title"])))}</h2><p class="meta">{tr("{name} ranks {places}.", name=esc(name), places=places)}</p>'
+            + (f'<p class="meta">{esc(tr("Similar in size:"))} {peers}</p>' if peers else ""))
 
 
 HUB_OF = {"listed": "companies", "private": "companies", "country": "countries", "state": "states", "project": "projects", "model": "models"}
@@ -1620,28 +1682,28 @@ def type_header(name, info, series=None):
     if not info:
         return ""
     k = info["type"]
-    badge = f'<span class="tbadge tb-{esc(k)}">{esc(tx.TYPE_LABEL[k])}</span>'
+    badge = f'<span class="tbadge tb-{esc(k)}">{esc(i18n.term(tx.TYPE_LABEL[k]))}</span>'
     if k in HUB_OF:
         badge = f'<a href="/{HUB_OF[k]}" style="text-decoration:none">{badge}</a>'
     bits = []
     if k == "listed":
         if info.get("ticker"):
-            bits.append(f'Ticker <b>{esc(info["ticker"])}</b>')
+            bits.append(tr("Ticker {ticker}", ticker=f'<b>{esc(info["ticker"])}</b>'))
         if info.get("industry"):
             bits.append(esc(info["industry"]))
         form = annual_form(series or {})
         if form:
-            bits.append(f'Files {"annual reports" if form != "10-Q" else "quarterly reports"} on Form {esc(form)} with the SEC')
+            bits.append(esc(tr("Files annual reports on Form {form} with the SEC", form=form) if form != "10-Q" else tr("Files quarterly reports on Form {form} with the SEC", form=form)))
     elif k == "country":
-        bits += [esc(x) for x in (info.get("region"), info.get("iso") and f'ISO {info["iso"]}') if x]
+        bits += [esc(x) for x in (i18n.term(info.get("region")), info.get("iso") and f'ISO {info["iso"]}') if x]
     elif k == "state" and info.get("code"):
-        bits.append(f'United States · <b>{esc(info["code"])}</b>')
+        bits.append(f'{esc(tr("United States"))} · <b>{esc(info["code"])}</b>')
     elif k in ("project", "model") and info.get("registry"):
         repo, reg = info.get("repo"), info["registry"]
         url = _REPO_URL.get(reg, "").format(repo) if repo else ""
-        bits.append(f'<a href="{esc(url)}" rel="noopener">{esc(repo)}</a> on {esc(reg)}' if url else esc(reg))
+        bits.append(tr("{repo} on {registry}", repo=f'<a href="{esc(url)}" rel="noopener">{esc(repo)}</a>', registry=esc(reg)) if url else esc(reg))
         if info.get("also"):
-            bits.append("also " + ", ".join(esc(x) for x in info["also"]))
+            bits.append(esc(tr("also {list}", list=", ".join(info["also"]))))
     css = ('<style>.thead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:4px 0 0;font-size:15px;color:#475467}.thead b{color:var(--ink)}'
            '.tbadge{display:inline-block;font:600 12px var(--mono);letter-spacing:.04em;text-transform:uppercase;padding:4px 9px;border-radius:7px;background:#eef0f4;color:#475467}'
            '.tb-listed{background:#e8efff;color:#2f5bff}.tb-private{background:#f3eaff;color:#7a3ff2}.tb-country{background:#e6f6ee;color:#0a8f5b}.tb-state{background:#e5f4f7;color:#0b7285}'
@@ -1654,9 +1716,9 @@ def subject_page(name, tiles, metrics=None, series=None, rivals=(), ticker=None,
     bits = []
     for t in have[:4]:
         txt, unit = fmt(t["value"], t["unit"])
-        bits.append(f'{t["title"].split(" · ")[-1]} {txt}{" " + unit if unit else ""}')
-    title = f"{name}{f' ({ticker})' if ticker else ''}: {', '.join(x.split(' · ')[-1] for x in [t['title'] for t in tiles][:4])} | Tally"
-    desc = f"{name} in numbers: {'; '.join(bits)}. Each with its source and history, kept current on Tally." if bits else f"Numbers Tally tracks about {name}, each with its source."
+        bits.append(f'{i18n.term(t["title"].split(" · ")[-1])} {txt}{" " + unit if unit else ""}')
+    title = tr("{title} | Tally", title=f"{name}{f' ({ticker})' if ticker else ''}: {tr(', ').join(i18n.term(x.split(' · ')[-1]) for x in [t['title'] for t in tiles][:4])}")
+    desc = tr("{name} in numbers: {figures}. Each with its source and history, kept current on Tally.", name=name, figures=tr("; ").join(bits)) if bits else tr("Numbers Tally tracks about {name}, each with its source.", name=name)
     chip = f'<span style="font:500 16px var(--mono);color:var(--mute);letter-spacing:0;border:1px solid var(--line);border-radius:7px;padding:3px 8px">{esc(ticker)}</span>' if ticker and not info else ""  # the line under the name says it otherwise
     series = series or {}
     order = sorted(tiles, key=lambda t: (-min(len(series.get(t["id"], [])), 3), t["value"] is None))
@@ -1666,23 +1728,23 @@ def subject_page(name, tiles, metrics=None, series=None, rivals=(), ticker=None,
     for t in order:  # the same categories as the catalog's filters: Financials, Valuation & funding, Hiring, … Economy
         by.setdefault(tx.CATEGORY_LABEL[tx.category(t["title"], country)], []).append(t)
     groups = [label for _, label in tx.CATEGORIES]
-    if len(tiles) >= 6 and len(by) > 1:  # a long board is read by what its numbers are about
-        jump = " · ".join(f'<a href="#{slug(g)}">{esc(g)} <span style="color:#667085">{len(by[g])}</span></a>' for g in groups if g in by)
-        cards = f'<p class="meta" style="margin:0 0 4px">{jump}</p>' + "".join(f'<h2 id="{slug(g)}" style="margin:26px 0 10px">{esc(g)}</h2><div class="cards">{"".join(card(t) for t in by[g])}</div>' for g in groups if g in by)
+    if len(tiles) >= 6 and len(by) > 1:  # a long board is read by what its numbers are about (the anchors keep their English names in every language)
+        jump = " · ".join(f'<a href="#{slug(g)}">{esc(i18n.term(g))} <span style="color:#667085">{len(by[g])}</span></a>' for g in groups if g in by)
+        cards = f'<p class="meta" style="margin:0 0 4px">{jump}</p>' + "".join(f'<h2 id="{slug(g)}" style="margin:26px 0 10px">{esc(i18n.term(g))}</h2><div class="cards">{"".join(card(t) for t in by[g])}</div>' for g in groups if g in by)
         cards = f'</div>{cards}<div>'
     else:
         cards = "".join(card(t) for t in order)
     charted = sum(1 for t in tiles if len(series.get(t["id"], [])) >= 2)
-    body = (f'<div class="crumb"><a href="/numbers">Numbers</a> / {esc(name)}</div><h1 style="display:flex;align-items:center;gap:14px"><img src="/logo/{slug(name)}.png" alt="" width="44" height="44" style="border-radius:11px;background:#fff;border:1px solid #e1e4ea" onerror="this.remove()">{esc(name)} in numbers{chip}</h1>'
-            f'{type_header(name, info, series)}<p class="q">{len(tiles)} numbers about {esc(name)}{f", {charted} with a history to chart" if charted else ""}. Each opens to its evidence, its past and its source.</p>'
-            f'{share_bar(subject_path(name), f"{name} in numbers: " + "; ".join(bits[:3]))}'
-            + (f'<p class="meta" style="margin-top:12px">Compare side by side: ' + " · ".join(f'<a href="{versus_path(name, r)}"><b>{esc(name)} vs {esc(r)}</b></a>' for r in rivals) + "</p>" if rivals else "")
+    body = (f'<div class="crumb"><a href="/numbers">{esc(tr("Numbers"))}</a> / {esc(name)}</div><h1 style="display:flex;align-items:center;gap:14px"><img src="/logo/{slug(name)}.png" alt="" width="44" height="44" style="border-radius:11px;background:#fff;border:1px solid #e1e4ea" onerror="this.remove()">{esc(tr("{name} in numbers", name=name))}{chip}</h1>'
+            f'{type_header(name, info, series)}<p class="q">{esc(tr("{n} numbers about {name}", n=len(tiles), name=name) + (tr(", {n} with a history to chart", n=charted) if charted else "") + tr(". Each opens to its evidence, its past and its source."))}</p>'
+            f'{share_bar(subject_path(name), tr("{name} in numbers: ", name=name) + tr("; ").join(bits[:3]))}'
+            + (f'<p class="meta" style="margin-top:12px">{esc(tr("Compare side by side:"))} ' + " · ".join(f'<a href="{versus_path(name, r)}"><b>{esc(tr("{a} vs {b}", a=name, b=r))}</b></a>' for r in rivals) + "</p>" if rivals else "")
             + industry_block(name, industry) +
             f''
             f'<div class="cards" style="margin-top:18px">{cards}</div>'
-            f'<div class="cta"><a class="btn" href="/app?q={esc(name)}">Follow these on your board</a><a class="btn ghost" href="/numbers">The whole catalog</a></div>')
-    ld = ld_json(item_list(f"{name} in numbers", [(f"{t['title']}: {' '.join(x for x in fmt(t['value'], t['unit']) if x)}", number_path(t)) for t in have]),
-                 crumbs(("Numbers", "/numbers"), (name, subject_path(name)))) if have else None
+            f'<div class="cta"><a class="btn" href="/app?q={esc(name)}">{esc(tr("Follow these on your board"))}</a><a class="btn ghost" href="/numbers">{esc(tr("The whole catalog"))}</a></div>')
+    ld = ld_json(item_list(tr("{name} in numbers", name=name), [(f"{i18n.title(t['title'])}: {' '.join(x for x in fmt(t['value'], t['unit']) if x)}", number_path(t)) for t in have]),
+                 crumbs((tr("Numbers"), "/numbers"), (name, subject_path(name)))) if have else None
     return shell(title[:110], desc[:300], subject_path(name), body, ld, image=f"/c/{slug(name)}/card.png")
 
 
