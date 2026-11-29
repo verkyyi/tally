@@ -46,8 +46,17 @@ def due(since):
     return sorted(set(paths))
 
 
-def flush(limit=500):
-    """Send what changed since the last notice. Returns how many addresses went out."""
+PER_NOTICE = 10000  # the most one IndexNow notice may carry
+
+
+def enqueue(paths):
+    db.run_many("INSERT OR IGNORE INTO indexnow_queue(path) VALUES(?)", [(p,) for p in paths])
+
+
+def flush(limit=PER_NOTICE):
+    """Queue what changed since the last notice and send the queue's oldest, up to one notice's worth. Returns how many went
+    out. What one pass cannot send waits in the queue: a pass used to send 500 and move its mark past the rest, so a large
+    addition (21,000 numbers on 2026-11-29) was never announced."""
     if os.environ.get("TALLY_INDEXNOW") != "1":
         return 0
     now = db.now()
@@ -59,8 +68,11 @@ def flush(limit=500):
     row = db.one("SELECT v FROM settings WHERE k='indexnow_today'")
     told = json.loads(row["v"]) if row else {}
     told = told if told.get("day") == now[:10] else {"day": now[:10], "paths": []}
-    paths = [p for p in due(last["v"]) if p not in set(told["paths"])][:limit]
+    seen = set(told["paths"])
+    enqueue([p for p in due(last["v"]) if p not in seen])
+    paths = [r["path"] for r in db.q("SELECT path FROM indexnow_queue ORDER BY rowid LIMIT ?", (limit,))]
     if not paths or not send(paths):
         return 0
-    db.run("INSERT OR REPLACE INTO settings(k,v) VALUES('indexnow_today',?)", (json.dumps({"day": told["day"], "paths": told["paths"] + paths}),))
+    db.run_many("DELETE FROM indexnow_queue WHERE path=?", [(p,) for p in paths])
+    db.run("INSERT OR REPLACE INTO settings(k,v) VALUES('indexnow_today',?)", (json.dumps({"day": told["day"], "paths": (told["paths"] + paths)[-20000:]}),))
     return len(paths)
