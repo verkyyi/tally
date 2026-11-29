@@ -150,13 +150,15 @@ def read(spec):
             if not pts:
                 return None
             d, v, url, note = pts[-1]
-            return {"value": v, "quote": f'{p[3].split(":")[1]}, period ending {d}: {v:,.0f} ({note})', "evidence_url": url}
+            return {"value": v, "quote": f'{p[3].split(":")[1]}, period ending {d}: {v:,.0f} ({note})', "evidence_url": url,
+                    "as_of": d + "T00:00:00Z"}  # the period the filing reports, not the day it was read
         if p[1] in ("fred", "wb"):
             pts = fred_points(p[2]) if p[1] == "fred" else wb_points(p[2], p[3])
             if not pts:
                 return None
             d, v, url, note = pts[-1]
-            return {"value": v, "quote": f"{note}: {v:,.0f}" if abs(v) >= 1000 else f"{note}: {v:g}", "evidence_url": url}
+            return {"value": v, "quote": f"{note}: {v:,.0f}" if abs(v) >= 1000 else f"{note}: {v:g}", "evidence_url": url,
+                    "as_of": d + "T00:00:00Z"}  # the period the figure is for, not the day it was read
         if p[1] == "yc" and p[2] == "series":  # the newest full batch; its history is every batch before it
             b = [v for v in _get("https://yc-oss.github.io/api/meta.json")["batches"].values() if v["count"] >= 100][0]
             return {"value": b["count"], "quote": f'{b["name"]}: {b["count"]} companies', "evidence_url": "https://www.ycombinator.com/companies"}
