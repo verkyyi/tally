@@ -4,6 +4,9 @@
   free|pypi|<package>                       PyPI downloads, last week
   free|yc|<batches|tags|industries|companies>|<slug>   the open Y Combinator directory
   free|jobs|<greenhouse|ashby|lever>|<board>  the company's public job board: how many postings it lists
+  free|hf|<owner/model>|<downloads|likes>   Hugging Face model API: downloads over the last 30 days, or likes
+  free|crates|<crate>                       crates.io downloads, the last whole week (Monday to Sunday)
+  free|docker|<namespace/repo>              Docker Hub pulls, all time
 Each reader returns {"value", "quote", "evidence_url"} or None."""
 import time
 
@@ -14,6 +17,8 @@ import httpx
 _cache = {}
 SEC_GAP = 0.15
 _last_sec = [0.0]
+CRATES_GAP = 1.0  # crates.io asks crawlers for at most one request a second
+_last_crates = [0.0]
 
 
 def _get(url, ttl=1800):
@@ -24,6 +29,9 @@ def _get(url, ttl=1800):
         if ".sec.gov/" in url:  # the SEC asks for no more than ten requests a second from one client
             time.sleep(max(0.0, _last_sec[0] + SEC_GAP - time.time()))
             _last_sec[0] = time.time()
+        if "crates.io/" in url:
+            time.sleep(max(0.0, _last_crates[0] + CRATES_GAP - time.time()))
+            _last_crates[0] = time.time()
         r = httpx.get(url, timeout=30, headers={"User-Agent": "tally-catalog https://tallycatalog.com", "Accept": "application/json"}, follow_redirects=True)
         if r.status_code != 429:
             break
@@ -138,6 +146,22 @@ def read(spec):
         if p[1] == "pypi":
             d = _get(f"https://pypistats.org/api/packages/{p[2]}/recent", ttl=600)
             return {"value": d["data"]["last_week"], "quote": f'last_week: {d["data"]["last_week"]}', "evidence_url": f"https://pypistats.org/packages/{p[2]}"}
+        if p[1] == "hf":
+            d = _get(f"https://huggingface.co/api/models/{p[2]}", ttl=600)
+            n = d[p[3]]
+            what = "downloads in the last 30 days" if p[3] == "downloads" else "likes"
+            return {"value": n, "quote": f"{n:,} {what} (Hugging Face model API, {d.get('id') or p[2]})", "evidence_url": f"https://huggingface.co/{p[2]}"}
+        if p[1] == "crates":
+            weeks = _weekly(crate_days(p[2]))
+            if not weeks:
+                return None
+            end, n = weeks[-1]
+            return {"value": n, "as_of": end, "quote": f"{n:,} downloads in the week ending {end} (crates.io daily download counts)", "evidence_url": f"https://crates.io/crates/{p[2]}"}
+        if p[1] == "docker":
+            d = _get(f"https://hub.docker.com/v2/repositories/{p[2]}/", ttl=600)
+            n = d["pull_count"]
+            page = f"https://hub.docker.com/_/{p[2][8:]}" if p[2].startswith("library/") else f"https://hub.docker.com/r/{p[2]}"
+            return {"value": n, "quote": f'"pull_count": {n} (Docker Hub, {p[2]})', "evidence_url": page}
         if p[1] == "jobs":
             n, url = board(p[2], p[3])
             if not n:  # a board that answers with nothing listed is far more often a moved board than a company with no openings
@@ -185,6 +209,19 @@ def _weekly(days):
     while out and out[0][1] == 0:
         out.pop(0)
     return out
+
+
+def crate_days(crate):
+    """[(YYYY-MM-DD, downloads)] for the last 90 days of a crate, oldest first. crates.io counts its newest versions one by one
+    and the rest together ("extra_downloads"): a day's total is the sum of both. Today (UTC) is still being counted and is left out."""
+    from datetime import datetime, timezone
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    d = _get(f"https://crates.io/api/v1/crates/{crate}/downloads", ttl=3600)
+    days = {}
+    for x in d.get("version_downloads", []) + (d.get("meta") or {}).get("extra_downloads", []):
+        if x["date"] < today:
+            days[x["date"]] = days.get(x["date"], 0) + x["downloads"]
+    return sorted(days.items())
 
 
 def pypi_log(package):
@@ -291,6 +328,9 @@ def history(spec):
             d = _get(f"https://pypistats.org/api/packages/{p[2]}/overall?mirrors=false", ttl=3600)["data"]
             recent = [(d, n, f"https://pypistats.org/packages/{p[2]}", "weekly downloads, PyPI statistics") for d, n in _weekly([(x["date"], x["downloads"]) for x in d])]
             return [o for o in pypi_log(p[2]) if not recent or o[0] < recent[0][0]] + recent
+        if p[1] == "crates":  # 90 days of daily counts: the whole weeks before the live one
+            weeks = _weekly(crate_days(p[2]))[:-1]
+            return [(d, n, f"https://crates.io/crates/{p[2]}", "weekly downloads, crates.io") for d, n in weeks]
         if p[1] == "sec":
             return sec_points(spec)
         if p[1] == "fred":
@@ -582,3 +622,54 @@ OSS = [
     ("LocalAI", "mudler/LocalAI", None, None), ("Jan", "janhq/jan", None, None), ("LibreChat", "danny-avila/LibreChat", None, None),
     ("Flowise", "FlowiseAI/Flowise", "flowise", None), ("Langflow", "langflow-ai/langflow", None, "langflow"),
 ]
+
+
+def hf_top(n=1000):
+    """The n most downloaded Hugging Face models (downloads over the last 30 days): [model id], most downloaded first."""
+    return [m["id"] for m in _get(f"https://huggingface.co/api/models?sort=downloads&direction=-1&limit={min(n, 1000)}", ttl=3600)][:n]
+
+
+def crates_top(n=500):
+    """The n crates downloaded most of all time on crates.io: [crate name], most downloaded first."""
+    out = []
+    for page in range(1, (n + 99) // 100 + 1):
+        out += [c["id"] for c in _get(f"https://crates.io/api/v1/crates?sort=downloads&per_page=100&page={page}", ttl=3600)["crates"]]
+    return out[:n]
+
+
+# Docker Hub namespaces of companies and projects already in the catalog, with the name the catalog knows them by.
+DOCKER_COMPANIES = {"grafana": "Grafana Labs", "prom": "Prometheus", "hashicorp": "HashiCorp", "datadog": "Datadog", "gitlab": "GitLab",
+                    "cloudflare": "Cloudflare", "mongodb": "MongoDB", "elastic": "Elastic", "dynatrace": "Dynatrace", "clickhouse": "ClickHouse",
+                    "confluentinc": "Confluent", "temporalio": "Temporal", "airbyte": "Airbyte", "nvidia": "Nvidia", "amazon": "Amazon",
+                    "redis": "Redis", "supabase": "Supabase", "posthog": "PostHog", "n8nio": "n8n", "ollama": "Ollama", "langgenius": "Dify",
+                    "langfuse": "Langfuse", "qdrant": "Qdrant", "chromadb": "Chroma", "semitechnologies": "Weaviate", "milvusdb": "Milvus",
+                    "getmeili": "Meilisearch", "appwrite": "Appwrite", "vllm": "vLLM", "flowiseai": "Flowise", "langflowai": "Langflow",
+                    "localai": "LocalAI", "calcom": "Cal.com", "browserless": "Browserless", "mintplexlabs": "AnythingLLM",
+                    "pytorch": "PyTorch", "tensorflow": "TensorFlow", "rayproject": "Ray", "bitnami": "Bitnami", "jenkins": "Jenkins",
+                    "portainer": "Portainer", "kong": "Kong", "jupyter": "Jupyter", "apache": "Apache", "rancher": "Rancher",
+                    "localstack": "LocalStack", "selenium": "Selenium"}
+DOCKER_MIN_PULLS = 1_000_000  # a company's image pulled fewer times than this is an internal or test image, not one people use
+
+
+def docker_images(n=300, per_company=6):
+    """[(namespace/repo, subject)]: the most pulled images of each company in DOCKER_COMPANIES, then the Docker official images
+    (namespace "library"; the subject is the image itself) by pulls, up to n in all."""
+    out = []
+    for ns, name in DOCKER_COMPANIES.items():
+        try:
+            rs = _get(f"https://hub.docker.com/v2/repositories/{ns}/?page_size={per_company}&ordering=pull_count", ttl=3600).get("results", [])
+        except Exception as e:
+            print("docker namespace not read:", ns, str(e)[:80])
+            continue
+        out += [(f"{ns}/{r['name']}", name) for r in rs if (r.get("pull_count") or 0) >= DOCKER_MIN_PULLS]
+    known = {k.lower(): k for k in list(DOCKER_COMPANIES.values()) + [o[0] for o in OSS]}  # "redis" is the catalog's Redis
+    url = "https://hub.docker.com/v2/repositories/library/?page_size=50&ordering=pull_count"
+    while url and len(out) < n:
+        try:
+            d = _get(url, ttl=3600)
+        except Exception as e:  # Docker Hub lets an anonymous client page only through the first 150 or so: the most pulled ones
+            print("docker official images: stopped paging,", str(e)[:80])
+            break
+        out += [(f"library/{r['name']}", known.get(r["name"].lower(), r["name"])) for r in d.get("results", [])]
+        url = d.get("next")
+    return out[:n]

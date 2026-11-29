@@ -1085,7 +1085,7 @@ def refresh_free(limit=3, older_than_hours=20, sec=False):
     of them never crowd out the daily ones."""
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=older_than_hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
     n = 0
-    slow = "(skill LIKE 'free|sec|%' OR skill LIKE 'free|fred|%' OR skill LIKE 'free|wb|%')"  # filed or published monthly, quarterly or yearly
+    slow = "(skill LIKE 'free|sec|%' OR skill LIKE 'free|fred|%' OR skill LIKE 'free|wb|%' OR skill LIKE 'free|crates|%')"  # filed or published monthly, quarterly or yearly; crates.io's figure is a whole week
     which = slow if sec else f"skill LIKE 'free|%' AND NOT {slow}"
     for m in db.q(f"SELECT * FROM metrics WHERE {which} AND (last_checked_at IS NULL OR last_checked_at<?) ORDER BY last_checked_at LIMIT ?", (cutoff, limit)):
         ex = free_sources.read(m["skill"])
@@ -1097,7 +1097,7 @@ def refresh_free(limit=3, older_than_hours=20, sec=False):
 
 
 def refresh_sec(limit=25):
-    """The weekly round of figures that are filed or published monthly or less often (SEC, FRED, World Bank): 25 every five minutes is 50,000 a week, a request or two each, well inside the SEC's limit."""
+    """The weekly round of figures that are filed or published weekly or less often (SEC, FRED, World Bank, crates.io weeks): 25 every five minutes is 50,000 a week, a request or two each, well inside the SEC's limit."""
     return refresh_free(limit, 24 * 7, sec=True)
 
 

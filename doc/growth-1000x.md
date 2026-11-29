@@ -101,7 +101,7 @@
 - [x] M1-3c 第一份收录率基线（每类抽 28 个）：hub 页 68%、数字页 61%、年份页 61%、公司页 46%、对比页 **21%**。只按相似度生成的对比页移出索引（noindex，从 sitemap 去掉），只保留常被搜索的组合和 Google 已经展示过的（PR #15）
 - [x] M1-3b 行业排名：SEC submissions API 给出每家公司的 SIC 码（`sectors` 表，`setup_demo.py sectors`），17 个行业 × 各项 SEC 指标，至少 5 家公司才单独成页，共 222 页，例如 `/top/total-assets/banks`（「Largest banks by total assets」）。行业数据随增量一起上传（PR #16）
 - [x] M2-1 宏观读取器（不需要 API key）：`free|fred|<series>`（26 条只来自政府来源的美国序列：CPI、失业率、联邦基金利率、30 年房贷利率、GDP 等，跳过有版权限制的）和 `free|wb|<indicator>|<ISO3>`（12 项指标 × 217 个国家，用日常国名）；每月或更低频发布的数据并入每周刷新；国家排名「Countries ranked by GDP」；`setup_demo.py macro`（PR #19）
-- [ ] M2-2 `free|hf|<model>`、`free|crates|`、`free|docker|` 读取器 + 开源排名页
+- [ ] M2-2（代码已就绪，PR 待合并；批量创建在本地库副本上跑：`setup_demo.py registries`）`free|hf|<model>`、`free|crates|`、`free|docker|` 读取器 + 开源排名页
 - [ ] M2-3 每周数据小结 + race video（发布前问操作者）
 - [ ] M3-* 见里程碑表
 
