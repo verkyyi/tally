@@ -1631,7 +1631,7 @@ HUB_TEXT = {"companies": ("Companies", "Companies by revenue, valuation and more
                           "company", ("revenue", "income", "assets", "valuation", "funding"), ()),
             "countries": ("Countries", "Countries by GDP, population and more", "Every country the World Bank reports on: GDP, population, GDP per capita, growth, inflation and unemployment. Sort by any column.",
                           "country", ("gdp", "per-capita"), ("growth", "inflation", "unemployment")),
-            "states": ("US states", "US states by population, GDP, income and more", "The 50 states and the District of Columbia, from government series on FRED: population (Census), real GDP and per capita income (BEA), median household income (Census) and unemployment (BLS). Sort by any column.",
+            "states": ("US states", "US states by population, GDP, income and more", "The 50 states and the District of Columbia, from the agencies that publish them: population (Census), real GDP and per capita income (BEA), median household income (Census) and unemployment (BLS), and house prices (FHFA). Sort by any column.",
                        "state", ("gdp", "income", "household"), ("unemployment",)),
             "projects": ("Open-source projects", "Open-source projects by GitHub stars, downloads and more", "Open-source projects by GitHub stars and weekly downloads from npm, PyPI and crates.io, and Docker Hub pulls. Sort by any column.",
                          "project", (), ()),

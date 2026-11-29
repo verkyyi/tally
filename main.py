@@ -682,10 +682,21 @@ def _open(m, t, pts):
     snippet on the site but not redistribution. When the present value itself rests on such a source, the open data
     gives no value for the number."""
     import sources
-    keep = [p for p in pts if sources.status(p.get("url") or (m.get("source_url") if p["origin"] != "source_history" else "")) == "ok"]
+    keep = [p for p in pts if sources.open_data(p.get("url") or (m.get("source_url") if p["origin"] != "source_history" else ""))]
     if pts and (not keep or keep[-1] is not pts[-1]):
         t = t | {"value": None}
     return t, keep
+
+
+WITHHELD = "shown on its page only (the source's licence keeps it out of the open data)"
+
+
+def _withheld(m):
+    """True when a number's present value rests on a source kept out of the open data (sources.py: snippet, pages), for the
+    open-data answers that carry a value without going through _open: search results and the agent tools' lists."""
+    import sources
+    last = db.one("SELECT evidence_url, origin FROM observations WHERE metric_id=? AND value IS NOT NULL AND seeded=0 ORDER BY as_of DESC, id DESC LIMIT 1", (m["id"],))
+    return bool(last) and not sources.open_data(last["evidence_url"] or (m.get("source_url") if last["origin"] != "source_history" else ""))
 
 
 @app.get("/n/{mid}/recipe")
@@ -838,6 +849,8 @@ def search_json(q: str = ""):
     for n in r["numbers"]:
         mid = n["id"]
         n.update(page=pp.SITE + n["path"], json=f"{pp.SITE}/n/{mid}.json", csv=f"{pp.SITE}/n/{mid}/history.csv")
+        if _withheld(core.metric(mid)):
+            n["value"] = WITHHELD
     for b in r.get("boards", []):
         b.update(page=pp.SITE + b["path"], json=f"{pp.SITE}{b['path']}.json")
     return JSONResponse(r | {"license": "CC BY 4.0"}, headers=OPEN)
@@ -884,7 +897,7 @@ def _mcp_search(args):
     q = str(args["query"])
     r = suggest(q)
     asked(q, "agent", len(r["numbers"]) + len(r.get("boards", [])))
-    return {"numbers": [{"id": n["id"], "title": n["title"], "value": n["value"], "page": pp.SITE + n["path"]} for n in r["numbers"]], "total": r.get("total", 0),
+    return {"numbers": [{"id": n["id"], "title": n["title"], "value": WITHHELD if _withheld(core.metric(n["id"])) else n["value"], "page": pp.SITE + n["path"]} for n in r["numbers"]], "total": r.get("total", 0),
             "companies": [{"name": b["name"], "numbers": b["count"], "type": b.get("type"), "page": pp.SITE + b["path"]} for b in r.get("boards", [])],
             "note": None if r["numbers"] or r.get("boards") else "Nothing in the record matches. Try the company name alone, or fewer words."}
 
@@ -898,6 +911,7 @@ def _mcp_company(args):
             for i in ids:
                 m = core.metric(i)
                 t = tile(m, None)
+                t = t | {"value": None} if _withheld(m) else t
                 txt, unit = pp.fmt(t["value"], t["unit"])
                 out.append({"id": i, "title": m["title"], "value": t["value"], "unit": m.get("unit") or "", "shown_as": (txt + (" " + unit if unit else "")) if txt else None,
                             "as_of": (t.get("as_of") or "")[:10] or None, "page": pp.SITE + pp.number_path(m)})
@@ -909,7 +923,7 @@ def _mcp_week(args):
     cards, since, until = _moved_this_week()
     return {"from": since.strftime("%Y-%m-%d"), "to": until.strftime("%Y-%m-%d"), "page": pp.SITE + "/this-week",
             "moved": [{"id": c["m"]["id"], "title": c["m"]["title"], "value": c["t"]["value"], "unit": c["m"].get("unit") or "",
-                       "change": _re.sub(r"<[^>]+>", "", c["chip"]).replace(" · this week", "").strip(), "page": pp.SITE + pp.number_path(c["m"])} for c in cards]}
+                       "change": _re.sub(r"<[^>]+>", "", c["chip"]).replace(" · this week", "").strip(), "page": pp.SITE + pp.number_path(c["m"])} for c in cards if not _withheld(c["m"])]}
 
 
 _ID = {"id": {"type": "integer", "description": "The number's id, from search_numbers."}, "page": {"type": "string", "description": "Or the number's page address on tallycatalog.com."}}
@@ -943,8 +957,8 @@ LLMS = f"""# Tally
 > A public record of numbers about companies, countries and open-source projects: listed companies' financials as filed with the
 > SEC (revenue, net income, operating income, R&D, cash flow, EPS, assets, equity, shares outstanding; 10-K and 10-Q, back to 2009),
 > private companies' valuations, funding rounds and hiring, economic indicators for 217 countries (World Bank: GDP, growth,
-> population, inflation, unemployment...) and US macro series (FRED: CPI, unemployment, the federal funds rate, mortgage rates,
-> Treasury yields, GDP) and for each of the 50 states and DC (FRED: unemployment, payrolls, population, real GDP, per capita and
+> population, inflation, unemployment...) and US macro series (from BLS, BEA, the Federal Reserve Board, Treasury and EIA: CPI,
+> unemployment, the federal funds rate, Treasury yields, GDP) and for each of the 50 states and DC (BLS, BEA, Census, FHFA: unemployment, payrolls, population, real GDP, per capita and
 > median household income, house prices; https://tallycatalog.com/states), and open-source adoption (GitHub stars, npm / PyPI / crates.io downloads, Hugging Face models, Docker
 > Hub pulls). Rankings overall and within industries (https://tallycatalog.com/top). Every number has its history and the page each value was read from. Free to use with a link back (CC BY 4.0, covering Tally's own compilation; facts are not claimed, and quoted text remains its source's).
 > Tally records only what a source itself reported (an announcement, a filing, a price list, a registry count, a news report). It does not take

@@ -1,7 +1,7 @@
 """What kind of thing each subject is, and what each number measures, worked out from the numbers themselves.
 
-Nothing here is labelled by hand. A subject is a listed company because the SEC files its figures, a US state because FRED carries
-its state series, a country because the World Bank or FRED reports on it, an AI model maker because its numbers come from Hugging Face, and so on; a number is about
+Nothing here is labelled by hand. A subject is a listed company because the SEC files its figures, a US state because its numbers
+are state series (free_sources.STATE_SERIES), a country because the World Bank or a US agency (BLS, BEA, the Fed...) reports on it, an AI model maker because its numbers come from Hugging Face, and so on; a number is about
 hiring or the economy because of what its title says it measures. When a new kind of source is added, this is where it
 gets a place, so search, the catalog, the hubs and the subject pages all describe it the same way.
 """
@@ -81,8 +81,8 @@ def category(title, country=False):
 def subject_type(numbers):
     """A subject's type from its numbers: [(skill, template_id, title)].
 
-    The SEC files only for listed companies; FRED's state series (free_sources.STATE_SERIES) are only about a US state; the
-    World Bank and FRED's national series report only on countries. One such number decides.
+    The SEC files only for listed companies; the state series (free_sources.STATE_SERIES) are only about a US state; the
+    World Bank and the US agencies' national series (free_sources.MACRO) report only on countries. One such number decides.
     A template pack (accelerator, sector, investor) decides next. Then any number from company research (a valuation, open
     roles, a price) makes it a private company, even when it also has GitHub stars. What is left is measured only by
     registries: an AI model maker when Hugging Face holds most of its numbers and it has no GitHub repository, otherwise an
@@ -92,7 +92,7 @@ def subject_type(numbers):
         return "listed"
     if any(free_sources.state_of(s) for s, _, _ in numbers):  # before the country: "United States" is measured by national series only
         return "state"
-    if "wb" in srcs or "fred" in srcs:
+    if "wb" in srcs or any(s in free_sources.MACRO for s in srcs):
         return "country"
     for _, tid, _ in numbers:
         tid = tid or ""
@@ -260,8 +260,9 @@ def provenance(skill, quote=None, as_of=None, source_url=None):
     if src == "wb":
         y = _YEAR.search(quote or "")
         return f"World Bank {y.group(1) if y else (as_of or '')[:4]}".strip()
-    if src == "fred":
-        return f"FRED {month(p.group(1), p.group(2))}" if p else (f"FRED {month(as_of[:4], as_of[5:7])}" if as_of else "FRED")
+    if src in free_sources.MACRO:  # 'BLS Oct 2026', 'Federal Reserve Oct 2026'
+        who = free_sources.AGENCY_NAME[src]
+        return f"{who} {month(p.group(1), p.group(2))}" if p else (f"{who} {month(as_of[:4], as_of[5:7])}" if as_of else who)
     if src == "hf" and (skill or "").endswith("|likes"):
         return "Hugging Face total"
     if src in _EVERY:
