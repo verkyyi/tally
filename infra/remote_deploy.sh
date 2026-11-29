@@ -16,6 +16,8 @@ else git clone -q https://github.com/verkyyi/tally.git "$APP"; fi
 umask 077
 aws ssm get-parameter --region $REGION --name /tally/env --with-decryption --query Parameter.Value --output text > "$APP/.env"
 echo "TALLY_DB=$DATA/tally.db" >> "$APP/.env"
+mkdir -p "$DATA/prebuilt"
+echo "TALLY_PREBUILT_DIR=$DATA/prebuilt" >> "$APP/.env"  # site-wide lists built by prebuild.py, read by the app
 # Search Console's read-only credential (a service account key or the owner's read-only consent), when one is stored (growth.py). Readable by the app's user only.
 if aws ssm get-parameter --region $REGION --name /tally/gsc-key --with-decryption --query Parameter.Value --output text > "$DATA/gsc-key.json" 2>/dev/null; then
   chown tally "$DATA/gsc-key.json"; chmod 600 "$DATA/gsc-key.json"; echo "TALLY_GSC_KEY=$DATA/gsc-key.json" >> "$APP/.env"
@@ -101,12 +103,39 @@ AccuracySec=5s
 [Install]
 WantedBy=timers.target
 UNIT
+# The site-wide lists (rankings, likeness, the site map...) are built in a process of their own, at low priority, so the
+# app never builds them while serving pages (prebuild.py). Every ten minutes; bounded in CPU and memory.
+cat > /etc/systemd/system/tally-prebuild.service <<UNIT
+[Unit]
+Description=Build Tally's site-wide lists
+[Service]
+Type=oneshot
+User=tally
+WorkingDirectory=$APP
+ExecStart=$APP/.venv/bin/python prebuild.py
+Nice=15
+IOSchedulingClass=idle
+CPUQuota=60%
+MemoryMax=700M
+TimeoutStartSec=20min
+UNIT
+cat > /etc/systemd/system/tally-prebuild.timer <<UNIT
+[Unit]
+Description=Build Tally's site-wide lists every ten minutes
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=10min
+[Install]
+WantedBy=timers.target
+UNIT
 chown -R tally:tally /opt/tally
 systemctl daemon-reload
 systemctl enable -q --now tally-watchdog.timer
+systemctl enable -q --now tally-prebuild.timer
 systemctl enable -q tally caddy
 systemctl restart tally
 systemctl reload caddy 2>/dev/null || systemctl restart caddy
+systemctl start --no-block tally-prebuild.service  # fresh lists for the code just deployed
 # The app opens a large database before it answers: wait for it rather than reporting a failed deploy.
 for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8000/api/me && break; sleep 2; done
 curl -s -o /dev/null -w "local app: %{http_code}\n" http://127.0.0.1:8000/api/me

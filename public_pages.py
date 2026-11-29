@@ -4,6 +4,7 @@ import html
 import json
 import os
 import re
+import threading
 import time
 from datetime import datetime, timezone
 
@@ -533,6 +534,7 @@ def shell(title, desc, path, body, ld=None, image="/static/img/board.png"):
 
 
 _PATHS = {"at": 0.0, "by_id": {}, "by_path": {}}
+_paths_lock = threading.Lock()
 
 
 def paths(force=False):
@@ -540,7 +542,16 @@ def paths(force=False):
     When two numbers would share an address, the newer one's ends with its id. Each address is also written down, so that
     after a title changes the old address can still lead to the page. Worked out again at most once a minute."""
     import time
-    if force or time.time() - _PATHS["at"] > 60:
+    stale = force or time.time() - _PATHS["at"] > 60
+    if stale and _PATHS["by_id"] and not force and not _paths_lock.acquire(blocking=False):
+        return _PATHS  # another thread is rebuilding: the last copy will do
+    elif stale and (force or not _PATHS["by_id"]):
+        _paths_lock.acquire()
+    if not stale:
+        return _PATHS
+    try:
+        if not force and time.time() - _PATHS["at"] <= 60:
+            return _PATHS
         by_id, by_path = {}, {}
         for m in db.q("SELECT id, title, company FROM metrics ORDER BY id"):
             sub, title = subject(m), m["title"] or ""
@@ -549,10 +560,12 @@ def paths(force=False):
                 p += f'-{m["id"]}'
             by_id[m["id"]], by_path[p] = p, m["id"]
         kept = {r["path"]: r["metric_id"] for r in db.q("SELECT path, metric_id FROM paths")}
-        for p, i in by_path.items():
-            if kept.get(p) != i:
-                db.run("INSERT OR REPLACE INTO paths(path, metric_id) VALUES(?,?)", (p, i))
+        new = [(p, i) for p, i in by_path.items() if kept.get(p) != i]
+        if new:  # one transaction: after an import of 30,000 numbers, one write each held the first page for half a minute
+            db.run_many("INSERT OR REPLACE INTO paths(path, metric_id) VALUES(?,?)", new)
         _PATHS.update(at=time.time(), by_id=by_id, by_path=by_path)
+    finally:
+        _paths_lock.release()
     return _PATHS
 
 
@@ -1634,18 +1647,34 @@ document.addEventListener("click",async ev=>{const a=ev.target.closest(".rv"); i
                  f"/n/{m['id']}/recipe", css + body)
 
 
-_groups = {"key": None, "g": {}}
+_groups = {"key": None, "g": {}, "checked": 0.0}
+_groups_lock = threading.Lock()  # one rebuild at a time: at a minute's turn every request thread used to rebuild it at once
 
 
 def groups():
-    """{subject: [number ids]}. Asked for hundreds of times while a page or the site map is built: worked out again only when
-    the numbers themselves have changed (a number added, renamed, folded or removed)."""
-    sig = db.one(f"SELECT COUNT(*) n, MAX(id) top, TOTAL(id * length(title)) t, TOTAL(id * length(COALESCE(company, ''))) c, "
-                 f"TOTAL(id * unicode(title)) u FROM metrics WHERE NOT ({core.FOLDED})")  # one pass inside SQLite: no rows come back
-    key = (db.DB_PATH, tuple(sig.values()), int(time.time() // 60))  # and at least once a minute regardless
-    if _groups["key"] != key:
-        g = {}
-        for m in db.q(f"SELECT id, title, company FROM metrics WHERE NOT ({core.FOLDED}) ORDER BY id"):
-            g.setdefault(subject(m), []).append(m["id"])
-        _groups.update(key=key, g=g)
-    return {k: list(v) for k, v in _groups["g"].items()}
+    """{subject: [number ids]}. Asked for several times by every page: one thread at a time looks, at most every five seconds,
+    whether the numbers have changed (their count and newest id; a rename is caught by the rebuild at each minute's turn),
+    and the others serve the copy in hand. Every thread running the check at once was the site's worst stall."""
+    def copy():
+        return {k: list(v) for k, v in _groups["g"].items()}
+    have = _groups["key"] is not None and _groups["key"][0] == db.DB_PATH
+    if have and time.time() - _groups["checked"] < 5:
+        return copy()
+    if have and not _groups_lock.acquire(blocking=False):
+        return copy()  # another thread is looking
+    if not have:
+        _groups_lock.acquire()  # nothing to serve yet: wait for the one build
+    try:
+        if _groups["key"] is not None and _groups["key"][0] == db.DB_PATH and time.time() - _groups["checked"] < 5:
+            return copy()
+        sig = db.one("SELECT COUNT(*) n, MAX(id) top FROM metrics")
+        _groups["checked"] = time.time()
+        key = (db.DB_PATH, sig["n"], sig["top"], int(time.time() // 60))
+        if _groups["key"] != key:
+            g = {}
+            for m in db.q(f"SELECT id, title, company FROM metrics WHERE NOT ({core.FOLDED}) ORDER BY id"):
+                g.setdefault(subject(m), []).append(m["id"])
+            _groups.update(key=key, g=g)
+    finally:
+        _groups_lock.release()
+    return copy()
