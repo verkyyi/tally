@@ -509,12 +509,42 @@ def sectors():
     print("sectors added:", len(todo), "| on record:", db.one("SELECT COUNT(*) n FROM sectors")["n"])
 
 
+def macro():
+    """US figures from FRED and every country's World Bank indicators, each with its full history. No search, no model.
+    Usage: macro [fred|wb] [ISO3 ...]   (default: both, every country)"""
+    import free_sources as fs
+    import recipes
+    which = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] in ("fred", "wb") else "both"
+    only = {c.upper() for c in sys.argv[3:]}
+    made = pts = 0
+    def one(title, question, unit, spec, subject, tid):
+        nonlocal made, pts
+        mid, new = core.create_free(title, question, unit, spec, subject, tid)
+        if not mid:
+            return
+        made += 1 if new else 0
+        pts += core.backfill_free(core.metric(mid))
+        recipes.live(core.metric(mid))
+    if which in ("fred", "both"):
+        for sid, what, q, unit in fs.FRED:
+            one(f"United States · {what}", q, unit, f"free|fred|{sid}", "United States", f"fred:{sid}")
+        print("FRED done", flush=True)
+    if which in ("wb", "both"):
+        for iso, name in fs.countries():
+            if only and iso not in only:
+                continue
+            for ind, what, q, unit in fs.WORLD_BANK:
+                one(f"{name} · {what}", q.format(name), unit, f"free|wb|{ind}|{iso}", name, f"wb:{ind}")
+            print(iso, name, "ok", flush=True)
+    print("numbers created:", made, "| history points:", pts)
+
+
 def export_free():
     """Write the free-source numbers made since a time, with their points and the search names of their subjects, to one file:
     the result of a run done on a copy of the database, to bring into the live one with import_free.
-    Usage: export_free SINCE OUT.json [SKILL_PREFIX, default free|sec|]"""
+    Usage: export_free SINCE OUT.json [SKILL_PREFIX, default free|]"""
     since, out = sys.argv[2], sys.argv[3]
-    prefix = sys.argv[4] if len(sys.argv) > 4 else "free|sec|"
+    prefix = sys.argv[4] if len(sys.argv) > 4 else "free|"
     ms = db.q("SELECT * FROM metrics WHERE skill LIKE ? AND created_at>=? ORDER BY id", (prefix + "%", since))
     subjects = {m["company"] for m in ms if m["company"]}
     bundle = {"since": since, "prefix": prefix, "numbers": [], "aliases": [a for a in db.q("SELECT * FROM aliases") if a["subject"] in subjects],
@@ -739,4 +769,4 @@ def snapshot():
 
 if __name__ == "__main__":
     db.init()
-    {"monitors": monitors, "build": build, "presets": presets, "seed": seed, "tick": tick, "rehold": rehold, "reset": reset, "curate": curate, "prewarm": prewarm, "yc": yc, "aggregates": aggregates, "free": free, "jobs": jobs, "round_history": round_history, "price_history": price_history, "archive_history": price_history, "periods": periods, "stocks": stocks, "growth": growth, "gsc": gsc, "gsc_pull": gsc_pull, "snapshot": snapshot, "requests": requests, "market_caps": market_caps, "cited_history": cited_history, "resource": resource, "create_numbers": create_numbers, "scout": scout, "export_free": export_free, "sectors": sectors, "import_free": import_free, "add_popular": add_popular, "yc_history": yc_history, "retire": retire, "period_history": period_history}[sys.argv[1]]()
+    {"monitors": monitors, "build": build, "presets": presets, "seed": seed, "tick": tick, "rehold": rehold, "reset": reset, "curate": curate, "prewarm": prewarm, "yc": yc, "aggregates": aggregates, "free": free, "jobs": jobs, "round_history": round_history, "price_history": price_history, "archive_history": price_history, "periods": periods, "stocks": stocks, "growth": growth, "gsc": gsc, "gsc_pull": gsc_pull, "snapshot": snapshot, "requests": requests, "market_caps": market_caps, "cited_history": cited_history, "resource": resource, "create_numbers": create_numbers, "scout": scout, "export_free": export_free, "macro": macro, "sectors": sectors, "import_free": import_free, "add_popular": add_popular, "yc_history": yc_history, "retire": retire, "period_history": period_history}[sys.argv[1]]()

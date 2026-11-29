@@ -32,6 +32,25 @@ class StockTests(unittest.TestCase):
         self.assertEqual(labels["cash and cash equivalents"], ("CashAndCashEquivalentsAtCarryingValue",))
 
 
+class MacroTests(unittest.TestCase):
+    def test_fred_reads_its_csv_and_skips_missing_values(self):
+        rows = [["observation_date", "UNRATE"], ["2026-08-01", "4.3"], ["2026-09-01", "."], ["2026-10-01", "4.1"]]
+        with patch("free_sources._get_csv", lambda url, ttl=0: rows):
+            self.assertEqual([p[:2] for p in fs.history("free|fred|UNRATE")], [("2026-08-01", 4.3), ("2026-10-01", 4.1)])
+            self.assertEqual(fs.read("free|fred|UNRATE")["value"], 4.1)
+
+    def test_world_bank_years_and_everyday_country_names(self):
+        d = [{"page": 1}, [{"date": "2025", "value": 5.0e12, "country": {"id": "DE"}, "indicator": {"value": "GDP (current US$)"}},
+                           {"date": "2024", "value": None, "country": {"id": "DE"}, "indicator": {"value": "GDP (current US$)"}},
+                           {"date": "2023", "value": 4.5e12, "country": {"id": "DE"}, "indicator": {"value": "GDP (current US$)"}}]]
+        with patch("free_sources._get", lambda url, ttl=0: d):
+            self.assertEqual([p[:2] for p in fs.history("free|wb|NY.GDP.MKTP.CD|DEU")], [("2023-12-31", 4.5e12), ("2025-12-31", 5.0e12)])
+            self.assertIn("5,000,000,000,000", fs.read("free|wb|NY.GDP.MKTP.CD|DEU")["quote"])
+        reg = [{"page": 1}, [{"id": "KOR", "name": "Korea, Rep.", "region": {"value": "East Asia & Pacific"}}, {"id": "WLD", "name": "World", "region": {"value": "Aggregates"}}]]
+        with patch("free_sources._get", lambda url, ttl=0: reg):
+            self.assertEqual(fs.countries(), [("KOR", "South Korea")])
+
+
 class SecRoundTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

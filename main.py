@@ -1321,12 +1321,14 @@ def _rank_of(mid):
 
 
 FILED = tuple(what for what, *_ in free_sources.STOCK_NUMBERS) + ("market capitalization",)  # every figure read from SEC filings ranks listed companies
+COUNTRY = tuple(what.lower() for _, what, *_ in free_sources.WORLD_BANK)  # every World Bank indicator ranks countries
 
 
 def _rankings0():
     names = {t["title"].replace("{company} · ", "").lower(): t["title"].replace("{company} · ", "") for t in TEMPLATES if t.get("pack", "company") == "company"}
     names |= {"npm downloads, weekly": "npm downloads, weekly", "pypi downloads, weekly": "PyPI downloads, weekly"}
     names |= {n: n for n in FILED}  # the filings' figures of listed companies
+    names |= {what.lower(): what for _, what, *_ in free_sources.WORLD_BANK}  # countries, by the World Bank's indicators
     by = {}
     new_since = (datetime.now(timezone.utc) - timedelta(days=core.MIN_DAYS)).strftime("%Y-%m-%d")
     for m in db.q("SELECT * FROM metrics WHERE title LIKE '% · %'"):
@@ -1361,7 +1363,7 @@ def _rankings0():
             ts.sort(key=lambda t: -t["value"])
             out.append((names[tid], pp.slug(names[tid]), ts))
     free = ("github stars", "npm downloads, weekly", "pypi downloads, weekly")  # numbers anyone can get elsewhere go last
-    return sorted(out, key=lambda x: (2 if x[0].lower() in free else 1 if x[0].lower() in FILED else 0, -len(x[2])))  # the filings' figures after the private-company ones, which nobody else keeps
+    return sorted(out, key=lambda x: (2 if x[0].lower() in free else 1 if x[0].lower() in FILED + COUNTRY else 0, -len(x[2])))  # the filings' figures after the private-company ones, which nobody else keeps
 
 
 @app.get("/top")
@@ -1426,7 +1428,7 @@ def public_top_one(slug: str):
     for n, sl, ts in _rankings():
         if sl == slug:
             within = [(title, gs, len(rows)) for title, gs, _, s2, rows in _sector_rankings() if s2 == sl]
-            return HTMLResponse(pp.top_page(n, sl, ts, _replay(sl, ts[:REPLAY_TOP]), sectors=within))
+            return HTMLResponse(pp.top_page(n, sl, ts, _replay(sl, ts[:REPLAY_TOP]), sectors=within, noun="countries" if n.lower() in COUNTRY else "companies"))
     raise HTTPException(404, "no such ranking yet")
 
 
