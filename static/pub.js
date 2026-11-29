@@ -50,8 +50,10 @@
   });
 
   // ---- search: numbers, each with its current value
-  const TYPE_NAMES = { listed: "Listed companies", private: "Private companies", country: "Countries", project: "Open-source projects", model: "AI models",
-    accelerator: "Accelerators", investor: "Investors", sector: "Sectors" };
+  // A page in another language carries the few strings shown here (window.TALLY_T, from i18n/<lang>.json).
+  const T = s => (window.TALLY_T || {})[s] || s;
+  const TYPE_NAMES = { listed: T("Listed companies"), private: T("Private companies"), country: T("Countries"), project: T("Open-source projects"), model: T("AI models"),
+    accelerator: T("Accelerators"), investor: T("Investors"), sector: T("Sectors") };
   const TYPE_MARKS = { listed: "$", private: "◆", country: "◎", project: "{}", model: "✦", accelerator: "»", investor: "¤", sector: "▦" };
   document.querySelectorAll("input[data-suggest]").forEach(input => {
     const box = document.createElement("div");
@@ -77,13 +79,13 @@
       const bs = j.boards || [], kinds = new Set(bs.filter(b => !b.vs).map(b => b.type));
       let last = null;
       box.innerHTML = bs.map(b => {
-        const head = !b.vs && kinds.size > 1 && b.type !== last ? `<div class="sgh">${esc(TYPE_NAMES[b.type] || "Other")}</div>` : "";
+        const head = !b.vs && kinds.size > 1 && b.type !== last ? `<div class="sgh">${esc(TYPE_NAMES[b.type] || T("Other"))}</div>` : "";
         if (!b.vs) last = b.type;
         return head + (b.vs
-          ? `<a class="board" href="${esc(b.path)}"><span><b>${esc(b.name)}</b> · ${esc(b.note || "side by side")}</span><em>compare</em></a>`
-          : `<a class="board" href="${esc(b.path)}"><span><b>${esc(b.subject || b.name)}</b>${(b.chips || []).length ? ` <i class="chip">${b.chips.map(esc).join(" · ")}</i>` : ""}</span><em>${b.count} numbers</em></a>`);
+          ? `<a class="board" href="${esc(b.path)}"><span><b>${esc(b.name)}</b> · ${esc(b.note || T("side by side"))}</span><em>${T("compare")}</em></a>`
+          : `<a class="board" href="${esc(b.path)}"><span><b>${esc(b.subject || b.name)}</b>${(b.chips || []).length ? ` <i class="chip">${b.chips.map(esc).join(" · ")}</i>` : ""}</span><em>${b.count} ${T("numbers")}</em></a>`);
       }).join("") + j.numbers.map(n => `<a href="${esc(n.path)}"><span>${n.type ? `<i class="ti ti-${esc(n.type)}" title="${esc(TYPE_NAMES[n.type] || "")}">${TYPE_MARKS[n.type] || ""}</i>` : ""}${esc(n.title)}${n.from ? `<small>${esc(n.from)}</small>` : ""}</span><em>${esc(n.value)}</em></a>`).join("")
-        + `<a class="new" href="/request?q=${encodeURIComponent(q)}"><span>Research “${esc(q)}” now, with sources</span><em>${j.numbers.length ? "not listed?" : "not on record yet"}</em></a>`;
+        + `<a class="new" href="/request?q=${encodeURIComponent(q)}"><span>${T("Research “{q}” now, with sources").replace("{q}", esc(q))}</span><em>${j.numbers.length ? T("not listed?") : T("not on record yet")}</em></a>`;
       sel = -1; box.hidden = false;
       clearTimeout(settle); settle = setTimeout(() => { if (input.value.trim() === q) tell(q, j.numbers.length + (j.boards || []).length); }, 1500);
       box.onclick = () => tell(q, j.numbers.length + (j.boards || []).length);
@@ -104,8 +106,8 @@
   // ---- copy a page's link
   document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async () => {
     const label = b.dataset.label || (b.dataset.label = b.textContent);
-    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; }
-    catch (e) { window.prompt("Copy this", b.dataset.copy); }
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = T("Copied"); }
+    catch (e) { window.prompt(T("Copy this"), b.dataset.copy); }
     setTimeout(() => { b.textContent = label; }, 2000);
   }));
 
@@ -135,9 +137,9 @@
   if (fb) {
     const mid = fb.dataset.follow, note = document.getElementById("follownote"), holder = document.getElementById("signin");
     const set = on => {
-      fb.textContent = on ? "Following" : "Follow";
+      fb.textContent = on ? T("Following") : T("Follow");
       fb.classList.toggle("on", on); fb.setAttribute("aria-pressed", on);
-      note.innerHTML = on ? 'You will get an email when it moves. It is on <a href="/app">your board</a>.' : "";
+      note.innerHTML = on ? T('You will get an email when it moves. It is on <a href="/app">your board</a>.') : "";
     };
     me().then(async m => { if (m.user) { const j = await fetch("/api/metrics/" + mid).then(r => r.json()); set(!!(j.metric && j.metric.on_board)); } });
     fb.addEventListener("click", async () => {

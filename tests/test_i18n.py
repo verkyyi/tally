@@ -1,0 +1,258 @@
+"""The site in Chinese and Spanish (i18n.py): language-prefixed addresses, hreflang alternates, the language site maps, and
+the string catalogs (every string the code asks for is in every language)."""
+import ast
+import json
+import os
+import re
+import string
+import tempfile
+import unittest
+from unittest.mock import patch
+
+os.environ['TALLY_AUTOSYNC'] = '0'
+
+from fastapi.testclient import TestClient
+
+import db
+import free_sources
+import i18n
+import main
+import public_pages as pp
+import taxonomy
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+H = {"user-agent": "Mozilla/5.0 (Macintosh) Safari/605"}
+
+
+def add(title, company, skill, value, as_of="2026-11-20T00:00:00Z", unit="USD"):
+    mid, _ = db.run("INSERT INTO metrics(question, title, kind, company, skill, unit, curated, created_at) VALUES(?,?,?,?,?,?,1,?)",
+                    (title + "?", title, "direct", company, skill, unit, "2026-01-01T00:00:00Z"))
+    for i, v in enumerate((value * 0.8, value)):
+        db.run("INSERT INTO observations(metric_id, value, as_of, origin, quote, evidence_url) VALUES(?,?,?,?,?,?)",
+               (mid, v, f"202{4 + i}-06-30T00:00:00Z", "monitor", f"Revenues: {v:,.0f}", "https://example.org/10k"))
+    return mid
+
+
+def seed():
+    sec = "free|sec|0000320193|us-gaap:{}|a|USD"
+    ids = {}
+    for name, rev in (("Apple", 4.1e11), ("Microsoft", 2.8e11), ("Nvidia", 1.3e11), ("Intel", 5.3e10)):
+        ids[name] = add(f"{name} · annual revenue", name, sec.format("Revenues"), rev)
+        add(f"{name} · total assets", name, sec.format("Assets"), rev * 1.5)
+    for c, iso, gdp in (("Germany", "DEU", 5.0e12), ("France", "FRA", 3.1e12), ("Japan", "JPN", 4.2e12)):
+        add(f"{c} · GDP", c, f"free|wb|NY.GDP.MKTP.CD|{iso}", gdp, "2025-12-31T00:00:00Z")
+    today = db.now()[:10]
+    db.run("INSERT INTO views(day, metric_id, n) VALUES(?,?,?)", (today, ids["Apple"], 50))
+    db.run("INSERT INTO gsc_rows(day, query, path, clicks, impressions, position) VALUES(?,?,?,?,?,?)", (today, "microsoft revenue", "/c/microsoft/annual-revenue", 2, 40, 8.0))
+    return ids
+
+
+class Pages(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        p = patch('db.DB_PATH', tmp.name + '/test.db'); p.start(); self.addCleanup(p.stop)
+        p = patch.dict(os.environ, {"TALLY_PREBUILT_DIR": ""}); p.start(); self.addCleanup(p.stop)
+        for c in (main._ranks, main._sectors_cache, main._catalog_cache):
+            c.update({k: type(v)() for k, v in c.items() if k in ("rows",)}, at=0.0)
+        main._i18n_top.update(set=None, at=0.0, db=None)
+        main._sitemap.update(files={}, at=0.0)
+        db.init()
+        self.ids = seed()
+        self.c = TestClient(main.app)
+
+    def test_top_set_is_the_most_read_and_google_shown_numbers_and_their_subjects(self):
+        ids, slugs = main.top_set()
+        self.assertEqual(ids, {self.ids["Apple"], self.ids["Microsoft"]})
+        self.assertEqual(slugs, {"apple", "microsoft"})
+
+    def test_translated_page_is_served_under_its_prefix_in_its_language(self):
+        r = self.c.get("/zh/top", headers=H)
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('<html lang="zh-Hans">', r.text)
+        self.assertIn('<link rel="canonical" href="https://tallycatalog.com/zh/top">', r.text)
+        self.assertIn('<meta property="og:locale" content="zh_CN">', r.text)
+        self.assertIn('placeholder="搜索数字"', r.text)
+        r = self.c.get("/es/companies", headers=H)
+        self.assertIn('<html lang="es">', r.text)
+        self.assertIn('href="https://tallycatalog.com/es/companies"', r.text)
+
+    def test_hreflang_alternates_on_every_version(self):
+        for path in ("/top", "/zh/top", "/es/top"):
+            t = self.c.get(path, headers=H).text
+            for lang, href in (("en", "/top"), ("zh", "/zh/top"), ("es", "/es/top"), ("x-default", "/top")):
+                self.assertIn(f'<link rel="alternate" hreflang="{lang}" href="https://tallycatalog.com{href}">', t, (path, lang))
+        t = self.c.get("/changes", headers=H).text  # a page with no translations names none
+        self.assertFalse('hreflang="zh"' in t.split("</head>")[0])
+
+    def test_home_page_in_each_language(self):
+        r = self.c.get("/zh/", headers=H)
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('<html lang="zh-Hans">', r.text)
+        self.assertIn('<link rel="canonical" href="https://tallycatalog.com/zh/">', r.text)
+        self.assertIn('hreflang="es" href="https://tallycatalog.com/es/"', r.text)
+        self.assertIn('hreflang="x-default" href="https://tallycatalog.com/"', r.text)
+        self.assertIn('window.TALLY_T=', r.text)
+        r = self.c.get("/zh", headers=H, follow_redirects=False)
+        self.assertEqual((r.status_code, r.headers["location"]), (301, "/zh/"))
+
+    def test_no_redirect_by_accept_language(self):
+        r = self.c.get("/", headers=H | {"accept-language": "zh-CN,zh;q=0.9"}, follow_redirects=False)
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('<html lang="en">', r.text)
+
+    def test_number_and_subject_pages_are_translated_only_for_the_top_set(self):
+        r = self.c.get("/zh/c/apple/annual-revenue", headers=H)
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('<link rel="canonical" href="https://tallycatalog.com/zh/c/apple/annual-revenue">', r.text)
+        self.assertEqual(self.c.get("/es/c/microsoft", headers=H).status_code, 200)
+        r = self.c.get("/zh/c/intel/annual-revenue", headers=H, follow_redirects=False)  # not among the most read: the English page
+        self.assertEqual((r.status_code, r.headers["location"]), (302, "/c/intel/annual-revenue"))
+        r = self.c.get("/zh/changes", headers=H, follow_redirects=False)  # a page that is only in English
+        self.assertEqual((r.status_code, r.headers["location"]), (302, "/changes"))
+        t = self.c.get("/c/intel/annual-revenue", headers=H).text
+        self.assertFalse('<link rel="alternate" hreflang="zh"' in t)
+
+    def test_links_point_at_the_same_language_where_the_target_has_one(self):
+        t = self.c.get("/zh/top", headers=H).text
+        self.assertIn('href="/zh/top/annual-revenue"', t)
+        self.assertIn('href="/zh/companies"', t)
+        self.assertIn('href="/changes"', t)  # only in English
+        self.assertNotIn('href="/zh/changes"', t)
+        rank = self.c.get("/zh/top/annual-revenue", headers=H).text
+        self.assertIn('href="/zh/c/apple/annual-revenue"', rank)
+        self.assertIn('href="/c/intel/annual-revenue"', rank)
+
+    def test_language_switcher_names_each_version(self):
+        t = self.c.get("/es/top", headers=H).text
+        self.assertIn('<a href="/top" hreflang="en" lang="en" data-lang>English</a>', t)
+        self.assertIn('<a href="/zh/top" hreflang="zh" lang="zh-Hans" data-lang>中文</a>', t)
+        self.assertIn('<b aria-current="true" lang="es">Español</b>', t)
+        t = self.c.get("/changes", headers=H).text  # no translation: the switcher leads to each language's home page
+        self.assertIn('<a href="/zh/" hreflang="zh"', t)
+
+    def test_redirects_made_by_an_english_route_keep_the_language(self):
+        db.run("INSERT INTO paths(path, metric_id) VALUES(?,?)", ("/c/apple/old-revenue", self.ids["Apple"]))
+        r = self.c.get(f"/n/{self.ids['Apple']}", headers=H, follow_redirects=False)
+        self.assertEqual(r.headers["location"], "/c/apple/annual-revenue")
+
+    def test_language_site_maps(self):
+        index = self.c.get("/sitemap.xml").text
+        for name in ("pages-zh-1", "pages-es-1", "numbers-zh-1", "subjects-es-1"):
+            self.assertIn(f"/sitemaps/{name}.xml", index)
+        zh = self.c.get("/sitemaps/numbers-zh-1.xml").text
+        self.assertIn("<loc>https://tallycatalog.com/zh/c/apple/annual-revenue</loc>", zh)
+        self.assertNotIn("intel", zh)
+        self.assertIn('<xhtml:link rel="alternate" hreflang="es" href="https://tallycatalog.com/es/c/apple/annual-revenue"/>', zh)
+        pages = self.c.get("/sitemaps/pages-es-1.xml").text
+        self.assertIn("<loc>https://tallycatalog.com/es/</loc>", pages)
+        self.assertIn("<loc>https://tallycatalog.com/es/top/annual-revenue</loc>", pages)
+        self.assertNotIn("/es/changes", pages)
+        en = self.c.get("/sitemaps/pages-1.xml").text  # the English addresses name their translations too
+        self.assertIn('<url><loc>https://tallycatalog.com/top</loc>', en)
+        self.assertIn('hreflang="zh" href="https://tallycatalog.com/zh/top"/>', en)
+        self.assertIn('xmlns:xhtml="http://www.w3.org/1999/xhtml"', en)
+
+
+class Catalogs(unittest.TestCase):
+    """Every string the code asks for is in every language, with the same {fields}."""
+
+    @staticmethod
+    def _asked(path, names=("tr", "t")):
+        with open(os.path.join(HERE, path), encoding="utf-8") as f:
+            tree = ast.parse(f.read())
+        out = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+                f = node.func
+                name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
+                if name in names and (isinstance(f, ast.Name) or (isinstance(f.value, ast.Name) and f.value.id in ("i18n", "pp"))):
+                    out.add(node.args[0].value)
+        return out
+
+    @staticmethod
+    def _fields(s):
+        return {f for _, f, _, _ in string.Formatter().parse(s) if f}
+
+    def test_languages(self):
+        self.assertEqual(i18n.LANGS, ("en", "zh", "es"))
+        for code in i18n.OTHER:
+            meta = i18n.META[code]
+            self.assertTrue({"name", "html_lang", "hreflang", "og_locale"} <= set(meta))
+
+    def test_every_string_the_code_asks_for_is_in_every_catalog(self):
+        asked = set()
+        for f in ("public_pages.py", "main.py", "i18n.py"):
+            asked |= self._asked(f)
+        self.assertGreater(len(asked), 5)
+        for code in i18n.OTHER:
+            ui = i18n.CATALOGS[code]["ui"]
+            missing = sorted(asked - set(ui))
+            self.assertEqual(missing, [], f"{code}: missing {missing[:5]}")
+
+    def test_every_language_has_the_same_keys_and_fields(self):
+        cats = {c: i18n.CATALOGS[c] for c in i18n.OTHER}
+        for part in ("ui", "units", "landing", "js"):
+            keys = [set(c[part]) for c in cats.values()]
+            self.assertTrue(all(k == keys[0] for k in keys), part)
+        terms = [set(k.lower() for k in c["terms_exact"]) for c in cats.values()]
+        self.assertTrue(all(k == terms[0] for k in terms), "terms")
+        for code, c in cats.items():
+            for part in ("ui", "js"):
+                for en, there in c[part].items():
+                    self.assertEqual(self._fields(en), self._fields(there), f"{code} {part}: {en!r}")
+                    self.assertTrue(there.strip(), f"{code} {part}: {en!r} is empty")
+            d = c["_dates"]
+            self.assertEqual((len(d["months"]), len(d["months_short"])), (12, 12))
+            for style in ("long", "month", "short", "mon", "md", "span", "b"):
+                self.assertIn(style, d)
+
+    def test_script_strings(self):
+        with open(os.path.join(HERE, "static", "pub.js"), encoding="utf-8") as f:
+            js = f.read()
+        asked = set(re.findall(r'\bT\("((?:[^"\\]|\\.)*)"\)', js)) | set(re.findall(r"\bT\('((?:[^'\\]|\\.)*)'\)", js))
+        self.assertGreater(len(asked), 10)
+        for code in i18n.OTHER:
+            self.assertEqual(sorted(asked - set(i18n.CATALOGS[code]["js"])), [], code)
+
+    def test_landing_entries_are_in_the_page(self):
+        with open(os.path.join(HERE, "static", "landing.html"), encoding="utf-8") as f:
+            html = f.read()
+        for code in i18n.OTHER:
+            for en in i18n.CATALOGS[code]["landing"]:
+                self.assertIn(en, html, f"{code}: {en!r} is no longer on the home page")
+
+    def test_every_figure_type_category_and_industry_has_its_name(self):
+        with open(os.path.join(HERE, "templates.json"), encoding="utf-8") as f:
+            tpl = json.load(f)
+        tpl = tpl if isinstance(tpl, list) else tpl.get("templates", [])
+        names = {t["title"].replace("{company} · ", "") for t in tpl}
+        names |= {w for w, *_ in free_sources.STOCK_NUMBERS} | {"market capitalization"}
+        names |= {w for _, w, *_ in free_sources.WORLD_BANK} | {w for _, w, *_ in free_sources.STATE_SERIES}
+        names |= {n for n, _ in main.REGISTRY.values()} | {"npm downloads, weekly", "PyPI downloads, weekly"}
+        names |= {s[0] for s in free_sources.SECTORS} | set(taxonomy.REGIONS.values())
+        names |= {x for row in taxonomy.TYPES for x in row[1:]} | set(taxonomy.CATEGORY_LABEL.values())
+        names |= {h for _, cols in main.HUBS.values() for _, h, _, _ in cols}
+        for code in i18n.OTHER:
+            c = i18n.CATALOGS[code]
+            missing = sorted(n for n in names if n not in c["terms_exact"] and n.lower() not in c["terms"])
+            self.assertEqual(missing, [], code)
+
+    def test_dates_and_units(self):
+        from datetime import datetime
+        d = datetime(2026, 11, 29)
+        self.assertEqual(i18n.date(d), "November 29, 2026")
+        with i18n.use("zh"):
+            self.assertEqual((i18n.date(d), i18n.date(d, "month"), i18n.date(d, "md")), ("2026年11月29日", "2026年11月", "11月29日"))
+            self.assertEqual(pp.fmt(3.37e9, "USD"), ("$3.37B", ""))  # values keep their short form
+            self.assertEqual(pp.fmt(1234, "employees"), ("1,234", "名员工"))
+            self.assertEqual(i18n.term("unemployment rate (US states)"), "失业率（美国各州）")
+        with i18n.use("es"):
+            self.assertEqual((i18n.date(d), i18n.date(d, "short")), ("29 de noviembre de 2026", "29 nov 2026"))
+            self.assertEqual(i18n.term("Population"), "Población")
+            self.assertEqual(i18n.term("population"), "población")
+            self.assertEqual(i18n.title("Apple · annual revenue"), "Apple · ingresos anuales")
+
+
+if __name__ == "__main__":
+    unittest.main()
