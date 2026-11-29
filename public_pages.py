@@ -1113,7 +1113,7 @@ def on_box(m, pts, asked):
                   '<button type="submit" style="font:inherit;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer">Show</button></form>')
 
 
-def number_page(m, t, ev, related=(), pts=(), rng="all", recipe=None, versions=(), compare=(), per=None, rank=None, asked=None, year=None):
+def number_page(m, t, ev, related=(), pts=(), rng="all", recipe=None, versions=(), compare=(), per=None, rank=None, asked=None, year=None, sector_ranks=()):
     """m: metric row, t: the signed-out tile, ev: the signed-out evidence dict (may be locked), pts: the full series."""
     txt, unit = fmt(per["value"] if per and not per["current"] else t["value"], t["unit"])
     sub = subject(m)
@@ -1196,7 +1196,8 @@ def number_page(m, t, ev, related=(), pts=(), rng="all", recipe=None, versions=(
         body += (f'<div class="meta">{"<b style=color:var(--accent)>New</b> · " if newish else ""}created by {esc(who(m["created_by"]))} on {esc(when(made + "T00:00:00Z") or made)}'
                  f'{". It joins rankings and the front page once it has two weeks of readings." if newish else ""}</div>')
     if rank:
-        body += f'<div class="meta"><a href="/top/{rank[3]}"><b style="color:var(--ink)">#{rank[0]} of {rank[1]}</b> by {esc(rank[2])}</a></div>'
+        body += f'<div class="meta"><a href="/top/{rank[3]}"><b style="color:var(--ink)">#{rank[0]} of {rank[1]}</b> by {esc(rank[2])}</a>' + "".join(
+            f' · <a href="/top/{sl}/{gs}"><b style="color:var(--ink)">#{place} of {total}</b> {esc(title)}</a>' for title, gs, place, total, _, sl in sector_ranks[:2]) + '</div>'
     if txt and now_shown:
         mv = last_move(pts)
         body += (f'<div class="meta">{fresh(m.get("last_checked_at"), m.get("read_failures"), core.read_every(m))}'
@@ -1492,7 +1493,17 @@ def versus_page(a, b, rows_a, rows_b):
                  f"{a} and {b} compared number by number. {lead + '. ' if lead else ''}{len(both)} figures tracked for both, each with its history and its source."[:300], versus_path(x, y), css + body, ld)
 
 
-def subject_page(name, tiles, metrics=None, series=None, rivals=(), ticker=None):
+def industry_block(name, ind):
+    """Where a listed company stands among its industry's companies, and the ones nearest it in size, as links."""
+    if not ind:
+        return ""
+    places = " · ".join(f'<a href="{esc(u)}"><b>#{p} of {n}</b> by {esc(fig)}</a>' for fig, u, p, n in ind["places"][:8])
+    peers = " · ".join(f'<a href="{subject_path(x)}">{esc(x)}</a>' for x in ind["peers"])
+    return (f'<h2>Among {esc(ind["title"])}</h2><p class="meta">{esc(name)} ranks {places}.</p>'
+            + (f'<p class="meta">Similar in size: {peers}</p>' if peers else ""))
+
+
+def subject_page(name, tiles, metrics=None, series=None, rivals=(), ticker=None, industry=None):
     have = [t for t in tiles if t["value"] is not None]
     bits = []
     for t in have[:4]:
@@ -1517,7 +1528,8 @@ def subject_page(name, tiles, metrics=None, series=None, rivals=(), ticker=None)
     body = (f'<div class="crumb"><a href="/numbers">Numbers</a> / {esc(name)}</div><h1 style="display:flex;align-items:center;gap:14px"><img src="/logo/{slug(name)}.png" alt="" width="44" height="44" style="border-radius:11px;background:#fff;border:1px solid #e1e4ea" onerror="this.remove()">{esc(name)} in numbers{chip}</h1>'
             f'<p class="q">{len(tiles)} numbers about {esc(name)}{f", {charted} with a history to chart" if charted else ""}. Each opens to its evidence, its past and its source.</p>'
             f'{share_bar(subject_path(name), f"{name} in numbers: " + "; ".join(bits[:3]))}'
-            + (f'<p class="meta" style="margin-top:12px">Compare side by side: ' + " · ".join(f'<a href="{versus_path(name, r)}"><b>{esc(name)} vs {esc(r)}</b></a>' for r in rivals) + "</p>" if rivals else "") +
+            + (f'<p class="meta" style="margin-top:12px">Compare side by side: ' + " · ".join(f'<a href="{versus_path(name, r)}"><b>{esc(name)} vs {esc(r)}</b></a>' for r in rivals) + "</p>" if rivals else "")
+            + industry_block(name, industry) +
             f''
             f'<div class="cards" style="margin-top:18px">{cards}</div>'
             f'<div class="cta"><a class="btn" href="/app?q={esc(name)}">Follow these on your board</a><a class="btn ghost" href="/numbers">The whole catalog</a></div>')
