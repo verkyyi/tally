@@ -580,6 +580,38 @@ def registries():
     print("numbers created:", made, "| history points:", pts, "| source unavailable:", failed)
 
 
+def fix_dates():
+    """Readings of SEC, FRED and World Bank figures that were dated by the day they were read: date each by the period its own
+    note names ("period ending 2026-08-30", "period beginning 2026-10-01", "…, 2025: …"). Safe to run again. Usage: fix_dates"""
+    import re
+    n, rows = 0, []
+    for r in db.q("SELECT o.id, o.quote, m.skill FROM observations o JOIN metrics m ON m.id=o.metric_id WHERE o.origin!='source_history' "
+                  "AND (m.skill LIKE 'free|sec|%' OR m.skill LIKE 'free|fred|%' OR m.skill LIKE 'free|wb|%')"):
+        q = r["quote"] or ""
+        d = re.search(r"period (?:ending|beginning) (\d{4}-\d{2}-\d{2})", q)
+        day = d.group(1) if d else None
+        if not day and r["skill"].startswith("free|wb|"):
+            y = re.search(r", (\d{4}): ", q)
+            day = f"{y.group(1)}-12-31" if y else None
+        if day:
+            rows.append((day + "T00:00:00Z", r["id"], day + "T00:00:00Z"))
+    for i in range(0, len(rows), 2000):  # a transaction per 2,000: the live site's own writes get in between
+        db.run_many("UPDATE observations SET as_of=? WHERE id=? AND as_of!=?", rows[i:i + 2000])
+        n += len(rows[i:i + 2000])
+        time.sleep(0.2)
+    print("readings dated by their period:", n)
+
+
+def indexnow_all():
+    """Queue every address in the site map for IndexNow (Bing, Yandex...), to be sent 10,000 a pass by the running server.
+    For a large addition made outside the server. Usage: indexnow_all"""
+    import main
+    import indexnow
+    paths = [u for urls in main._sitemaps().values() for u, _ in urls]  # the prebuilt site map when there is one
+    indexnow.enqueue(paths)
+    print("queued:", len(paths), "| waiting:", db.one("SELECT COUNT(*) n FROM indexnow_queue")["n"])
+
+
 def export_free():
     """Write the free-source numbers made since a time, with their points and the search names of their subjects, to one file:
     the result of a run done on a copy of the database, to bring into the live one with import_free.
@@ -810,4 +842,4 @@ def snapshot():
 
 if __name__ == "__main__":
     db.init()
-    {"monitors": monitors, "build": build, "presets": presets, "seed": seed, "tick": tick, "rehold": rehold, "reset": reset, "curate": curate, "prewarm": prewarm, "yc": yc, "aggregates": aggregates, "free": free, "jobs": jobs, "round_history": round_history, "price_history": price_history, "archive_history": price_history, "periods": periods, "stocks": stocks, "growth": growth, "gsc": gsc, "gsc_pull": gsc_pull, "snapshot": snapshot, "requests": requests, "market_caps": market_caps, "cited_history": cited_history, "resource": resource, "create_numbers": create_numbers, "scout": scout, "export_free": export_free, "macro": macro, "registries": registries, "sectors": sectors, "import_free": import_free, "add_popular": add_popular, "yc_history": yc_history, "retire": retire, "period_history": period_history}[sys.argv[1]]()
+    {"monitors": monitors, "build": build, "presets": presets, "seed": seed, "tick": tick, "rehold": rehold, "reset": reset, "curate": curate, "prewarm": prewarm, "yc": yc, "aggregates": aggregates, "free": free, "jobs": jobs, "round_history": round_history, "price_history": price_history, "archive_history": price_history, "periods": periods, "stocks": stocks, "growth": growth, "gsc": gsc, "gsc_pull": gsc_pull, "snapshot": snapshot, "requests": requests, "market_caps": market_caps, "cited_history": cited_history, "resource": resource, "create_numbers": create_numbers, "scout": scout, "export_free": export_free, "registries": registries, "indexnow_all": indexnow_all, "fix_dates": fix_dates, "macro": macro, "sectors": sectors, "import_free": import_free, "add_popular": add_popular, "yc_history": yc_history, "retire": retire, "period_history": period_history}[sys.argv[1]]()

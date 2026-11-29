@@ -57,5 +57,35 @@ class PrebuiltTests(unittest.TestCase):
             self.assertIsNotNone(main._sitemaps())
 
 
+class IndexNowQueueTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        p = patch('db.DB_PATH', tmp.name + '/test.db'); p.start(); self.addCleanup(p.stop)
+        db.init()
+
+    def test_what_one_pass_cannot_send_waits_for_the_next(self):
+        import indexnow
+        db.run("INSERT INTO settings(k,v) VALUES('indexnow_at','2026-01-01T00:00:00Z')")
+        indexnow.enqueue([f"/c/x/n{i}" for i in range(25)])
+        sent = []
+        with patch.dict(os.environ, {"TALLY_INDEXNOW": "1"}), patch("indexnow.send", lambda paths: sent.append(list(paths)) or True), \
+             patch("indexnow.due", lambda since: []):
+            self.assertEqual(indexnow.flush(limit=10), 10)
+            self.assertEqual(indexnow.flush(limit=10), 10)
+            self.assertEqual(indexnow.flush(limit=10), 5)
+            self.assertEqual(indexnow.flush(limit=10), 0)
+        self.assertEqual(sum(len(x) for x in sent), 25)
+        self.assertEqual(len({p for x in sent for p in x}), 25)
+
+    def test_a_refused_notice_keeps_its_addresses(self):
+        import indexnow
+        db.run("INSERT INTO settings(k,v) VALUES('indexnow_at','2026-01-01T00:00:00Z')")
+        indexnow.enqueue(["/c/x/a", "/c/x/b"])
+        with patch.dict(os.environ, {"TALLY_INDEXNOW": "1"}), patch("indexnow.send", lambda paths: False), patch("indexnow.due", lambda since: []):
+            self.assertEqual(indexnow.flush(), 0)
+        self.assertEqual(db.one("SELECT COUNT(*) n FROM indexnow_queue")["n"], 2)
+
+
 if __name__ == "__main__":
     unittest.main()

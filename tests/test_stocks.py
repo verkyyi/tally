@@ -38,6 +38,7 @@ class MacroTests(unittest.TestCase):
         with patch("free_sources._get_csv", lambda url, ttl=0: rows):
             self.assertEqual([p[:2] for p in fs.history("free|fred|UNRATE")], [("2026-08-01", 4.3), ("2026-10-01", 4.1)])
             self.assertEqual(fs.read("free|fred|UNRATE")["value"], 4.1)
+            self.assertEqual(fs.read("free|fred|UNRATE")["as_of"], "2026-10-01T00:00:00Z")  # the period, not the day it was read
 
     def test_world_bank_years_and_everyday_country_names(self):
         d = [{"page": 1}, [{"date": "2025", "value": 5.0e12, "country": {"id": "DE"}, "indicator": {"value": "GDP (current US$)"}},
