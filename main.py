@@ -873,8 +873,12 @@ app.include_router(mcp_server.router(MCP_TOOLS, lambda name: fetched("mcp:" + na
 
 LLMS = f"""# Tally
 
-> A public record of numbers about companies and open-source projects (valuations, funding, plan prices, GitHub stars, downloads,
-> hiring, launches, batch sizes). Every number has its history and the page each value was read from. Free to use with a link back (CC BY 4.0, covering Tally's own compilation; facts are not claimed, and quoted text remains its source's).
+> A public record of numbers about companies, countries and open-source projects: listed companies' financials as filed with the
+> SEC (revenue, net income, operating income, R&D, cash flow, EPS, assets, equity, shares outstanding; 10-K and 10-Q, back to 2009),
+> private companies' valuations, funding rounds and hiring, economic indicators for 217 countries (World Bank: GDP, growth,
+> population, inflation, unemployment...) and US macro series (FRED: CPI, unemployment, the federal funds rate, mortgage rates,
+> Treasury yields, GDP), and open-source adoption (GitHub stars, npm / PyPI / crates.io downloads, Hugging Face models, Docker
+> Hub pulls). Rankings overall and within industries (https://tallycatalog.com/top). Every number has its history and the page each value was read from. Free to use with a link back (CC BY 4.0, covering Tally's own compilation; facts are not claimed, and quoted text remains its source's).
 > Tally records only what a source itself reported (an announcement, a filing, a price list, a registry count, a news report). It does not take
 > figures from company databases or estimate publishers. Corrections and removals are logged at {pp.SITE}/corrections
 
