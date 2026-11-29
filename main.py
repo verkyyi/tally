@@ -1217,8 +1217,9 @@ def _pair_key(a, b):
 def _indexed_pairs():
     """The comparisons offered to search engines: those people search for by name (CLASSIC) and those Google has already shown
     in the last four weeks. On 2026-11-29 Google had indexed one in five of the 1,661 comparisons made from likeness alone
-    ("discovered, currently not indexed" for most of the rest): they stay served, linked and followed, marked noindex."""
-    keys = {_pair_key(a, b) for a, b in CLASSIC}
+    ("discovered, currently not indexed" for most of the rest): they stay served, linked and followed, marked noindex. Listed
+    peers in an industry (_peer_pairs) are offered too: people search them head to head."""
+    keys = {_pair_key(a, b) for a, b in CLASSIC} | {_pair_key(a, b) for a, b in _peer_pairs()}
     for r in db.q("SELECT DISTINCT path FROM gsc_rows WHERE impressions>0 AND path LIKE '/vs/%' AND day>=?", (growth._ago(28),)):
         parts = r["path"].split("/")
         if len(parts) >= 4:
@@ -2007,6 +2008,45 @@ def _pairs0(per):
     return sorted(out)
 
 
+PEER_TOP, PEER_NEAR, PEER_SHARED = 50, 2, 6  # per industry: the largest companies paired, peers each, SEC figures both must have
+PEER_BY_ASSETS = ("banks", "insurance", "reits")  # industries sized by total assets: a bank's "revenue" is not its size
+PEER_HEAD = ("annual revenue", "annual net income", "total assets")  # the figures people search a head-to-head for: "x vs y revenue"
+SEC_FIGURES = tuple(what for what, *_ in free_sources.STOCK_NUMBERS)
+_peers_cache = {"at": 0.0, "rows": {}}
+
+
+def _peer_pairs():
+    """{(a, b): the PEER_HEAD figures both have}: listed companies people compare head to head ("visa vs mastercard"), offered
+    for the index beside CLASSIC. Comparisons picked by likeness alone were one in five indexed (2026-11-29); these are each
+    industry's largest companies, each beside the two nearest it in size. Worked out by prebuild.py from the rankings."""
+    return _kept(_peers_cache, "rows", 3600, _peer_pairs0, "peers")
+
+
+def _peer_pairs0():
+    import math
+    have = {}  # subject -> the SEC figures it has a value for, from the rankings (each holds every company with a value)
+    for n, sl, ts in _rankings():
+        if n in SEC_FIGURES:
+            for t in ts:
+                have.setdefault(pp.subject(t), set()).add(n)
+    out = {}
+    for title, gs, n, sl, rows in _sector_rankings():
+        if n != ("total assets" if gs in PEER_BY_ASSETS else "annual revenue"):
+            continue
+        ranked, seen = [], set()  # largest first, one place per company, sizes above zero
+        for t in rows:
+            s = pp.subject(t)
+            if s not in seen and t["value"] and t["value"] > 0:
+                seen.add(s)
+                ranked.append((s, math.log10(t["value"])))
+        for i, (a, va) in enumerate(ranked[:PEER_TOP]):
+            near = sorted(ranked[max(0, i - PEER_NEAR):i] + ranked[i + 1:i + 1 + PEER_NEAR], key=lambda x: (abs(x[1] - va), x[0]))[:PEER_NEAR]
+            for b, _ in near:
+                if len(have.get(a, set()) & have.get(b, set())) >= PEER_SHARED:
+                    out[tuple(sorted((a, b), key=pp.slug))] = tuple(k for k in PEER_HEAD if k in have[a] and k in have[b])
+    return dict(sorted(out.items()))
+
+
 def _changed():
     """{number id: the day it last took a new value}: what the site map tells crawlers, so a re-read that found nothing new is not news."""
     out = {r["id"]: (r["created_at"] or "")[:10] for r in db.q("SELECT id, created_at FROM metrics")}
@@ -2097,7 +2137,16 @@ def _sitemap_parts():
              if n >= CATALOG_VIEW_MIN and c != "other" and not (t and c and n in (views[(t, "")], views[("", c)]))]
     subjects = [(pp.subject_path(n), of(n)) for n in groups]
     shown = _indexed_pairs()
-    vs = [(pp.versus_path(a, b), max(of(a), of(b))) for a, b in _pairs() if _pair_key(a, b) in shown]
+    peers = _peer_pairs()
+    listed = sorted(set(_pairs()) | {p for p in peers if p[0] in groups and p[1] in groups})
+    vs = [(pp.versus_path(a, b), max(of(a), of(b))) for a, b in listed if _pair_key(a, b) in shown]
+    if peers:  # each listed pair's headline figures have their own pages too ("x vs y revenue"), checked as the page would be
+        titles = {r["id"]: r for r in db.q("SELECT id, title, company FROM metrics")}
+        own = lambda n: [(titles[i], None, 0) for i in groups.get(n, []) if i in titles]
+        for (x, y), kinds in peers.items():
+            if x in groups and y in groups:
+                rx, ry = own(x), own(y)
+                vs += [(pp.versus_kind_path(x, y, k), max(of(x), of(y))) for k in kinds if _of_kind(rx, x, pp.slug(k)) and _of_kind(ry, y, pp.slug(k))]
     names = _names_by_lower(groups)
     for x, y in CLASSIC:  # for the comparisons people search by name, each headline number has its own page
         if x.lower() in names and y.lower() in names:

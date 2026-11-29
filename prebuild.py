@@ -1,6 +1,6 @@
 """Work out the site-wide lists in a process of their own, and leave them where the web process reads them (main._prebuilt).
 
-Rankings (overall and within each industry), likeness between subjects, comparison pairs, the week's moves, each kind's comparable numbers, the year pages offered for indexing, the site
+Rankings (overall and within each industry), likeness between subjects, comparison pairs, listed peers, the week's moves, each kind's comparable numbers, the year pages offered for indexing, the site
 map and the subjects' types (taxonomy.py) each read every number. Inside the web process they competed with every page for the interpreter; at 37,000 numbers
 each took ten seconds or more. Here they are built one after another on a timer (infra: tally-prebuild.timer), at low
 priority, and each is written whole before it replaces the last (a reader never sees half a file).
@@ -51,6 +51,7 @@ def build():
     step("sectors", main._sector_rankings0, main._sectors_cache)
     step("alike", main._alike0, main._alike_cache)
     step("pairs", lambda: main._pairs0(3), main._pairs_cache)
+    step("peers", main._peer_pairs0, main._peers_cache)  # listed companies beside their industry's nearest in size, offered for the index
     step("week", lambda: pp.moved_page(*main._moved_this_week()))
     step("sitemap", main._shards)
     step("comparables", main._comparables_all)
