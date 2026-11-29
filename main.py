@@ -359,14 +359,19 @@ def featured(n=6):
     """The numbers on the landing page, chosen again every few minutes by what people are interested in now:
     how much the subject is being read about this week (interest.py), how many people opened or follow the number here,
     and whether it moved lately. Only numbers found by search and with a past to show; free-API numbers stay off the front."""
-    if time.time() - _featured["at"] < 300 and _featured["cards"]:
-        return _featured
+    _kept(_featured, "cards", 300, lambda: _featured0(n))  # the cards and their comparison, rebuilt off the request
+    return _featured
+
+
+def _featured0(n):
     import math
     week = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%d")
     views = {r["metric_id"]: r["n"] for r in db.q("SELECT metric_id, SUM(n) n FROM views WHERE day>=? GROUP BY metric_id", (week,))}
     moved = {r["metric_id"]: r["n"] for r in db.q("SELECT metric_id, COUNT(*) n FROM changes WHERE at>=? AND COALESCE(status,'accepted')='accepted' GROUP BY metric_id", (week,))}
-    rows = db.q("SELECT m.*, COUNT(o.id) pts, MIN(o.as_of) first FROM metrics m JOIN observations o ON o.metric_id=m.id AND o.seeded=0 AND o.value IS NOT NULL "
-                "WHERE COALESCE(m.skill,'') NOT LIKE 'free|%' GROUP BY m.id HAVING pts>=3")
+    # counted from the searched numbers' ids through the index: joined the other way round, it scanned every point (1.9 s at 1.2 million)
+    rows = db.q("SELECT m.*, s.pts, s.first FROM metrics m JOIN (SELECT metric_id, COUNT(*) pts, MIN(as_of) first FROM observations "
+                "WHERE metric_id IN (SELECT id FROM metrics WHERE COALESCE(skill,'') NOT LIKE 'free|%') AND seeded=0 AND value IS NOT NULL "
+                "GROUP BY metric_id HAVING pts>=3) s ON s.metric_id=m.id")
     scored = []
     for m in rows:
         heat, rising = interest.heat(pp.subject(m))
@@ -395,8 +400,8 @@ def featured(n=6):
         if len(two) == 2:
             compare = (two[0], tile(two[0], None), two[1], tile(two[1], None), kind)
             break
-    _featured.update(at=time.time(), cards=cards, compare=compare)
-    return _featured
+    _featured["compare"] = compare
+    return cards
 
 
 @app.get("/")
@@ -1038,7 +1043,7 @@ def _on_day(text):
 def _number_page(m, request, range, period):
     mid = m["id"]
     if _human(request):
-        db.run("INSERT INTO views(day,metric_id,n) VALUES(?,?,1) ON CONFLICT(day,metric_id) DO UPDATE SET n=n+1", (db.now()[:10], mid))
+        db.count("INSERT INTO views(day,metric_id,n) VALUES(?,?,1) ON CONFLICT(day,metric_id) DO UPDATE SET n=n+1", (db.now()[:10], mid))  # a counter: never waits on a busy database
     t = tile(m, None)
     pick, per = None, None
     if m.get("period"):  # a number counted per month or quarter: the page can show any period it has
@@ -1066,6 +1071,17 @@ def _number_page(m, request, range, period):
 _comparables = {}  # kind -> (when, the numbers of that kind with the longest histories)
 
 
+def _comparables_all(limit=8):
+    """{kind: the numbers of that kind with the longest histories}, for every kind at once (prebuild.py)."""
+    out = {}
+    for r in db.q("SELECT m.id, m.title, m.company, s.n FROM metrics m JOIN (SELECT metric_id, COUNT(*) n FROM observations WHERE seeded=0 AND value IS NOT NULL "
+                  "GROUP BY metric_id HAVING n>=2) s ON s.metric_id=m.id WHERE m.title LIKE '% · %' ORDER BY s.n DESC, m.id"):
+        rows = out.setdefault(r["title"].split(" · ", 1)[1], [])
+        if len(rows) < 4 * limit + 1:
+            rows.append(r)
+    return out
+
+
 def _comparable(m, limit=8):
     """Other subjects' numbers of the same kind (same words after the dot) that have a history to draw: [(metric, subject)].
     The list for a kind is worked out once every fifteen minutes: with a thousand listed companies filing the same figure,
@@ -1073,10 +1089,14 @@ def _comparable(m, limit=8):
     if " · " not in m["title"]:
         return []
     kind = m["title"].split(" · ", 1)[1]
+    pre = _prebuilt("comparables")
+    if pre is not None and kind in pre:
+        return [(r, pp.subject(r)) for r in pre[kind] if r["id"] != m["id"] and pp.subject(r) != pp.subject(m)][:limit]
     kept = _comparables.get((db.DB_PATH, kind))
     if not kept or time.time() - kept[0] > 900:
-        rows = db.q("SELECT m.id, m.title, m.company, COUNT(o.id) n FROM metrics m JOIN observations o ON o.metric_id=m.id AND o.seeded=0 AND o.value IS NOT NULL "
-                    "WHERE m.title LIKE ? GROUP BY m.id HAVING n>=2 ORDER BY n DESC, m.id LIMIT ?", ("% · " + kind, 4 * limit + 1))
+        rows = db.q("SELECT m.id, m.title, m.company, s.n FROM metrics m JOIN (SELECT metric_id, COUNT(*) n FROM observations WHERE metric_id IN "
+                    "(SELECT id FROM metrics WHERE title LIKE ?) AND seeded=0 AND value IS NOT NULL GROUP BY metric_id HAVING n>=2) s ON s.metric_id=m.id "
+                    "ORDER BY s.n DESC, m.id LIMIT ?", ("% · " + kind, 4 * limit + 1))
         kept = _comparables[(db.DB_PATH, kind)] = (time.time(), rows)
     return [(r, pp.subject(r)) for r in kept[1] if r["id"] != m["id"] and pp.subject(r) != pp.subject(m)][:limit]
 
@@ -1243,7 +1263,43 @@ def public_changes():
     return HTMLResponse(pp.changes_page(_major_changes(_public_ids())))
 
 
-def _kept(cache, field, ttl, build):
+_pre = {}  # name -> (file time, contents) of what prebuild.py last wrote
+
+
+def _prebuilt(name):
+    """What prebuild.py, a separate process on its own timer, last worked out for this list, or None when it has not (no
+    TALLY_PREBUILT_DIR, or no file yet). Building these lists inside the web process competed with every page for the
+    interpreter: at 37,000 numbers each took ten seconds or more. Read again only when the file changes."""
+    folder = os.environ.get("TALLY_PREBUILT_DIR", "")
+    if not folder:
+        return None
+    path = os.path.join(folder, name + ".pkl")
+    try:
+        at = os.stat(path).st_mtime
+    except OSError:
+        return None
+    hit = _pre.get(name)
+    if hit and hit[0] == at:
+        return hit[1]
+    import pickle
+    try:
+        with open(path, "rb") as f:
+            got = pickle.load(f)
+    except Exception:  # a half-written or older file: fall back to working it out here
+        return hit[1] if hit else None
+    _pre[name] = (at, got)
+    return got
+
+
+def _kept(cache, field, ttl, build, name=None):
+    if name:
+        got = _prebuilt(name)
+        if got is not None:
+            return got
+    return _kept_here(cache, field, ttl, build)
+
+
+def _kept_here(cache, field, ttl, build):
     """cache[field], worked out by build() at most every ttl seconds. Only the very first build is waited for; after that a stale
     copy is served while a new one is built on its own thread, one at a time. These are the site-wide lists (rankings, the
     week's moves, which companies are alike) whose cost grows with the catalog: at 16,000 numbers, a few seconds each."""
@@ -1295,7 +1351,7 @@ def _moved_this_week(limit=36):
 
 @app.get("/this-week")
 def public_week():
-    return HTMLResponse(_kept(_week, "html", 1800, lambda: pp.moved_page(*_moved_this_week())))  # it reads every number's history
+    return HTMLResponse(_kept(_week, "html", 1800, lambda: pp.moved_page(*_moved_this_week()), "week"))  # it reads every number's history
 
 
 @app.get("/feed.xml")
@@ -1308,7 +1364,7 @@ _ranks = {"at": 0.0, "rows": []}
 
 def _rankings():
     """Curated recipes with at least three companies that have a value: name, slug, ranked tiles. Kept for five minutes."""
-    return _kept(_ranks, "rows", 1800, _rankings0)  # a ranking moves when a figure is filed: half an hour is fresh enough, and each build costs seconds
+    return _kept(_ranks, "rows", 1800, _rankings0, "rankings")  # a ranking moves when a figure is filed: half an hour is fresh enough, and each build costs seconds
 
 
 def _rank_of(mid):
@@ -1322,6 +1378,9 @@ def _rank_of(mid):
 
 FILED = tuple(what for what, *_ in free_sources.STOCK_NUMBERS) + ("market capitalization",)  # every figure read from SEC filings ranks listed companies
 COUNTRY = tuple(what.lower() for _, what, *_ in free_sources.WORLD_BANK)  # every World Bank indicator ranks countries
+
+
+RANK_FIELDS = ("id", "title", "question", "unit", "value", "previous", "as_of", "live", "source_url", "_ipo", "_joins")
 
 
 def _rankings0():
@@ -1363,6 +1422,7 @@ def _rankings0():
             ts.sort(key=lambda t: -t["value"])
             out.append((names[tid], pp.slug(names[tid]), ts))
     free = ("github stars", "npm downloads, weekly", "pypi downloads, weekly")  # numbers anyone can get elsewhere go last
+    out = [(n, sl, [{k: t[k] for k in RANK_FIELDS if k in t} for t in ts]) for n, sl, ts in out]  # what a ranking shows: 62 MB with every sparkline, at 37,000 numbers
     return sorted(out, key=lambda x: (2 if x[0].lower() in free else 1 if x[0].lower() in FILED + COUNTRY else 0, -len(x[2])))  # the filings' figures after the private-company ones, which nobody else keeps
 
 
@@ -1406,9 +1466,16 @@ def _replay(sl, ts):
 SECTOR_MIN = 5  # companies an industry needs on a figure before it has its own ranking
 
 
+_sectors_cache = {"at": 0.0, "rows": []}
+
+
 def _sector_rankings():
     """[(industry title, industry slug, figure name, figure slug, ranked tiles)]: each figure filed with the SEC, ranked within
     each industry (free_sources.SECTORS) that has at least SECTOR_MIN companies on it ("largest banks by total assets")."""
+    return _kept(_sectors_cache, "rows", 1800, _sector_rankings0, "sectors")
+
+
+def _sector_rankings0():
     codes = {}
     for r in db.q("SELECT subject, sic FROM sectors"):
         codes[r["subject"]] = r["sic"]
@@ -1546,22 +1613,27 @@ def _alike():
     beside whichever comes first in the alphabet. Only the NEAR closest in size on each headline number are compared (with
     thousands of listed companies sharing the same fifteen figures, comparing every pair was millions of comparisons, nearly
     all kept); a subject with no headline number is compared with every other."""
-    return _kept(_alike_cache, "rows", 3600, _alike0)
+    return _kept(_alike_cache, "rows", 3600, _alike0, "alike")
 
 
 def _alike0():
     import bisect
     import math
     groups = pp.groups()
+    rows = {r["id"]: r for r in db.q("SELECT * FROM metrics")}  # read once: one query per number was most of the build
+    last = {}  # the latest value of the headline numbers only, each through the index (core.latest_obs)
+    for m in rows.values():
+        if pp.kind(m) in _HEAD:
+            last[m["id"]] = (core.latest_obs(m["id"]) or {}).get("value")
     kinds, head = {}, {}
     for n, ids in groups.items():
-        ms = [core.metric(i) for i in ids]
+        ms = [rows.get(i) for i in ids]
         kinds[n] = {pp.kind(m) for m in ms if m}
         head[n] = {}
         for m in ms:
             k = pp.kind(m) if m else ""
             if k in _HEAD and k not in head[n]:
-                v = (core.latest_obs(m["id"]) or {}).get("value")
+                v = last.get(m["id"])
                 if v and v > 0:
                     head[n][k] = math.log10(v)
     ladder = {k: sorted((h[k], n) for n, h in head.items() if k in h) for k in _HEAD}  # every subject on each headline number, by size
@@ -1595,7 +1667,7 @@ def _closest(name, limit, alike=None, _names=None):
 def _pairs(per=3):
     """Comparison pages worth listing: each subject with the few others most like it, and the comparisons people search for
     by name. One address per pair, names in alphabetical order. Kept for an hour."""
-    return _kept(_pairs_cache, "rows", 3600, lambda: _pairs0(per))
+    return _kept(_pairs_cache, "rows", 3600, lambda: _pairs0(per), "pairs")
 
 
 def _pairs0(per):
@@ -1633,6 +1705,9 @@ def _indexed_years():
     own, or one Google already shows. On 2026-11-26 year pages were 7,164 of the site map's 9,938 addresses, most of them one
     or two values long, while Google showed the whole site about a thousand times a day: thin pages spend the crawl and the
     site's standing. The others are still served, linked and followed, marked noindex. Kept for fifteen minutes."""
+    got = _prebuilt("years")
+    if got is not None:
+        return got
     if time.time() - _years["at"] < 900 and _years["at"]:
         return _years["set"]
     held = {r["id"] for r in db.q("SELECT id FROM metrics WHERE skill LIKE 'free|sec|%' AND created_at>=?", (_sec_years_held(),))}
@@ -1699,11 +1774,11 @@ def _sitemap_parts():
                 if _of_kind(rx, x, pp.slug(k)) and _of_kind(ry, y, pp.slug(k)):
                     vs.append((pp.versus_kind_path(x, y, k), max(of(x), of(y))))
     numbers = [(pp.number_path(m), changed.get(m["id"], "")) for m in db.q(f"SELECT id, title FROM metrics WHERE NOT ({core.FOLDED}) ORDER BY id")]
-    years = []
+    years, indexed = [], _indexed_years()
     many = {r["id"]: r["n"] for r in db.q("SELECT metric_id id, COUNT(DISTINCT substr(as_of,1,4)) n FROM observations WHERE seeded=0 AND value IS NOT NULL GROUP BY metric_id")}
     for r in db.q("SELECT o.metric_id id, substr(o.as_of,1,4) y, m.title, m.update_json FROM observations o JOIN metrics m ON m.id=o.metric_id "
                   f"WHERE o.seeded=0 AND o.value IS NOT NULL AND m.kind='direct' AND NOT ({core.FOLDED}) GROUP BY o.metric_id, y"):
-        if not publication.pending(r["id"]) and many.get(r["id"], 0) >= 2 and (r["y"] or "").isdigit() and (r["id"], int(r["y"])) in _indexed_years():  # each year of a number with a past is a page people look for ("langchain github stars 2024")
+        if not publication.pending(r["id"]) and many.get(r["id"], 0) >= 2 and (r["y"] or "").isdigit() and (r["id"], int(r["y"])) in indexed:  # each year of a number with a past is a page people look for ("langchain github stars 2024")
             years.append((f'{pp.number_path(r)}/{r["y"]}', changed.get(r["id"], "") if r["y"] == today[:4] else ""))
     return {"pages": urls, "subjects": subjects, "compare": vs, "numbers": numbers, "years": years}
 
@@ -1745,7 +1820,10 @@ def _rebuild_sitemaps():
 def _sitemaps():
     """The site map's files, rebuilt at most every fifteen minutes. Building them reads every number (13 seconds on the server at
     6,000 numbers), so once there is a copy, a stale one is served while a new one is built on its own thread: no crawler and
-    no page waits for it. Only the very first build after a start is waited for."""
+    no page waits for it. Only the very first build after a start is waited for. prebuild.py's copy, when there is one, wins."""
+    got = _prebuilt("sitemap")
+    if got is not None:
+        return got
     if not _sitemap["files"]:
         with _sitemap_lock:
             if not _sitemap["files"]:

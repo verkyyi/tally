@@ -116,6 +116,7 @@ MIGRATIONS = [
     "CREATE INDEX IF NOT EXISTS obs_metric ON observations(metric_id, as_of)",
     "CREATE INDEX IF NOT EXISTS changes_metric ON changes(metric_id, at)",
     "CREATE INDEX IF NOT EXISTS board_items_metric ON board_items(metric_id)",
+    "CREATE INDEX IF NOT EXISTS recipes_metric ON recipes(metric_id, version)",  # every number page reads its recipe: a scan of 37,000 rows each time
 ]
 
 
@@ -159,6 +160,16 @@ def q(sql, args=()):
 def one(sql, args=()):
     rows = q(sql, args)
     return rows[0] if rows else None
+
+
+def run_many(sql, rows):
+    """One statement over many rows, in one transaction (thousands of single writes each took a commit of their own)."""
+    c = conn()
+    try:
+        with c:
+            c.executemany(sql, rows)
+    finally:
+        c.close()
 
 
 def count(sql, args=()):
