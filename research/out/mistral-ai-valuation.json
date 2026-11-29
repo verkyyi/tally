@@ -1,0 +1,47 @@
+{
+ "request": "Mistral AI valuation",
+ "metric": "Post-money valuation in USD at each announced priced equity funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2023-06-13",
+   "date_precision": "day",
+   "value": 260000000,
+   "source_url": "https://finance.yahoo.com/news/mistral-ai-everything-know-openai-194318445.html",
+   "quote": "valued the startup at $260 million"
+  },
+  {
+   "date": "2023-12-11",
+   "date_precision": "day",
+   "value": 2000000000,
+   "source_url": "https://finance.yahoo.com/news/mistral-ai-everything-know-openai-194318445.html",
+   "quote": "at a reported valuation of $2 billion"
+  },
+  {
+   "date": "2024-06-11",
+   "date_precision": "day",
+   "value": 6200000000,
+   "source_url": "https://www.nbcnewyork.com/news/business/money-report/microsoft-backed-mistral-ai-raises-645-million-at-a-6-billion-valuation/5499756/",
+   "quote": "values Mistral AI at 5.8 billion euros, or about $6.2 billion"
+  },
+  {
+   "date": "2025-09-09",
+   "date_precision": "day",
+   "value": 13800000000,
+   "source_url": "https://www.cnbc.com/2025/09/09/ai-firm-mistral-valued-at-14-billion-as-asml-takes-major-stake.html",
+   "quote": "11.7 billion-euro ($13.8 billion) valuation"
+  },
+  {
+   "date": "2026-09-08",
+   "date_precision": "day",
+   "value": 24390000000,
+   "source_url": "https://techcrunch.com/2026/09/08/mistral-raises-e3b-as-sovereign-ai-becomes-big-business/",
+   "quote": "more than €21 billion (about $24.39 billion)"
+  }
+ ],
+ "notes": "Mistral announces rounds in EUR; USD values are the dollar figures printed by the cited outlet on the same page (their conversion at the time), not converted by us. Rounds: seed Jun 2023 (EUR 240M per press, $260M), Series A Dec 2023 ($2B reported, not company-confirmed), Series B Jun 2024 (EUR 5.8B, about $6.2B per CNBC source; some headlines round to $6B), Series C Sep 2025 (EUR 11.7B; outlets print $13.7B-$14B, CNBC body $13.8B used), Series D Sep 2026 (more than EUR 21B; TechCrunch about $24.39B, Reuters ~$24B). Feb 2024 Microsoft convertible was a Series A extension at unchanged valuation, not a separate point. No tender offers/secondaries with disclosed valuations found; none included. Jun-Jul 2026 'in talks' reports (EUR 20B / $23.15B) superseded by the closed Series D. Debt (Mar 2026 $830M) excluded. Importer dry run 2026-11-29: 5 of 5 points accepted.",
+ "failed_reason": "",
+ "searches": 5,
+ "pages_read": 4,
+ "minutes": 10
+}

@@ -1,0 +1,61 @@
+{
+ "request": "Perplexity valuation",
+ "metric": "Post-money valuation in USD at each announced or reported-closed equity funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2024-01-04",
+   "date_precision": "day",
+   "value": 520000000,
+   "source_url": "https://siliconangle.com/2024/12/18/perplexity-ai-gets-500m-funding-immediately-spends-buy-rag-startup-carbon/",
+   "quote": "valued at just $520 million"
+  },
+  {
+   "date": "2024-04-23",
+   "date_precision": "day",
+   "value": 1040000000,
+   "source_url": "https://www.dtnext.in/news/business/perplexity-turns-unicorn-after-raising-627-million-781073",
+   "quote": "at $1.04 billion valuation"
+  },
+  {
+   "date": "2024-06-30",
+   "date_precision": "month",
+   "value": 3000000000,
+   "source_url": "https://siliconangle.com/2024/12/18/perplexity-ai-gets-500m-funding-immediately-spends-buy-rag-startup-carbon/",
+   "quote": "growing its value to $3 billion by the end of June"
+  },
+  {
+   "date": "2024-12-18",
+   "date_precision": "day",
+   "value": 9000000000,
+   "source_url": "https://finance.yahoo.com/news/perplexity-reportedly-closed-500m-funding-221829950.html",
+   "quote": "valuing the startup at $9 billion"
+  },
+  {
+   "date": "2025-05-31",
+   "date_precision": "month",
+   "value": 14000000000,
+   "source_url": "https://techcrunch.com/2025/09/10/perplexity-reportedly-raised-200m-at-20b-valuation/",
+   "quote": "at a $14 billion valuation and led by Accel"
+  },
+  {
+   "date": "2025-07-31",
+   "date_precision": "month",
+   "value": 18000000000,
+   "source_url": "https://techcrunch.com/2025/09/10/perplexity-reportedly-raised-200m-at-20b-valuation/",
+   "quote": "raised $100 million at an $18 billion valuation"
+  },
+  {
+   "date": "2025-09-10",
+   "date_precision": "day",
+   "value": 20000000000,
+   "source_url": "https://techcrunch.com/2025/09/10/perplexity-reportedly-raised-200m-at-20b-valuation/",
+   "quote": "at a $20 billion valuation"
+  }
+ ],
+ "notes": "Post-money valuation at funding rounds; no tender offers/secondary sales included (none with a disclosed valuation found). Perplexity rarely announces valuations itself: Apr 2024 $1.04B was announced by the company (CEO post), the others are press reports of closed rounds (Bloomberg/The Information via TechCrunch, SiliconANGLE). Jan 2024 Series B ($73.6M) valuation $520M is reported; some outlets say $540M. Jun 2024 $3B (SoftBank Vision Fund 2) dated to end of June per SiliconANGLE. May 2025 $14B (Accel-led $500M) reported by WSJ as finalizing on 2025-05-12; exact close date not public, month precision. Jul 2025 $18B was a $100M extension reported by Bloomberg (month precision). Excluded: Aug 2026 talks at more than $30B with Nvidia (The Information/Reuters; no close confirmed by reputable press as of 2026-11-29); a 'Series E-6' early-2026 figure (~$21-22.6B) appears only on aggregators/secondary-market sites. Mar 2025 talks at $18B superseded by the $14B close. Latest confirmed valuation therefore remains $20B (Sep 2025). Importer dry run 2026-11-29: 7 of 7 points accepted.",
+ "failed_reason": "",
+ "searches": 7,
+ "pages_read": 6,
+ "minutes": 15
+}

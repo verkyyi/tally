@@ -1,0 +1,103 @@
+{
+ "request": "Anthropic run-rate revenue history",
+ "metric": "Anthropic annualized revenue run rate (run-rate revenue / annualized revenue), USD",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2024-01-01",
+   "date_precision": "day",
+   "value": 87000000,
+   "source_url": "https://www.anthropic.com/news/anthropic-expands-global-leadership-in-enterprise-ai-naming-chris-ciauri-as-managing-director-of",
+   "quote": "our run-rate revenue has grown from $87 million at the start of 2024"
+  },
+  {
+   "date": "2024-12-31",
+   "date_precision": "month",
+   "value": 1000000000,
+   "source_url": "https://www.cnbc.com/2025/01/22/google-agrees-to-new-1-billion-investment-in-anthropic.html",
+   "quote": "In December, Anthropic's revenue hit an annualized $1 billion"
+  },
+  {
+   "date": "2025-03-31",
+   "date_precision": "quarter",
+   "value": 2000000000,
+   "source_url": "https://www.cnbc.com/2025/05/16/anthropic-ai-credit-facility.html",
+   "quote": "Annualized revenue reached $2 billion in the first quarter, the company confirmed"
+  },
+  {
+   "date": "2025-05-30",
+   "date_precision": "day",
+   "value": 3000000000,
+   "source_url": "https://www.cnbc.com/2025/05/30/anthropic-hits-3-billion-in-annualized-revenue-on-business-demand-for-ai.html",
+   "quote": "Anthropic is making about $3 billion in annualized revenue"
+  },
+  {
+   "date": "2025-08-31",
+   "date_precision": "month",
+   "value": 5000000000,
+   "source_url": "https://www.anthropic.com/news/anthropic-raises-series-f-at-usd183b-post-money-valuation",
+   "quote": "By August 2025, just eight months later, our run-rate revenue reached over $5 billion"
+  },
+  {
+   "date": "2025-10-21",
+   "date_precision": "day",
+   "value": 7000000000,
+   "source_url": "https://www.anthropic.com/news/statement-dario-amodei-american-ai-leadership",
+   "quote": "with revenue growing from a $1B to $7B run rate over the last nine months"
+  },
+  {
+   "date": "2025-12-31",
+   "date_precision": "day",
+   "value": 9000000000,
+   "source_url": "https://www.anthropic.com/news/google-broadcom-partnership-compute",
+   "quote": "up from approximately $9 billion at the end of 2025"
+  },
+  {
+   "date": "2026-02-12",
+   "date_precision": "day",
+   "value": 14000000000,
+   "source_url": "https://www.anthropic.com/news/anthropic-raises-30-billion-series-g-funding-380-billion-post-money-valuation",
+   "quote": "Today, our run-rate revenue is $14 billion"
+  },
+  {
+   "date": "2026-03-03",
+   "date_precision": "day",
+   "value": 19000000000,
+   "source_url": "https://www.pymnts.com/news/artificial-intelligence/2026/enterprises-drive-anthropic-run-rate-revenue-to-19-billion/",
+   "quote": "run-rate revenue has topped $19 billion"
+  },
+  {
+   "date": "2026-04-06",
+   "date_precision": "day",
+   "value": 30000000000,
+   "source_url": "https://www.anthropic.com/news/google-broadcom-partnership-compute",
+   "quote": "Our run-rate revenue has now surpassed $30 billion"
+  },
+  {
+   "date": "2026-05-28",
+   "date_precision": "day",
+   "value": 47000000000,
+   "source_url": "https://www.anthropic.com/news/series-h",
+   "quote": "our run-rate revenue crossed $47 billion earlier this month"
+  },
+  {
+   "date": "2026-07-31",
+   "date_precision": "day",
+   "value": 65000000000,
+   "source_url": "https://www.cnbc.com/2026/08/17/anthropic-says-annualized-revenue-climbed-to-65-billion-in-july.html",
+   "quote": "annualized revenue run rate hit $65 billion at the end of July"
+  },
+  {
+   "date": "2026-10-31",
+   "date_precision": "day",
+   "value": 81000000000,
+   "source_url": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074338/anthropicpbc-sx1ax3.htm",
+   "quote": "Run-Rate Revenue was approximately $81 billion as of October 31, 2026"
+  }
+ ],
+ "notes": "Definition: annualized revenue run rate as stated by Anthropic or reported by press (Anthropic's S-1/A defines Run-Rate Revenue as trailing-28-day consumption fees x13 plus monthly subscription fees x12; not GAAP revenue, not a forecast). Calendar-year/recognized revenue and projections excluded. Approximate/threshold figures: Dec 2024 $1B (CNBC sources; Anthropic's Series F post says 'approximately $1 billion' at the beginning of 2025), Q1 2025 $2B (company-confirmed), May 2025 'about $3 billion' (sources), Aug 2025 'over $5 billion', Oct 2025 $7B (Amodei statement), end-2025 'approximately $9 billion', Mar 2026 'topped $19 billion' (PYMNTS citing Bloomberg sources), Apr 2026 'surpassed $30 billion', May 2026 'crossed $47 billion earlier this month' (dated to the May 28 announcement), Jul 2026 $65B (told to investors, CNBC confirmed), Oct 31 2026 'approximately $81 billion' (S-1/A No. 3). Values are the stated floor/approximate number. Left out: reported ~$4B in July 2025 (only paywalled The Information/Bloomberg), ~$100M in 2023 (paywalled), and the ~$71B at Sept 30 2026 (only derivable from '$81B, up $10 billion', not stated). Importer dry run 2026-11-29: 13 of 13 points accepted.",
+ "failed_reason": "",
+ "searches": 7,
+ "pages_read": 10,
+ "minutes": 20
+}

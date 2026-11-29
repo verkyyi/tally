@@ -1,0 +1,54 @@
+{
+ "request": "Revolut valuation",
+ "metric": "Revolut post-money valuation in USD at each announced funding round or employee secondary share sale",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2018-04-26",
+   "date_precision": "day",
+   "value": 1700000000,
+   "source_url": "https://www.cnbc.com/2018/04/26/revolut-raises-250-million-in-funding-at-1-point-7-billion-valuation.html",
+   "quote": "Revolut raised $250 million bringing its valuation to $1.7 billion"
+  },
+  {
+   "date": "2020-02-25",
+   "date_precision": "day",
+   "value": 5500000000,
+   "source_url": "https://www.cnbc.com/2020/02/24/fintech-firm-revolut-bags-500-million-in-funding-round-led-by-tcv.html",
+   "quote": "a fresh round of funding that values it at $5.5 billion"
+  },
+  {
+   "date": "2021-07-15",
+   "date_precision": "day",
+   "value": 33000000000,
+   "source_url": "https://www.cnbc.com/2021/07/15/digital-bank-revolut-valued-at-33-billion-in-new-funding-round.html",
+   "quote": "The round values Revolut at $33 billion"
+  },
+  {
+   "date": "2024-08-16",
+   "date_precision": "day",
+   "value": 45000000000,
+   "source_url": "https://www.cnbc.com/2024/08/16/british-fintech-revolut-valued-at-45-billion-in-secondary-share-sale.html",
+   "quote": "it was valued at $45 billion in a secondary share sale"
+  },
+  {
+   "date": "2025-11-24",
+   "date_precision": "day",
+   "value": 75000000000,
+   "source_url": "https://techcrunch.com/2025/11/24/revolut-hits-75b-valuation-in-new-capital-raise/",
+   "quote": "a share sale that values it at $75 billion"
+  },
+  {
+   "date": "2026-11-04",
+   "date_precision": "day",
+   "value": 115000000000,
+   "source_url": "https://www.finsmes.com/2026/11/revolut-closes-fundraising-establishing-115-billion-valuation.html",
+   "quote": "establishing a new company valuation of $115 billion USD"
+  }
+ ],
+ "notes": "Valuation as announced by Revolut (USD figures as stated by Revolut/press; no currency conversion). 2020-02-25 Series D (TCV) at $5.5B; the July 2020 $80M Series D extension was at the same valuation, so no separate point. 2021-07-15 Series E (SoftBank VF2, Tiger). 2024-08-16 and 2025-11-24 are secondary/employee share sales (tender-style, Revolut's 4th and 5th staff liquidity events per press); the 2026-11-04 'fundraising process' at $115B was largely a share sale with employee liquidity, amount of primary capital undisclosed. Revolut's own newsroom pages (revolut.com/news) state these figures but return HTTP 403 to automated readers, so press pages are used (FinSMEs page reproduces Revolut's release). Left out: 2015-2017 seed/Series A/B (valuations not stated in USD on pages opened); PitchBook's 'post-money $48B as of August 2025' (aggregator figure). Revolut remains private (IPO targeted 2028). Importer dry run 2026-11-29: 6 of 6 points accepted.",
+ "failed_reason": "",
+ "searches": 5,
+ "pages_read": 10,
+ "minutes": 10
+}

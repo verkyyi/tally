@@ -1,0 +1,96 @@
+{
+ "request": "Stripe valuation",
+ "metric": "Stripe post-money valuation at each announced funding round or tender offer",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2014-01-22",
+   "date_precision": "day",
+   "value": 1750000000,
+   "source_url": "https://techcrunch.com/2014/01/22/with-an-eye-to-international-growth-payments-company-stripe-raises-80m-from-peter-thiel-khosla-and-sequoia-at-a-1-25b-valuation/",
+   "quote": "more than $80 million in Series C funding, at a $1.75 billion valuation"
+  },
+  {
+   "date": "2014-12-02",
+   "date_precision": "day",
+   "value": 3500000000,
+   "source_url": "https://techcrunch.com/2014/12/02/stripe-3-5-billion/",
+   "quote": "The company’s valuation has increased to $3.5 billion"
+  },
+  {
+   "date": "2015-07-28",
+   "date_precision": "day",
+   "value": 5000000000,
+   "source_url": "https://techcrunch.com/2015/07/28/stripe-5-billion/",
+   "quote": "Stripe is now valued at $5 billion following its latest round of financing"
+  },
+  {
+   "date": "2016-11-25",
+   "date_precision": "day",
+   "value": 9200000000,
+   "source_url": "https://www.cnbc.com/2016/11/25/stripe-raises-150-million-more-at-a-9-billion-valuation.html",
+   "quote": "The round values the company at $9.2 billion after the cash infusion"
+  },
+  {
+   "date": "2018-09-26",
+   "date_precision": "day",
+   "value": 20000000000,
+   "source_url": "https://stripe.com/newsroom/news/stripe-accelerates-international-expansion",
+   "quote": "a $245 million round of new funding, valuing the company at $20 billion"
+  },
+  {
+   "date": "2019-01-30",
+   "date_precision": "day",
+   "value": 22500000000,
+   "source_url": "https://www.cnbc.com/2019/01/30/stripe-raises-100-million-from-tiger-global-at-22point5-billion-valuation.html",
+   "quote": "boosts Stripe’s valuation to $22.5 billion"
+  },
+  {
+   "date": "2019-09-19",
+   "date_precision": "day",
+   "value": 35000000000,
+   "source_url": "https://stripe.com/newsroom/news/stripe-expands-global-infrastructure-with-new-funding",
+   "quote": "at a new pre-money valuation of $35 billion"
+  },
+  {
+   "date": "2021-03-14",
+   "date_precision": "day",
+   "value": 95000000000,
+   "source_url": "https://stripe.com/newsroom/news/stripe-series-h",
+   "quote": "a $600 million (€500 million) funding round at a $95B (€80B) valuation"
+  },
+  {
+   "date": "2023-03-15",
+   "date_precision": "day",
+   "value": 50000000000,
+   "source_url": "https://stripe.com/newsroom/news/stripe-series-i-employee-liquidity",
+   "quote": "at a $50B (€47B) valuation"
+  },
+  {
+   "date": "2024-02-28",
+   "date_precision": "day",
+   "value": 65000000000,
+   "source_url": "https://stripe.com/newsroom/news/employee-liquidity-feb-2024",
+   "quote": "through a tender offer at a $65B (€60B) valuation"
+  },
+  {
+   "date": "2025-02-27",
+   "date_precision": "day",
+   "value": 91500000000,
+   "source_url": "https://stripe.com/newsroom/news/employee-liquidity-feb-2025",
+   "quote": "through a tender offer at a $91.5B (€87.3B) valuation"
+  },
+  {
+   "date": "2026-02-24",
+   "date_precision": "day",
+   "value": 159000000000,
+   "source_url": "https://stripe.com/newsroom/news/stripe-2025-update",
+   "quote": "through a tender offer at a $159B (€135B) valuation"
+  }
+ ],
+ "notes": "Post-money valuation set by each announced priced round or company-announced tender offer (2024-02-28, 2025-02-27 and 2026-02-24 points are employee tender offers, not primary rounds; 2023-03-15 Series I was raised largely for employee liquidity/tax withholding). Caveat: Stripe described the 2019-09-19 Series G figure as a $35B PRE-money valuation on a $250M raise (CNBC reported it as the valuation); the April 2020 $600M Series G extension was at the same terms and valuation, so no separate point. Left out: Sept 2025 $106.7B (Axios reported buyback talks at the company's 409A mark, no announced closed transaction); Nov 2026 WSJ report of tender talks above $200B (talks only, not closed); 2011-2012 seed/Series A-B valuations (no primary/press page opened). Stripe remains private as of 2026-11-29. Importer dry run 2026-11-29: 12 of 12 points accepted.",
+ "failed_reason": "",
+ "searches": 5,
+ "pages_read": 18,
+ "minutes": 15
+}

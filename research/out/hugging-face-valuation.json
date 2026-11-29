@@ -1,0 +1,26 @@
+{
+ "request": "Hugging Face valuation",
+ "metric": "Post-money valuation (USD) at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2022-05-09",
+   "date_precision": "day",
+   "value": 2000000000,
+   "source_url": "https://techcrunch.com/2022/05/09/hugging-face-reaches-2-billion-valuation-to-build-the-github-of-machine-learning/",
+   "quote": "Hugging Face is now worth $2 billion"
+  },
+  {
+   "date": "2023-08-24",
+   "date_precision": "day",
+   "value": 4500000000,
+   "source_url": "https://techcrunch.com/2023/08/24/hugging-face-raises-235m-from-investors-including-salesforce-and-nvidia/",
+   "quote": "values Hugging Face at $4.5 billion"
+  }
+ ],
+ "notes": "Valuation set by announced primary rounds: Series C ($100M, Lux Capital, May 2022) and Series D ($235M, Aug 2023). No tender offer or secondary sale has been publicly priced, so none are included. Earlier rounds (2019 $15M Series A, March 2021 $40M Series B) had no disclosed valuation (TechCrunch 2021 says only that it rose fivefold); a $446M Series B figure exists only on secondary-market data sites, so it is not used. Left out by definition: Nvidia's definitive agreement of 2026-09-02 to acquire Hugging Face (per Nvidia's 8-K, about $11.9 billion payable to stockholders plus up to about $1.0 billion in employee retention equity; reported as ~$13 billion; closing expected H1 2027, DOJ inquiring) -- an acquisition price, not a funding-round valuation; also the August 2026 reports of a sale exploration at $13 billion-plus. Importer dry run 2026-11-29: 2 of 2 points accepted (importer will not create a series with fewer than 3 dates).",
+ "failed_reason": "metric not published: only two funding rounds (2022, 2023) ever had a disclosed valuation; the 2026 Nvidia acquisition price is a different metric",
+ "searches": 4,
+ "pages_read": 5,
+ "minutes": 8
+}

@@ -1,0 +1,40 @@
+{
+ "request": "Cohere valuation",
+ "metric": "Post-money valuation (USD) at each announced funding round or extension",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2023-06-08",
+   "date_precision": "day",
+   "value": 2100000000,
+   "source_url": "https://techcrunch.com/2023/06/08/ai-startup-cohere-now-valued-at-over-2-1b-raises-270m/",
+   "quote": "AI startup Cohere, now valued at over $2.1B, raises $270M"
+  },
+  {
+   "date": "2024-07-22",
+   "date_precision": "day",
+   "value": 5500000000,
+   "source_url": "https://www.osler.com/en/about-us/representative-work/cohere-2/",
+   "quote": "raising US$500 million with a US$5.5-billion valuation"
+  },
+  {
+   "date": "2025-08-14",
+   "date_precision": "day",
+   "value": 6800000000,
+   "source_url": "https://cohere.com/blog/august-2025-funding-round",
+   "quote": "Cohere’s latest $500 million raise at a $6.8 billion valuation"
+  },
+  {
+   "date": "2025-09-24",
+   "date_precision": "day",
+   "value": 7000000000,
+   "source_url": "https://techcrunch.com/2025/09/24/cohere-hits-7b-valuation-a-month-after-its-last-raise-partners-with-amd/",
+   "quote": "bumping its valuation to $7 billion"
+  }
+ ],
+ "notes": "Valuation set by each announced primary round (Series C 2023, Series D 2024, August 2025 round and its September 2025 $100M extension); no tender offers or secondary sales have been publicly priced, so none are included. Series C: TechCrunch says 'over $2.1B' (a source put it at $2.1-2.2B); 2.1B recorded as the stated floor. Series A (2021, $40M) and Series B (Feb 2022, $125M, Tiger Global) had no disclosed valuation. Left out: the Series E initial close announced 2026-10-29 -- Cohere stated it only in Canadian dollars (a prospective C$35.7 billion valuation if the full up-to-C$7 billion target is raised), and the only USD figure (Bloomberg via Quartz, $20.5 billion) is pre-money ('before the new money is counted'), so it does not fit the USD post-money definition and was not converted. Earlier 'in talks' reports (Feb 2023 >$6B, June 2024 $5B, Sept 2026 $20B) are excluded in favor of announced figures. Importer dry run 2026-11-29: 4 of 4 points accepted.",
+ "failed_reason": "",
+ "searches": 5,
+ "pages_read": 10,
+ "minutes": 12
+}

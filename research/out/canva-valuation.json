@@ -1,0 +1,68 @@
+{
+ "request": "Canva valuation",
+ "metric": "Canva post-money valuation in USD at each announced funding round or secondary/employee share sale",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2018-01-08",
+   "date_precision": "day",
+   "value": 1000000000,
+   "source_url": "https://techcrunch.com/2018/01/08/new-sequoia-china-investment-values-australian-design-company-canva-at-1-billion/",
+   "quote": "New Sequoia China investment values Australian design company Canva at $1 billion"
+  },
+  {
+   "date": "2019-05-20",
+   "date_precision": "day",
+   "value": 2500000000,
+   "source_url": "https://techcrunch.com/2019/05/20/graphic-design-platform-canva-valued-at-2-5b-with-new-funds/",
+   "quote": "The round, which values the company at a massive $2.5 billion"
+  },
+  {
+   "date": "2019-10-16",
+   "date_precision": "day",
+   "value": 3200000000,
+   "source_url": "https://techcrunch.com/2019/10/16/canva-now-valued-at-3-2-billion-launches-an-enterprise-product/",
+   "quote": "raised an additional $85 million to bring its valuation to $3.2 billion"
+  },
+  {
+   "date": "2020-06-22",
+   "date_precision": "day",
+   "value": 6000000000,
+   "source_url": "https://techcrunch.com/2020/06/22/canva-raises-60-million-on-a-6-billion-valuation/",
+   "quote": "bringing its valuation to $6 billion"
+  },
+  {
+   "date": "2021-09-14",
+   "date_precision": "day",
+   "value": 40000000000,
+   "source_url": "https://techcrunch.com/2021/09/14/canva-raises-200-million-at-a-40-billion-valuation/",
+   "quote": "Canva is now valued at $40 billion"
+  },
+  {
+   "date": "2024-04-30",
+   "date_precision": "month",
+   "value": 26000000000,
+   "source_url": "https://www.cnbc.com/2024/05/14/canva-cnbc-disruptor-50.html",
+   "quote": "at a valuation of $26 billion, six months after a small secondary sale"
+  },
+  {
+   "date": "2024-10-31",
+   "date_precision": "month",
+   "value": 32000000000,
+   "source_url": "https://fortune.com/2025/08/22/canva-billionaire-founders-minting-overnight-millionaires-employee-share-sale/",
+   "quote": "valued at $32 billion after it sold an undisclosed number of shares last October"
+  },
+  {
+   "date": "2025-08-20",
+   "date_precision": "day",
+   "value": 42000000000,
+   "source_url": "https://finance.yahoo.com/news/canva-begins-employee-stock-sale-034229058.html",
+   "quote": "launched an employee stock sale that values the company at $42 billion"
+  }
+ ],
+ "notes": "USD valuations as reported (no currency conversion; Australian-dollar figures in local press ignored). 2018-2021 points are primary rounds; 2024-04 (about $1.5B secondary of early employee/backer shares; Forbes dates its completion to March 2024), 2024-10 (undisclosed secondary) and 2025-08-20 (employee share sale/tender led by Fidelity at $1,646.14/share, Reuters via Yahoo Finance) are secondary sales, not new capital. Left out: the early-2021 round at $15B (only an undated mention found: Fortune 'last raised at a $15 billion valuation'); a small ~Oct 2023 secondary 'at a similar valuation' (no figure); 2022 investor markdowns to ~$26B and 2026 VC marks/employee-share-plan valuations (not transactions); 2015-2016 pre-unicorn rounds (no page opened). Canva's own newsroom pages state several figures but return HTTP 403 to automated readers, so press pages are used. Canva remains private (no IPO as of 2026-11-29). Importer dry run 2026-11-29: 8 of 8 points accepted.",
+ "failed_reason": "",
+ "searches": 6,
+ "pages_read": 13,
+ "minutes": 12
+}

@@ -1,0 +1,47 @@
+{
+ "request": "Scale AI valuation",
+ "metric": "Scale AI post-money valuation at each announced funding round or strategic investment (USD)",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2019-08-05",
+   "date_precision": "day",
+   "value": 1000000000,
+   "source_url": "https://scale.com/blog/series-c",
+   "quote": "Scale has raised $100m at a valuation of over $1B"
+  },
+  {
+   "date": "2020-12-01",
+   "date_precision": "day",
+   "value": 3500000000,
+   "source_url": "https://scale.com/blog/series-d",
+   "quote": "Scale has raised $155M at a post-money valuation north of $3.5B"
+  },
+  {
+   "date": "2021-04-13",
+   "date_precision": "day",
+   "value": 7300000000,
+   "source_url": "https://fortune.com/2021/04/13/scale-ai-valuation-new-funding-fundraising-data-labeling-company-startups-vc/",
+   "quote": "has been valued at $7.3 billion in its latest funding round"
+  },
+  {
+   "date": "2024-05-21",
+   "date_precision": "day",
+   "value": 13800000000,
+   "source_url": "https://scale.com/blog/scale-ai-series-f",
+   "quote": "Scale has closed a $1B financing transaction at a $13.8B valuation"
+  },
+  {
+   "date": "2025-06-12",
+   "date_precision": "day",
+   "value": 29000000000,
+   "source_url": "https://scale.com/blog/scale-ai-announces-next-phase-of-company-evolution",
+   "quote": "values Scale at over $29 billion"
+  }
+ ],
+ "notes": "Valuation set by each announced financing (Series C 2019 through Meta's 2025 investment). No separately announced tender offer is in the record, so none are included. Series A/B (2017-2018) had no disclosed valuation. Series C is 'over $1B' and Series D 'north of $3.5B' in Scale's own posts; recorded at the stated floors. Series E: Scale's own post gives no figure (its X post said '$7B+'); the $7.3B is from Fortune on the announcement day. Series F ($13.8B) was a mix of primary and secondary. The Jun 12, 2025 point is Meta's investment of about $14.3B for a 49% non-voting stake; Scale said it 'values Scale at over $29 billion' (TechCrunch, Jun 13, 2025: 'values the startup at $29 billion'). Scale says the proceeds were partly distributed to shareholders, so it is not a conventional primary round. No priced round has been announced since. Importer dry run 2026-11-29: 5 of 5 points accepted.",
+ "failed_reason": "",
+ "searches": 4,
+ "pages_read": 10,
+ "minutes": 8
+}

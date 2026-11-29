@@ -1,0 +1,110 @@
+{
+ "request": "SpaceX valuation",
+ "metric": "SpaceX post-money valuation at each funding round, tender offer / insider share sale, merger and IPO pricing",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2015-01-20",
+   "date_precision": "day",
+   "value": 10000000000,
+   "source_url": "https://www.geekwire.com/2015/spacex-lands-1b-investment-google-fidelity-helping-fuel-seattle-based-satellite-venture/",
+   "quote": "puts the total valuation of SpaceX at $10 billion"
+  },
+  {
+   "date": "2020-08-31",
+   "date_precision": "month",
+   "value": 46000000000,
+   "source_url": "https://www.cnbc.com/2021/02/16/elon-musks-spacex-raised-850-million-at-419point99-a-share.html",
+   "quote": "SpaceX raised near $2 billion at a $46 billion valuation"
+  },
+  {
+   "date": "2021-02-16",
+   "date_precision": "day",
+   "value": 74000000000,
+   "source_url": "https://www.cnbc.com/2021/02/16/elon-musks-spacex-raised-850-million-at-419point99-a-share.html",
+   "quote": "sending the company's valuation to about $74 billion"
+  },
+  {
+   "date": "2021-10-08",
+   "date_precision": "day",
+   "value": 100300000000,
+   "source_url": "https://www.cnbc.com/2021/10/08/elon-musks-spacex-valuation-100-billion.html",
+   "quote": "The new valuation of $100.3 billion"
+  },
+  {
+   "date": "2022-05-31",
+   "date_precision": "month",
+   "value": 127000000000,
+   "source_url": "https://www.cnbc.com/2023/01/02/spacex-raising-750-million-at-137-billion-valuation-a16z-investing.html",
+   "quote": "was valued at $127 billion during an equity round in May"
+  },
+  {
+   "date": "2023-01-02",
+   "date_precision": "day",
+   "value": 137000000000,
+   "source_url": "https://www.cnbc.com/2023/01/02/spacex-raising-750-million-at-137-billion-valuation-a16z-investing.html",
+   "quote": "a new round of funding that values the company at $137 billion"
+  },
+  {
+   "date": "2023-07-13",
+   "date_precision": "day",
+   "value": 150000000000,
+   "source_url": "https://www.cnbc.com/2023/12/13/spacex-value-climbs-to-180-billion-higher-than-boeing-verizon.html",
+   "quote": "previous high of $150 billion, which the company hit through a July secondary sale"
+  },
+  {
+   "date": "2023-12-13",
+   "date_precision": "day",
+   "value": 180000000000,
+   "source_url": "https://www.cnbc.com/2023/12/13/spacex-value-climbs-to-180-billion-higher-than-boeing-verizon.html",
+   "quote": "SpaceX hit $180 billion based on an ongoing secondary share sale"
+  },
+  {
+   "date": "2024-06-30",
+   "date_precision": "month",
+   "value": 210000000000,
+   "source_url": "https://www.cnbc.com/2024/12/11/spacex-valuation-surges-to-350-billion-as-company-buys-back-stock.html",
+   "quote": "previous high of $210 billion, which the company hit through a June secondary share sale"
+  },
+  {
+   "date": "2024-12-11",
+   "date_precision": "day",
+   "value": 350000000000,
+   "source_url": "https://www.cnbc.com/2024/12/11/spacex-valuation-surges-to-350-billion-as-company-buys-back-stock.html",
+   "quote": "SpaceX hit $350 billion based on a secondary share sale"
+  },
+  {
+   "date": "2025-07-09",
+   "date_precision": "day",
+   "value": 400000000000,
+   "source_url": "https://www.business-standard.com/amp/world-news/spacex-eyes-share-sale-deals-valuation-likely-to-hit-around-400-billion-125070900343_1.html",
+   "quote": "valuation likely to hit around $400 billion"
+  },
+  {
+   "date": "2025-12-13",
+   "date_precision": "day",
+   "value": 800000000000,
+   "source_url": "https://www.cnbc.com/2025/12/13/musk-spacex-insider-share-sale-sets-800-billion-valuation.html",
+   "quote": "SpaceX insider share sale sets $800 billion valuation"
+  },
+  {
+   "date": "2026-02-02",
+   "date_precision": "day",
+   "value": 1250000000000,
+   "source_url": "https://www.cnbc.com/2026/02/03/muskonomy-shakeup-spacex-valuation-after-xai-merger-nears-tesla.html",
+   "quote": "SpaceX is valued at $1.25 trillion"
+  },
+  {
+   "date": "2026-06-11",
+   "date_precision": "day",
+   "value": 1770000000000,
+   "source_url": "https://www.cnbc.com/2026/06/11/spacex-raises-75-billion-in-record-setting-ipo-ahead-of-nasdaq-debut.html",
+   "quote": "The deal values SpaceX at $1.77 trillion"
+  }
+ ],
+ "notes": "Mostly tender offers / insider secondary sales (2021-10, 2023-07, 2023-12, 2024-06, 2024-12, 2025-07, 2025-12), plus primary equity rounds (2015-01 Google/Fidelity, 2020-08, 2021-02, 2022-05, 2023-01). SpaceX does not publish valuations; figures are CNBC/press reports of offer documents (several 'about'/'near' figures: 2021-02 about $74B, 2023-07 'near $150B', 2025-07 'around $400B' is Bloomberg's pre-pricing report syndicated by Business Standard; the sale was later priced at $212/share). Month-precision points (2020-08, 2022-05, 2024-06) are taken from later CNBC articles citing the earlier round. Definitional changes: 2026-02-02 point is the combined SpaceX+xAI after the all-stock merger ($1T SpaceX + $250B xAI), no longer SpaceX alone; SpaceX went public on Nasdaq (SPCX) on 2026-06-12, and the 2026-06-11 point is the IPO pricing ($135/share) valuation; the private-valuation series stops there (market cap thereafter, e.g. $2.1T at first-day close, is not included). Left out: pre-2015 rounds and 2017-2019 rounds (no primary/press page opened in budget); Dec 2022 tender at $77/share ('near $140 billion', approximate). Importer dry run 2026-11-29: 14 of 14 points accepted.",
+ "failed_reason": "",
+ "searches": 5,
+ "pages_read": 14,
+ "minutes": 15
+}

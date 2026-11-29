@@ -1,0 +1,47 @@
+{
+ "request": "Anthropic valuation",
+ "metric": "Anthropic post-money valuation at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2023-12-31",
+   "date_precision": "year",
+   "value": 4100000000,
+   "source_url": "https://www.cnbc.com/2023/12/21/openai-rival-anthropic-in-talks-to-raise-750-million-funding-round.html",
+   "quote": "the startup's $4.1 billion valuation earlier this year"
+  },
+  {
+   "date": "2025-03-03",
+   "date_precision": "day",
+   "value": 61500000000,
+   "source_url": "https://www.anthropic.com/news/anthropic-raises-series-e-at-usd61-5b-post-money-valuation",
+   "quote": "$61.5 billion post-money valuation"
+  },
+  {
+   "date": "2025-09-02",
+   "date_precision": "day",
+   "value": 183000000000,
+   "source_url": "https://www.anthropic.com/news/anthropic-raises-series-f-at-usd183b-post-money-valuation",
+   "quote": "This financing values Anthropic at $183 billion post-money."
+  },
+  {
+   "date": "2026-02-12",
+   "date_precision": "day",
+   "value": 380000000000,
+   "source_url": "https://www.anthropic.com/news/anthropic-raises-30-billion-series-g-funding-380-billion-post-money-valuation",
+   "quote": "valuing Anthropic at $380 billion post-money"
+  },
+  {
+   "date": "2026-05-28",
+   "date_precision": "day",
+   "value": 965000000000,
+   "source_url": "https://www.anthropic.com/news/series-h",
+   "quote": "valuing the company at $965 billion post-money"
+  }
+ ],
+ "notes": "Post-money valuation set by priced equity rounds announced by Anthropic (Series E-H, from Anthropic's own announcements); no tender offers are included (none announced with a distinct valuation). The 2023 point is CNBC's statement of the valuation from Anthropic's 2023 funding (Series C era; month not given on the page, so year precision). Left out: the Dec 2023/Feb 2024 Menlo-led $750M round (only 'in talks' reports of up to $18.4B, conflicting with NYT's ~$15B; no closed figure announced); the Nov 2025 Microsoft/Nvidia investment (~$350B implied valuation reported by press, not a priced round - that money went into the Series G); the Nov 19, 2026 Nasdaq IPO at $83/share (press gives only approximate valuations, ~$1.1T outstanding vs ~$1.5T diluted; after the IPO the relevant figure is market capitalization, a different metric). Importer dry run 2026-11-29: 5 of 5 points accepted.",
+ "failed_reason": "",
+ "searches": 4,
+ "pages_read": 7,
+ "minutes": 10
+}
