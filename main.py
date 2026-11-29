@@ -1651,10 +1651,23 @@ def _sitemap_body():
     return _urlset([u for urls in _shards().values() for u in urls])
 
 
+def _rebuild_sitemaps():
+    try:
+        _sitemap.update(files=_shards(), at=time.time())
+    finally:
+        _sitemap_lock.release()
+
+
 def _sitemaps():
-    with _sitemap_lock:  # building it reads every number and takes seconds: once every fifteen minutes, and never twice at a time
-        if time.time() - _sitemap["at"] > 900 or not _sitemap["files"]:
-            _sitemap.update(files=_shards(), at=time.time())
+    """The site map's files, rebuilt at most every fifteen minutes. Building them reads every number (13 seconds on the server at
+    6,000 numbers), so once there is a copy, a stale one is served while a new one is built on its own thread: no crawler and
+    no page waits for it. Only the very first build after a start is waited for."""
+    if not _sitemap["files"]:
+        with _sitemap_lock:
+            if not _sitemap["files"]:
+                _sitemap.update(files=_shards(), at=time.time())
+    elif time.time() - _sitemap["at"] > 900 and _sitemap_lock.acquire(blocking=False):  # never two builds at a time
+        threading.Thread(target=_rebuild_sitemaps, daemon=True).start()
     return _sitemap["files"]
 
 

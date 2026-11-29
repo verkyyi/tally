@@ -4,6 +4,7 @@ os.environ['TALLY_AUTOSYNC'] = '0'
 import base64
 import json
 import tempfile
+import time
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -156,6 +157,25 @@ class GrowthTests(unittest.TestCase):
         db.run("INSERT INTO settings(k,v) VALUES('sec_years_held_from','2026-12-01T00:00:00Z')")
         main._years.update(at=0.0)
         self.assertEqual(main._indexed_years(), {(1, 2024), (2, 2024)})
+
+    def test_a_stale_site_map_is_served_while_a_new_one_is_built(self):
+        import threading
+        started, release = threading.Event(), threading.Event()
+        def slow():
+            started.set(); release.wait(5)
+            return {"numbers-1": [("/c/x/new", "")]}
+        main._sitemap.update(at=0.0, files={"numbers-1": [("/c/x/old", "")]})
+        with patch("main._shards", slow):
+            self.assertIn("/c/x/old", str(main._sitemaps()))   # answered at once, from the old copy
+            self.assertTrue(started.wait(2))
+            self.assertIn("/c/x/old", str(main._sitemaps()))   # still building: no second build, no wait
+            release.set()
+            for _ in range(50):
+                if "/c/x/new" in str(main._sitemap["files"]):
+                    break
+                time.sleep(0.05)
+        self.assertIn("/c/x/new", str(main._sitemaps()))
+        main._sitemap.update(at=0.0, files={})
 
     def test_sitemap_does_not_list_what_robots_keeps_out(self):
         self.assertNotIn("/track<", main._sitemap_body())
