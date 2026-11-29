@@ -39,6 +39,7 @@ import lifecycle
 import demand
 import alerts
 import growth
+import i18n
 from starlette.concurrency import run_in_threadpool
 
 HERE = os.path.dirname(__file__)
@@ -119,6 +120,7 @@ async def count_visit(request: Request, call_next):
 def _count_visit(request, status):
     try:
         path = request.url.path
+        code = request.scope.get("tally_lang")  # /zh/top is counted as /zh/top, its group as /zh + the English page's group
         if request.method == "GET" and status == 200 and _DATA.search(path):
             bot = _bot(request.headers.get("user-agent", ""))  # which crawler or agent read a data address; people are not counted here
             if bot:
@@ -128,6 +130,8 @@ def _count_visit(request, status):
                     growth.land(db.now()[:10], path, "bot:" + bot)
         elif request.method == "GET" and status == 200 and not path.startswith(("/api/", "/static/")) and "." not in path.rsplit("/", 1)[-1]:
             group = "/n" if path.startswith("/c/") and path.count("/") == 3 else next((g.rstrip("/") for g in _GROUPS if path.startswith(g)), path)  # /c/<subject>/<number> is a number's page
+            if code:
+                group, path = f"/{code}{group}".rstrip("/") or "/", request.scope.get("tally_path") or path
             ua = request.headers.get("user-agent", "")
             bot = _bot(ua)
             if not bot:
@@ -416,10 +420,10 @@ def _featured0(n):
 @app.get("/")
 def landing():
     f = featured()
-    html = open(os.path.join(HERE, "static", "landing.html")).read()
-    return HTMLResponse(html.replace("<!--CARDS-->", "".join(pp.landing_card(c["m"], c["t"], c["pts"], c["rising"]) for c in f["cards"]))
+    html = pp.landing_template(open(os.path.join(HERE, "static", "landing.html")).read())
+    return HTMLResponse(pp.landing_finish(html.replace("<!--CARDS-->", "".join(pp.landing_card(c["m"], c["t"], c["pts"], c["rising"]) for c in f["cards"]))
                         .replace("<!--COMPARE-->", pp.landing_compare(*f["compare"]) if f["compare"] else "")
-                        .replace("<!--RANKS-->", "".join(f'<a href="/top/{sl}">{pp.esc(n)} <span>{pp.esc(pp.subject(ts[0]))} leads</span></a>' for n, sl, ts in _rankings()[:6])))
+                        .replace("<!--RANKS-->", "".join(f'<a href="/top/{sl}">{pp.esc(i18n.term(n))} <span>{pp.esc(pp.tr("{name} leads", name=pp.subject(ts[0])))}</span></a>' for n, sl, ts in _rankings()[:6]))))
 
 
 FILLER = {"the", "of", "a", "an", "how", "many", "much", "does", "do", "have", "has", "what", "is", "are", "for", "in", "at", "s", "count", "counts", "number", "numbers"}
@@ -2109,6 +2113,47 @@ def _gsc_totals():
             core.record_direct(core.metric(r["id"]), free_sources.read(f"free|tally|{what}"), "monitor")
 
 
+I18N_NUMBERS = int(os.environ.get("TALLY_I18N_NUMBERS", "2000"))
+_i18n_top = {"at": 0.0, "set": None, "db": None}
+
+
+def top_set():
+    """(number ids, subject slugs) whose pages have translations (i18n.py): the I18N_NUMBERS numbers people read most here
+    (views) and Google shows most (gsc_rows), over ninety days, the subjects of those numbers, and any subject page Google
+    shows. Site-wide: prebuilt (prebuild.py), else worked out here at most every half hour, off the request."""
+    got = _prebuilt("i18n")
+    if got is not None:
+        return got
+    if _i18n_top["db"] != db.DB_PATH:
+        _i18n_top.update(set=None, db=db.DB_PATH, at=0.0)
+    return _kept_here(_i18n_top, "set", 1800, _top_set0)
+
+
+def _top_set0():
+    _i18n_top["db"] = db.DB_PATH
+    since = (datetime.now(timezone.utc) - timedelta(days=90)).strftime("%Y-%m-%d")
+    groups = pp.groups()
+    whose = {i: name for name, ids in groups.items() for i in ids}  # only numbers with a page of their own (not a folded batch)
+    by_path = pp.paths()["by_path"]
+    score, shown = {}, set()
+    for r in db.q("SELECT metric_id, SUM(n) n FROM views WHERE day>=? GROUP BY metric_id", (since,)):
+        if r["metric_id"] in whose:
+            score[r["metric_id"]] = score.get(r["metric_id"], 0) + (r["n"] or 0)
+    for r in db.q("SELECT path, SUM(impressions) i, SUM(clicks) c FROM gsc_rows WHERE day>=? AND impressions>0 GROUP BY path", (since,)):
+        p = re.sub(r"^(/c/[^/]+/[^/]+)/\d{4}$", r"\1", r["path"] or "")  # a year page counts for its number
+        mid = by_path.get(p)
+        if mid in whose:
+            score[mid] = score.get(mid, 0) + (r["i"] or 0) + 10 * (r["c"] or 0)
+        elif p.count("/") == 2 and p.startswith("/c/"):
+            shown.add(p[3:])
+    ids = frozenset(sorted(score, key=lambda i: (-score[i], i))[:I18N_NUMBERS])
+    slugs = frozenset({pp.slug(whose[i]) for i in ids} | (shown & {pp.slug(n) for n in groups}))
+    return ids, slugs
+
+
+i18n.set_top(top_set)
+
+
 SHARD = 40000
 _sitemap = {"at": 0.0, "files": {}}
 _sitemap_lock = threading.Lock()
@@ -2173,12 +2218,20 @@ def _sitemap_parts():
                   f"WHERE o.seeded=0 AND o.value IS NOT NULL AND m.kind='direct' AND NOT ({core.FOLDED}) GROUP BY o.metric_id, y"):
         if not publication.pending(r["id"]) and many.get(r["id"], 0) >= 2 and (r["y"] or "").isdigit() and (r["id"], int(r["y"])) in indexed:  # each year of a number with a past is a page people look for ("langchain github stars 2024")
             years.append((f'{pp.number_path(r)}/{r["y"]}', changed.get(r["id"], "") if r["y"] == today[:4] else ""))
-    return {"pages": urls, "subjects": subjects, "compare": vs, "numbers": numbers, "years": years}
+    out = {"pages": urls, "subjects": subjects, "compare": vs, "numbers": numbers, "years": years}
+    ids, slugs = top_set()
+    by_path = pp.paths()["by_path"]
+    for code in i18n.OTHER:  # each language's pages in files of their own (pages-zh, subjects-zh, numbers-zh), so Search Console reports each
+        out[f"pages-{code}"] = [(i18n.prefixed(u, code), d) for u, d in urls if i18n.translated(u)]
+        out[f"subjects-{code}"] = [(i18n.prefixed(u, code), d) for u, d in subjects if u[3:] in slugs]
+        out[f"numbers-{code}"] = [(i18n.prefixed(u, code), d) for u, d in numbers if by_path.get(u) in ids]
+    return out
 
 
 def _urlset(urls):
-    return ('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-            + "".join(f"<url><loc>{pp.SITE}{pp.esc(u)}</loc>{f'<lastmod>{d}</lastmod>' if d else ''}</url>" for u, d in urls) + "</urlset>")
+    """A site map file. Every address with translations names each language version, its own included (i18n.sitemap_links)."""
+    return ('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'
+            + "".join(f"<url><loc>{pp.SITE}{pp.esc(u)}</loc>{f'<lastmod>{d}</lastmod>' if d else ''}{i18n.sitemap_links(u)}</url>" for u, d in urls) + "</urlset>")
 
 
 def _shards():
@@ -3011,3 +3064,6 @@ async def stripe_webhook(request: Request):
         if cust and sub and _stripe("GET", "/subscriptions/" + sub).get("status") == "canceled":
             db.run("UPDATE users SET plan='free' WHERE stripe_customer_id=?", (cust,))
     return {"received": True}
+
+
+app.add_middleware(i18n.LangPrefix)  # added last, so outermost: /zh/<page> reaches the English route for /<page> with the language set

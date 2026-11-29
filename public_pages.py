@@ -11,7 +11,9 @@ from datetime import datetime, timezone
 import brand
 import core
 import db
+import i18n
 import publication
+from i18n import t as tr
 
 SITE = "https://tallycatalog.com"
 CUR = {"usd": "$", "eur": "€", "gbp": "£"}
@@ -47,12 +49,12 @@ def fmt(v, unit):
     else:
         t = f"{v:,.2f}".rstrip("0").rstrip(".") if v != int(v) else f"{int(v):,}"
     cur = CUR[mt.group(1).lower()] if mt else ""
-    return ("-" + cur + t[1:] if cur and t.startswith("-") else cur + t), ((unit or "")[mt.end():] if mt else (unit or ""))
+    return ("-" + cur + t[1:] if cur and t.startswith("-") else cur + t), i18n.unit((unit or "")[mt.end():] if mt else (unit or ""))
 
 
 def when(iso):
     try:
-        return datetime.strptime(iso, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).strftime("%B %-d, %Y")
+        return i18n.date(datetime.strptime(iso, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc))
     except (TypeError, ValueError):
         return None
 
@@ -525,20 +527,45 @@ def share_bar(path, text):
             f'<a href="https://www.linkedin.com/sharing/share-offsite/?url={quote(url, safe="")}" target="_blank" rel="noopener">Share on LinkedIn</a></div>')
 
 
+def nav_links():
+    """The header's links, in the page's language."""
+    a = lambda href, label, bold=False: f'<a href="{href}" style="text-decoration:none{";font-weight:600" if bold else ""}">{esc(label)}</a>'
+    return "".join(a(h, tr(label)) for h, label in (("/companies", "Companies"), ("/countries", "Countries"), ("/states", "US states"), ("/projects", "Projects"),
+                                                     ("/models", "AI models"), ("/numbers", "All numbers"))) + a("/app", tr("Your board"), True)
+
+
+def footer():
+    links = " · ".join(f'<a href="{h}">{esc(tr(label))}</a>' for h, label in (
+        ("/numbers", "All numbers"), ("/companies", "Companies"), ("/countries", "Countries"), ("/states", "US states"), ("/projects", "Projects"), ("/models", "AI models"),
+        ("/top", "Rankings"), ("/this-week", "This week"), ("/changes", "What changed"), ("/findings", "Findings"), ("/coverage", "Coverage"), ("/corrections", "Corrections"),
+        ("/growth", "Growth"), ("/privacy", "Privacy"), ("/terms", "Terms")))
+    said = tr('The record is free to use with a link back ({cc}, for the compilation Tally makes: {covers}); every number has a JSON and a CSV address, see {llms}, or take the whole record from the {dataset}. '
+              'Tally keeps a running tally of the outside world. Every number shows its evidence; when a value is not on the page, Tally says "no value yet".',
+              cc='<a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>', covers=f'<a href="/terms#data">{esc(tr("what that covers"))}</a>',
+              llms='<a href="/llms.txt">llms.txt</a>', dataset=f'<a href="https://github.com/verkyyi/tally-data" rel="noopener">{esc(tr("open dataset"))}</a>')
+    units = f' <span class="units">{esc(tr("Values keep their short form in every language: K thousand, M million, B billion (10^9), T trillion (10^12)."))}</span>' if i18n.lang() != i18n.DEFAULT else ""
+    return f'<footer>{said}{units} ·\n{links}</footer>'
+
+
 def shell(title, desc, path, body, ld=None, image="/static/img/board.png"):
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{esc(title)}</title><meta name="description" content="{esc(desc)}"><link rel="canonical" href="{SITE}{esc(path)}">
+    """A whole page. path is the English address; in another language the page is served, canonical and linked under that
+    language's prefix, with every language version named as an alternate (i18n.py)."""
+    code = i18n.lang()
+    meta = i18n.META[code]
+    canon = SITE + i18n.prefixed(path)
+    out = f"""<!doctype html><html lang="{meta["html_lang"]}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(title)}</title><meta name="description" content="{esc(desc)}"><link rel="canonical" href="{esc(canon)}">{i18n.alternates(path)}
 <link rel="icon" href="/static/img/logo.svg?v=3" type="image/svg+xml"><link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32.png?v=3"><link rel="apple-touch-icon" href="/static/img/favicon-180.png?v=3">
-<meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:type" content="website">
-<meta property="og:url" content="{SITE}{esc(path)}"><meta property="og:image" content="{SITE}{esc(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:type" content="website"><meta property="og:locale" content="{meta["og_locale"]}">
+<meta property="og:url" content="{esc(canon)}"><meta property="og:image" content="{SITE}{esc(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 {f'<script type="application/ld+json">{ld}</script>' if ld else ''}<style>{CSS}</style></head><body><div class="wrap">
 <header style="gap:14px;flex-wrap:wrap"><a class="brand" href="/"><img src="/static/img/logo.svg" alt="" width="30" height="30">Tally</a>
-<div class="sbox"><input type="search" data-suggest autocomplete="off" placeholder="Search a number" aria-label="Search a number"></div>
-<nav style="display:flex;gap:16px;flex-wrap:wrap;justify-content:flex-end;font-size:15px"><a href="/companies" style="text-decoration:none">Companies</a><a href="/countries" style="text-decoration:none">Countries</a><a href="/states" style="text-decoration:none">US states</a><a href="/projects" style="text-decoration:none">Projects</a><a href="/models" style="text-decoration:none">AI models</a><a href="/numbers" style="text-decoration:none">All numbers</a><a href="/app" style="text-decoration:none;font-weight:600">Your board</a></nav></header>
+<div class="sbox"><input type="search" data-suggest autocomplete="off" placeholder="{esc(tr("Search a number"))}" aria-label="{esc(tr("Search a number"))}"></div>
+<nav style="display:flex;gap:16px;flex-wrap:wrap;justify-content:flex-end;align-items:center;font-size:15px">{nav_links()}<!--LANGS--></nav></header>
 {body}
-<script src="/static/pub.js?v=15" defer></script>
-<footer>The record is free to use with a link back (<a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>, for the compilation Tally makes: <a href="/terms#data">what that covers</a>); every number has a JSON and a CSV address, see <a href="/llms.txt">llms.txt</a>, or take the whole record from the <a href="https://github.com/verkyyi/tally-data" rel="noopener">open dataset</a>. Tally keeps a running tally of the outside world. Every number shows its evidence; when a value is not on the page, Tally says "no value yet". ·
-<a href="/numbers">All numbers</a> · <a href="/companies">Companies</a> · <a href="/countries">Countries</a> · <a href="/states">US states</a> · <a href="/projects">Projects</a> · <a href="/models">AI models</a> · <a href="/top">Rankings</a> · <a href="/this-week">This week</a> · <a href="/changes">What changed</a> · <a href="/findings">Findings</a> · <a href="/coverage">Coverage</a> · <a href="/corrections">Corrections</a> · <a href="/growth">Growth</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer></div></body></html>"""
+{i18n.js()}<script src="/static/pub.js?v=16" defer></script>
+{footer()}</div></body></html>"""
+    return i18n.localize(out).replace("<!--LANGS-->", i18n.switcher(path), 1)
 
 
 _PATHS = {"at": 0.0, "by_id": {}, "by_path": {}}
@@ -823,6 +850,29 @@ def landing_card(m, t, pts, rising=False, chip=None):
         "its entries, each with a link" if m["kind"] == "count" else re.sub(r"^www\.", "", (m.get("source_url") or "").split("/")[2]) if (m.get("source_url") or "").count("/") >= 2 else "its source")
     return (f'<a class="num" href="{number_path(m)}"><b>{esc(m["title"])}{"<i>in the news</i>" if rising else ""}</b><div class="v">{esc(txt)}<small>{esc(unit)}</small>{chip if chip is not None else move_chip(pts, t["unit"])}</div>{svg}'
             f'<div class="m">{fresh(m.get("last_checked_at"), m.get("read_failures"), core.read_every(m))}<span>{esc(src)}</span></div></a>')
+
+
+def landing_template(html):
+    """The home page's fixed text (static/landing.html) in the page's language: each sentence of it is an entry of the
+    catalog's "landing" part, replaced whole, before the cards (data) go in."""
+    code = i18n.lang()
+    if code == i18n.DEFAULT:
+        return html
+    for en, there in i18n.CATALOGS[code].get("landing", {}).items():
+        html = html.replace(en, there)
+    return html
+
+
+def landing_finish(html):
+    """The home page's language: its lang, canonical address and alternates, the language links, the script's strings, and
+    its own links pointing at their versions in the language."""
+    code, meta = i18n.lang(), i18n.META[i18n.lang()]
+    html = html.replace('<link rel="canonical" href="https://tallycatalog.com/">',
+                        f'<link rel="canonical" href="{SITE}{i18n.prefixed("/")}">{i18n.alternates("/")}<meta property="og:locale" content="{meta["og_locale"]}">', 1)
+    html = html.replace('<script src="/static/pub.js', i18n.js() + '<script src="/static/pub.js', 1)
+    if code != i18n.DEFAULT:
+        html = i18n.localize(html.replace('<html lang="en">', f'<html lang="{meta["html_lang"]}">', 1))
+    return html.replace('<a class="in" href="/app">', i18n.switcher("/") + '<a class="in" href="/app">', 1)
 
 
 def landing_compare(a, ta, b, tb, kind):
