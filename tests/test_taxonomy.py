@@ -116,3 +116,12 @@ class ProvenanceTests(unittest.TestCase):
         self.assertEqual(tx.provenance("free|hf|Qwen/Qwen3-8B|likes"), "Hugging Face total")
         self.assertEqual(tx.provenance("valuation", None, "2026-11-02T10:00:00Z", "https://www.techcrunch.com/x"), "techcrunch.com Nov 2026")
         self.assertIsNone(tx.provenance("", None, None, None))
+
+
+class RegionTests(unittest.TestCase):
+    def test_regions_by_iso_code(self):
+        self.assertEqual(tx.REGIONS["DEU"], "Europe & Central Asia")
+        self.assertEqual(tx.REGIONS["USA"], "North America")
+        self.assertEqual(tx.REGIONS["IND"], "South Asia")
+        self.assertEqual(tx.REGIONS["EGY"], "Middle East & North Africa")
+        self.assertEqual(len(tx.REGIONS), 217)

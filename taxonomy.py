@@ -45,6 +45,20 @@ _CAT = (("adoption", re.compile(r"\bstars?\b|downloads|\blikes\b|\bpulls\b|insta
                                r"exports|imports|payroll|jobless|housing|money supply|saving|retail sales|industrial production|productivity|credit", re.I)))
 
 
+# The World Bank's regions, as its country list (api.worldbank.org/v2/country) gives them, by ISO 3166 alpha-3 code. Its
+# countries keep their region for years; read once on 2026-11-29 rather than on every start. The Bank's own name for the
+# Middle East region also lists Afghanistan and Pakistan; the shorter one reads better beside a country.
+_REGION_CODES = {
+    'East Asia & Pacific': "ASM AUS BRN CHN FJI FSM GUM HKG IDN JPN KHM KIR KOR LAO MAC MHL MMR MNG MNP MYS NCL NRU NZL PHL PLW PNG PRK PYF SGP SLB THA TLS TON TUV VNM VUT WSM",
+    'Europe & Central Asia': "ALB AND ARM AUT AZE BEL BGR BIH BLR CHE CHI CYP CZE DEU DNK ESP EST FIN FRA FRO GBR GEO GIB GRC GRL HRV HUN IMN IRL ISL ITA KAZ KGZ LIE LTU LUX LVA MCO MDA MKD MNE NLD NOR POL PRT ROU RUS SMR SRB SVK SVN SWE TJK TKM TUR UKR UZB XKX",
+    'Latin America & Caribbean': "ABW ARG ATG BHS BLZ BOL BRA BRB CHL COL CRI CUB CUW CYM DMA DOM ECU GRD GTM GUY HND HTI JAM KNA LCA MAF MEX NIC PAN PER PRI PRY SLV SUR SXM TCA TTO URY VCT VEN VGB VIR",
+    'Middle East & North Africa': "AFG ARE BHR DJI DZA EGY IRN IRQ ISR JOR KWT LBN LBY MAR MLT OMN PAK PSE QAT SAU SYR TUN YEM",
+    'North America': "BMU CAN USA",
+    'South Asia': "BGD BTN IND LKA MDV NPL",
+    'Sub-Saharan Africa': "AGO BDI BEN BFA BWA CAF CIV CMR COD COG COM CPV ERI ETH GAB GHA GIN GMB GNB GNQ KEN LBR LSO MDG MLI MOZ MRT MUS MWI NAM NER NGA RWA SDN SEN SLE SOM SSD STP SWZ SYC TCD TGO TZA UGA ZAF ZMB ZWE",
+}
+REGIONS = {code: region for region, codes in _REGION_CODES.items() for code in codes.split()}
+
 def source(skill):
     """The public source a number is read from, from its skill: 'free|sec|0000320193|…' -> 'sec'. None for a researched number."""
     parts = (skill or "").split("|")
@@ -105,6 +119,8 @@ def _attributes(kind, numbers, ticker=None, sector=None):
         iso = next((s.split("|")[3] for s, _, _ in numbers if source(s) == "wb" and len(s.split("|")) > 3), None)
         if iso:
             out["iso"] = iso
+            if iso in REGIONS:
+                out["region"] = REGIONS[iso]
     elif kind in ("project", "model"):
         seen = {}
         for s, _, _ in numbers:

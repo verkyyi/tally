@@ -1508,7 +1508,53 @@ def industry_block(name, ind):
             + (f'<p class="meta">Similar in size: {peers}</p>' if peers else ""))
 
 
-def subject_page(name, tiles, metrics=None, series=None, rivals=(), ticker=None, industry=None):
+HUB_OF = {"listed": "companies", "private": "companies", "country": "countries", "project": "projects", "model": "models"}
+_REPO_URL = {"GitHub": "https://github.com/{}", "npm": "https://www.npmjs.com/package/{}", "PyPI": "https://pypi.org/project/{}/",
+             "crates.io": "https://crates.io/crates/{}", "Docker Hub": "https://hub.docker.com/r/{}", "Hugging Face": "https://huggingface.co/{}"}
+
+
+def annual_form(series):
+    """The SEC form a listed company files its annual report on (10-K, or 20-F / 40-F for a foreign issuer), from its points;
+    the quarterly 10-Q when that is all there is."""
+    seen = [f for pts in series.values() for p in pts[-3:] if (f := filing(p.get("note")))]
+    return next((f for f in ("10-K", "20-F", "40-F") if f in seen), "10-Q" if "10-Q" in seen else None)
+
+
+def type_header(name, info, series=None):
+    """The line under a subject's name: a badge saying what it is (linking to the hub of its kind), then what identifies it:
+    ticker, industry and filing form; region and ISO code; repository and registry."""
+    import taxonomy as tx
+    if not info:
+        return ""
+    k = info["type"]
+    badge = f'<span class="tbadge tb-{esc(k)}">{esc(tx.TYPE_LABEL[k])}</span>'
+    if k in HUB_OF:
+        badge = f'<a href="/{HUB_OF[k]}" style="text-decoration:none">{badge}</a>'
+    bits = []
+    if k == "listed":
+        if info.get("ticker"):
+            bits.append(f'Ticker <b>{esc(info["ticker"])}</b>')
+        if info.get("industry"):
+            bits.append(esc(info["industry"]))
+        form = annual_form(series or {})
+        if form:
+            bits.append(f'Files {"annual reports" if form != "10-Q" else "quarterly reports"} on Form {esc(form)} with the SEC')
+    elif k == "country":
+        bits += [esc(x) for x in (info.get("region"), info.get("iso") and f'ISO {info["iso"]}') if x]
+    elif k in ("project", "model") and info.get("registry"):
+        repo, reg = info.get("repo"), info["registry"]
+        url = _REPO_URL.get(reg, "").format(repo) if repo else ""
+        bits.append(f'<a href="{esc(url)}" rel="noopener">{esc(repo)}</a> on {esc(reg)}' if url else esc(reg))
+        if info.get("also"):
+            bits.append("also " + ", ".join(esc(x) for x in info["also"]))
+    css = ('<style>.thead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:4px 0 0;font-size:15px;color:#475467}.thead b{color:var(--ink)}'
+           '.tbadge{display:inline-block;font:600 12px var(--mono);letter-spacing:.04em;text-transform:uppercase;padding:4px 9px;border-radius:7px;background:#eef0f4;color:#475467}'
+           '.tb-listed{background:#e8efff;color:#2f5bff}.tb-private{background:#f3eaff;color:#7a3ff2}.tb-country{background:#e6f6ee;color:#0a8f5b}'
+           '.tb-project{background:#fff1e6;color:#c4520a}.tb-model{background:#fdeaf1;color:#c4255c}</style>')
+    return f'{css}<p class="thead">{badge}{"".join(f"<span>{b}</span>" for b in bits)}</p>'
+
+
+def subject_page(name, tiles, metrics=None, series=None, rivals=(), ticker=None, industry=None, info=None):
     have = [t for t in tiles if t["value"] is not None]
     bits = []
     for t in have[:4]:
@@ -1516,22 +1562,24 @@ def subject_page(name, tiles, metrics=None, series=None, rivals=(), ticker=None,
         bits.append(f'{t["title"].split(" · ")[-1]} {txt}{" " + unit if unit else ""}')
     title = f"{name}{f' ({ticker})' if ticker else ''}: {', '.join(x.split(' · ')[-1] for x in [t['title'] for t in tiles][:4])} | Tally"
     desc = f"{name} in numbers: {'; '.join(bits)}. Each with its source and history, kept current on Tally." if bits else f"Numbers Tally tracks about {name}, each with its source."
-    chip = f'<span style="font:500 16px var(--mono);color:var(--mute);letter-spacing:0;border:1px solid var(--line);border-radius:7px;padding:3px 8px">{esc(ticker)}</span>' if ticker else ""
+    chip = f'<span style="font:500 16px var(--mono);color:var(--mute);letter-spacing:0;border:1px solid var(--line);border-radius:7px;padding:3px 8px">{esc(ticker)}</span>' if ticker and not info else ""  # the line under the name says it otherwise
     series = series or {}
     order = sorted(tiles, key=lambda t: (-min(len(series.get(t["id"], [])), 3), t["value"] is None))
     card = lambda t: landing_card(metrics[t["id"]], t, series.get(t["id"], [])) if t["value"] is not None and metrics and t["id"] in metrics else tile_link(t)
-    by = {}
-    for t in order:
-        by.setdefault(category(metrics[t["id"]]) if metrics and t["id"] in metrics else "Other", []).append(t)
+    import taxonomy as tx
+    by, country = {}, (info or {}).get("type") == "country"
+    for t in order:  # the same categories as the catalog's filters: Financials, Valuation & funding, Hiring, … Economy
+        by.setdefault(tx.CATEGORY_LABEL[tx.category(t["title"], country)], []).append(t)
+    groups = [label for _, label in tx.CATEGORIES]
     if len(tiles) >= 6 and len(by) > 1:  # a long board is read by what its numbers are about
-        jump = " · ".join(f'<a href="#{slug(g)}">{g} <span style="color:#667085">{len(by[g])}</span></a>' for g in GROUPS if g in by)
-        cards = f'<p class="meta" style="margin:0 0 4px">{jump}</p>' + "".join(f'<h2 id="{slug(g)}" style="margin:26px 0 10px">{g}</h2><div class="cards">{"".join(card(t) for t in by[g])}</div>' for g in GROUPS if g in by)
+        jump = " · ".join(f'<a href="#{slug(g)}">{esc(g)} <span style="color:#667085">{len(by[g])}</span></a>' for g in groups if g in by)
+        cards = f'<p class="meta" style="margin:0 0 4px">{jump}</p>' + "".join(f'<h2 id="{slug(g)}" style="margin:26px 0 10px">{esc(g)}</h2><div class="cards">{"".join(card(t) for t in by[g])}</div>' for g in groups if g in by)
         cards = f'</div>{cards}<div>'
     else:
         cards = "".join(card(t) for t in order)
     charted = sum(1 for t in tiles if len(series.get(t["id"], [])) >= 2)
     body = (f'<div class="crumb"><a href="/numbers">Numbers</a> / {esc(name)}</div><h1 style="display:flex;align-items:center;gap:14px"><img src="/logo/{slug(name)}.png" alt="" width="44" height="44" style="border-radius:11px;background:#fff;border:1px solid #e1e4ea" onerror="this.remove()">{esc(name)} in numbers{chip}</h1>'
-            f'<p class="q">{len(tiles)} numbers about {esc(name)}{f", {charted} with a history to chart" if charted else ""}. Each opens to its evidence, its past and its source.</p>'
+            f'{type_header(name, info, series)}<p class="q">{len(tiles)} numbers about {esc(name)}{f", {charted} with a history to chart" if charted else ""}. Each opens to its evidence, its past and its source.</p>'
             f'{share_bar(subject_path(name), f"{name} in numbers: " + "; ".join(bits[:3]))}'
             + (f'<p class="meta" style="margin-top:12px">Compare side by side: ' + " · ".join(f'<a href="{versus_path(name, r)}"><b>{esc(name)} vs {esc(r)}</b></a>' for r in rivals) + "</p>" if rivals else "")
             + industry_block(name, industry) +

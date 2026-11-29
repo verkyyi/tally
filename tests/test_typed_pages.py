@@ -125,3 +125,19 @@ class TypedPagesTests(unittest.TestCase):
         self.assertIn('<a href="/countries" style="text-decoration:none">Countries</a>', self.c.get("/numbers").text)
         pages = {u for u, _ in main._sitemap_parts()["pages"]}
         self.assertTrue({"/companies", "/countries", "/projects", "/models"} <= pages)
+
+    def test_subject_pages_say_what_the_subject_is(self):
+        apple = self.c.get("/c/apple").text
+        self.assertIn('<a href="/companies" style="text-decoration:none"><span class="tbadge tb-listed">Listed company</span></a>', apple)
+        self.assertIn("Ticker <b>AAPL</b>", apple)
+        self.assertIn("Electronic Computers", apple)
+        self.assertIn("Files annual reports on Form 10-K with the SEC", apple)
+        germany = self.c.get("/c/germany").text
+        self.assertIn(">Country</span>", germany)
+        self.assertIn("Europe &amp; Central Asia", germany)
+        self.assertIn("ISO DEU", germany)
+        nxt = self.c.get("/c/next-js").text
+        self.assertIn('<a href="https://github.com/vercel/next.js" rel="noopener">vercel/next.js</a> on GitHub', nxt)
+        self.assertIn("also npm", nxt)
+        self.assertIn('<a href="https://huggingface.co/Qwen" rel="noopener">Qwen</a> on Hugging Face', self.c.get("/c/qwen").text)
+        self.assertIn(">Private company</span>", self.c.get("/c/cursor").text)
