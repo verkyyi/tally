@@ -44,8 +44,8 @@ WorkingDirectory=$APP
 ExecStart=$APP/.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000
 Restart=always
 # A crawl burst once grew the app until the whole machine was swapping and nothing answered, the watchdog included.
-# Past this size the app is stopped and started again (seconds) instead.
-MemoryMax=1300M
+# Past this size the app is stopped and started again (seconds) instead. 2.8 GB of the 4 GB t4g.medium (since 2026-11-29; 1.1 GB on the 2 GB t4g.small ran out at 62,000 numbers).
+MemoryMax=2800M
 MemorySwapMax=256M
 [Install]
 WantedBy=multi-user.target
@@ -116,7 +116,7 @@ ExecStart=$APP/.venv/bin/python prebuild.py
 Nice=15
 IOSchedulingClass=idle
 CPUQuota=60%
-MemoryMax=700M
+MemoryMax=1200M
 TimeoutStartSec=20min
 UNIT
 cat > /etc/systemd/system/tally-prebuild.timer <<UNIT
