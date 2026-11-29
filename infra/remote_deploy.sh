@@ -22,6 +22,11 @@ echo "TALLY_PREBUILT_DIR=$DATA/prebuilt" >> "$APP/.env"  # site-wide lists built
 if aws ssm get-parameter --region $REGION --name /tally/gsc-key --with-decryption --query Parameter.Value --output text > "$DATA/gsc-key.json" 2>/dev/null; then
   chown tally "$DATA/gsc-key.json"; chmod 600 "$DATA/gsc-key.json"; echo "TALLY_GSC_KEY=$DATA/gsc-key.json" >> "$APP/.env"
 else rm -f "$DATA/gsc-key.json"; fi
+# Keys for the agencies the US macro and state series come from (free_sources: BLS, BEA, EIA, Census), when stored in SSM.
+# Read here into .env (readable by the app's user only, umask 077 above), never written into the repo.
+for pair in BLS_API_KEY:bls-key BEA_API_KEY:bea-key EIA_API_KEY:eia-key CENSUS_API_KEY:census-key; do
+  v=$(aws ssm get-parameter --region $REGION --name "/tally/${pair#*:}" --with-decryption --query Parameter.Value --output text 2>/dev/null) && [ -n "$v" ] && echo "${pair%%:*}=$v" >> "$APP/.env"
+done
 if [ ! -f "$DATA/tally.db" ] || [ "${1:-}" = "--restore-db" ]; then
   systemctl stop tally 2>/dev/null || true
   rm -f "$DATA"/tally.db-wal "$DATA"/tally.db-shm
