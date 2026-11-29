@@ -1131,7 +1131,9 @@ def number_page(m, t, ev, related=(), pts=(), rng="all", recipe=None, versions=(
         stamp = held["at"]
     title = (f'{plain_name(m)} history: {val} ({datetime.strptime(stamp[:10], "%Y-%m-%d").strftime("%b %Y")}) | Tally' if told and asof
              else f'{m["title"]}: {val} | Tally')
-    desc = (f'{m["question"]} {txt}{" " + unit if unit else ""}{", as of " + asof if asof else ""}. {told or "Tracked on Tally with its source and history."}'[:300] if txt
+    form = filing(pts[-1].get("note") if pts else "")
+    filed = f" From {sub}'s {FORMS[form]} filed with the SEC." if form else ""
+    desc = (f'{m["question"]} {txt}{" " + unit if unit else ""}{", as of " + asof if asof else ""}.{filed} {told or "Tracked on Tally with its source and history."}'[:300] if txt
             else f'{m["question"]} Tally is tracking this and will show the value with its source as soon as one is found.')
     if publication.pending(m["id"]):
         desc = publication.LABEL + ". " + publication.PENDING[m["id"]]["reason"]
@@ -1161,7 +1163,13 @@ def number_page(m, t, ev, related=(), pts=(), rng="all", recipe=None, versions=(
         lede = (f'<div class="card" style="margin:12px 0"><b style="font-size:17px">{esc(said)}</b>'
                 + (f'<div style="overflow-x:auto;margin-top:10px"><table class="pts"><tr><th>Date</th><th>Value</th><th>Event</th><th>Source</th></tr>{rows}</table></div>' if rows else "")
                 + f'<p class="meta" style="margin:10px 0 0">Other years: {other} · <a href="{path}">full history</a></p></div>') + lede
-        title = f"{name} in {year}: {end} | Tally"
+        form = filing(steps[-1].get("note") if steps else "")
+        if form:  # a figure read from an SEC filing: say which report it is in, which is what many people search for
+            how = "worked out from" if "minus" in (steps[-1].get("note") or "") else "as reported in"  # a fourth quarter is the year less three quarters
+            said = said[:-1] + f", {how} {sub}'s {FORMS[form]} for the period ending {when(steps[-1]['at']) or steps[-1]['at'][:10]}."
+            title = f"{name} in {year}: {end} ({form} {'annual' if form != '10-Q' else 'quarterly'} report) | Tally"
+        else:
+            title = f"{name} in {year}: {end} | Tally"
         desc = (said + " " + "; ".join(f'{(when(p["at"]) or p["at"][:10])}: {show(p["value"])}' + (f' ({p["label"]})' if p.get("label") else "") for p in steps[:6]))[:300]
         path = f"{path}/{year}"
     elif len(years) >= 2 and not per:  # every year of a number's history has a page of its own: the past is what this record is for
@@ -1261,6 +1269,15 @@ def number_page(m, t, ev, related=(), pts=(), rng="all", recipe=None, versions=(
             asked.append({"@type": "Question", "name": f"How has {plain_name(m)} changed over time?", "acceptedAnswer": {"@type": "Answer", "text": told}})
         ld = ld_json({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": asked}, data, crumbs(("Numbers", "/numbers"), (sub, subject_path(sub)), (m["title"], number_path(m))))
     return shell(title, desc, path, body, ld, image=f"/n/{m['id']}/card.png")
+
+
+FORMS = {"10-K": "annual report (Form 10-K)", "20-F": "annual report (Form 20-F)", "40-F": "annual report (Form 40-F)", "10-Q": "quarterly report (Form 10-Q)"}
+
+
+def filing(note):
+    """The SEC form a point was read from ("10-K filed 2026-10-07" -> "10-K"), or None."""
+    m = re.search(r"\b(10-K|10-Q|20-F|40-F)\b", note or "")
+    return m.group(1) if m else None
 
 
 def changed_on(pts):
