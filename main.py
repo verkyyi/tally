@@ -1064,7 +1064,7 @@ def _number_page(m, request, range, period):
     versions = [(r["created_at"], f"v{r['version']}") for r in db.q("SELECT version, created_at FROM recipes WHERE metric_id=? AND version>1 AND status IN ('live','superseded') ORDER BY version", (mid,))]
     series = _public_series(m, t)
     day = _on_day(request.query_params.get("on"))
-    return HTMLResponse(pp.number_page(m, t, ev, related, series, range if range in ("90d", "1y", "5y", "all") else "all", live, versions, _comparable(m), per, _rank_of(mid),
+    return HTMLResponse(pp.number_page(m, t, ev, related, series, range if range in ("90d", "1y", "5y", "all") else "all", live, versions, _comparable(m), per, _rank_of(mid), sector_ranks=_rank_lookup()["sector"].get(mid, []),
                                        asked=core.value_on(m, series, day) if day else None))
 
 
@@ -1118,7 +1118,8 @@ def public_subject(slug: str):
         if pp.slug(name) == slug:
             ms = {i: core.metric(i) for i in ids}
             tk = db.one("SELECT alias FROM aliases WHERE subject=? AND kind='ticker'", (name,))
-            return HTMLResponse(pp.subject_page(name, [tile(ms[i], None) for i in ids], ms, {i: core.series(i) for i in ids}, _rivals(name, ms), tk["alias"].upper() if tk else None))
+            return HTMLResponse(pp.subject_page(name, [tile(ms[i], None) for i in ids], ms, {i: core.series(i) for i in ids}, _rivals(name, ms), tk["alias"].upper() if tk else None,
+                                                industry=_industry(name)))
     al = db.one("SELECT subject FROM aliases WHERE alias=?", (slug.replace("-", " "),))  # a company's former or shorter name
     if al and pp.slug(al["subject"]) != slug and al["subject"] in pp.groups():
         return RedirectResponse(f'/c/{pp.slug(al["subject"])}', status_code=301)
@@ -1216,7 +1217,7 @@ def public_number_year(slug: str, name: str, year: int, request: Request):
         raise HTTPException(404, "the record of this number does not cover that year")
     asked = core.value_on(m, series, min(f"{year}-12-31", today))
     ev = {"observation": None if publication.pending(m["id"]) else core.latest_obs(m["id"])} if m["kind"] != "count" else {"entries": []}
-    html = pp.number_page(m, t, ev, [], series, "all", recipes.live(m), [], _comparable(m), None, _rank_of(m["id"]), asked=asked, year=year)
+    html = pp.number_page(m, t, ev, [], series, "all", recipes.live(m), [], _comparable(m), None, _rank_of(m["id"]), sector_ranks=_rank_lookup()["sector"].get(m["id"], []), asked=asked, year=year)
     return HTMLResponse(html, headers={} if (m["id"], year) in _indexed_years() else {"X-Robots-Tag": "noindex, follow"})
 
 
@@ -1367,13 +1368,47 @@ def _rankings():
     return _kept(_ranks, "rows", 1800, _rankings0, "rankings")  # a ranking moves when a figure is filed: half an hour is fresh enough, and each build costs seconds
 
 
+_rank_index = {"of": None, "overall": {}, "sector": {}, "subject": {}}
+
+
+def _rank_lookup():
+    """Lookups over the rankings, rebuilt when they are: {number id: (place, how many, name, slug)} overall, {number id:
+    [(industry title, industry slug, place, how many, figure name, figure slug)]}, and {subject: same list}. A number page
+    used to walk every ranking entry (37,000) to find its place."""
+    ranks, sectors = _rankings(), _sector_rankings()
+    if _rank_index["of"] != (id(ranks), id(sectors)):
+        overall, by_id, by_subject = {}, {}, {}
+        for name, sl, ts in ranks:
+            for i, t in enumerate(ts):
+                overall.setdefault(t["id"], (i + 1, len(ts), name, sl))
+        for title, gs, n, sl, rows in sectors:
+            for i, t in enumerate(rows):
+                row = (title, gs, i + 1, len(rows), n, sl)
+                by_id.setdefault(t["id"], []).append(row)
+                by_subject.setdefault(pp.subject(t), []).append(row + (t["id"],))
+        _rank_index.update({"of": (id(ranks), id(sectors)), "overall": overall, "sector": by_id, "subject": by_subject})
+    return _rank_index
+
+
 def _rank_of(mid):
     """(place, how many, ranking name, ranking slug) for a number that sits in a ranking, else None."""
-    for name, sl, ts in _rankings():
-        for i, t in enumerate(ts):
-            if t["id"] == mid:
-                return i + 1, len(ts), name, sl
-    return None
+    return _rank_lookup()["overall"].get(mid)
+
+
+def _industry(name, peers=12):
+    """For a listed company: its industry, its place in each of that industry's rankings, and the companies nearest it in size
+    there, as links (subject_page). None for a company outside the industries Tally ranks."""
+    rows = _rank_lookup()["subject"].get(name)
+    if not rows:
+        return None
+    title, gs = rows[0][0], rows[0][1]
+    mine = [r for r in rows if r[1] == gs]
+    places = [(r[4], f"/top/{r[5]}/{gs}", r[2], r[3]) for r in mine]
+    lead = next((r for r in mine if r[4].lower() in ("annual revenue", "total assets")), mine[0])  # peers by size, on the figure most file
+    ranking = next(rs for t, g, n, sl, rs in _sector_rankings() if g == gs and sl == lead[5])
+    i = lead[2] - 1
+    near = [pp.subject(t) for t in ranking[max(0, i - peers // 2):i + peers // 2 + 1] if pp.subject(t) != name][:peers]
+    return {"title": title, "slug": gs, "places": places, "peers": near}
 
 
 FILED = tuple(what for what, *_ in free_sources.STOCK_NUMBERS) + ("market capitalization",)  # every figure read from SEC filings ranks listed companies
