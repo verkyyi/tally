@@ -636,7 +636,7 @@ def move_chip(pts, unit):
         pct = abs(d) / abs(old) * 100 if old else 0
         size = fmt(abs(d), unit)[0] if pct < 1 else f"{pct:.1f}%" if pct < 10 else f"{pct:,.0f}%"
         days = (now.date() - at.date()).days if at else None
-        on = "" if at is None else "today" if days <= 0 else "yesterday" if days == 1 else at.strftime("%b %-d") if at.year == now.year else at.strftime("%b %Y")
+        on = "" if at is None else tr("today") if days <= 0 else tr("yesterday") if days == 1 else i18n.date(at, "md") if at.year == now.year else i18n.date(at, "mon")
         return f'<span class="chip {"up" if d > 0 else "down"}">{"▲" if d > 0 else "▼"} {esc(size)}{" · " + on if on else ""}</span>'
     return ""
 
@@ -664,19 +664,19 @@ def fresh(checked, failures=0, every=None):
     amber when a read is overdue, grey when the source could not be read on the last few tries."""
     at, now = _utc(checked), datetime.now(timezone.utc)
     if (failures or 0) >= 2:
-        return f'<span><span class="dot off"></span>not readable for {failures} days</span>'
+        return f'<span><span class="dot off"></span>{esc(tr("not readable for {n} days", n=failures))}</span>'
     if at is None:
-        return '<span><span class="dot off"></span>not read yet</span>'
+        return f'<span><span class="dot off"></span>{esc(tr("not read yet"))}</span>'
     h = (now - at).total_seconds() / 3600
-    ago = "just now" if h < 1 else f"{int(h)}h ago" if h < 24 else "yesterday" if h < 48 else f"{int(h // 24)}d ago"
+    ago = tr("just now") if h < 1 else tr("{n}h ago", n=int(h)) if h < 24 else tr("yesterday") if h < 48 else tr("{n}d ago", n=int(h // 24))
     due = {"week": 7, "month": 30}.get(every, 1) * 24
-    return f'<span><span class="dot {"ok" if h <= due * 2 + 12 else "late"}"></span>read {ago}</span>'
+    return f'<span><span class="dot {"ok" if h <= due * 2 + 12 else "late"}"></span>{esc(tr("read {ago}", ago=ago))}</span>'
 
 
 def tile_link(t):
     txt, unit = fmt(t["value"], t["unit"])
-    v = f'<div class="v">{esc(txt)}<small>{esc(unit)}</small>{move_chip(t.get("spark"), t["unit"])}</div>' if txt else f'<div class="v" style="font-size:16px;color:#667085;font-weight:500">{esc(t.get("publication_label", "no value yet"))}</div>'
-    return f'<a class="t" href="{number_path(t)}"><b>{esc(t["title"])}</b>{v}<div class="m">{fresh(t.get("last_checked"), t.get("read_failures"), t.get("every"))}<span>{"" if t["live"] else "delayed · "}tracked by {t["followers"]}</span></div></a>'
+    v = f'<div class="v">{esc(txt)}<small>{esc(unit)}</small>{move_chip(t.get("spark"), t["unit"])}</div>' if txt else f'<div class="v" style="font-size:16px;color:#667085;font-weight:500">{esc(tr(t.get("publication_label", "no value yet")))}</div>'
+    return f'<a class="t" href="{number_path(t)}"><b>{esc(i18n.title(t["title"]))}</b>{v}<div class="m">{fresh(t.get("last_checked"), t.get("read_failures"), t.get("every"))}<span>{"" if t["live"] else esc(tr("delayed · "))}{esc(tr("tracked by {n}", n=t["followers"]))}</span></div></a>'
 
 
 def _thin(pts, n=420):
@@ -760,10 +760,10 @@ def chart(pts, unit, w=820, h=280, card=False, versions=(), step=False, other=No
         X = lambda t: where[t]
         rects = "".join(f'<rect x="{X(t) - bw / 2:.1f}" y="{Y(v):.1f}" width="{bw:.1f}" height="{max(h - B - Y(v), 1):.1f}" rx="3" fill="#2f5bff" fill-opacity="{1 if i == len(ts) - 1 else .45}"/>'
                         for i, (t, v) in enumerate(zip(ts, vs)))
-        labels = "".join(f'<text x="{X(t):.1f}" y="{h - B + 16}" text-anchor="middle" font-size="11" fill="#667085">{_dt.fromtimestamp(t).strftime("%b")}</text>' for t in ts) if len(ts) <= 14 else ""
+        labels = "".join(f'<text x="{X(t):.1f}" y="{h - B + 16}" text-anchor="middle" font-size="11" fill="#667085">{i18n.date(_dt.fromtimestamp(t), "b")}</text>' for t in ts) if len(ts) <= 14 else ""
         grid = "" if card else "".join(f'<line x1="{L - bw / 2}" x2="{w - R + bw / 2}" y1="{Y(lo + (hi - lo) * f):.1f}" y2="{Y(lo + (hi - lo) * f):.1f}" stroke="#e1e4ea"/>'
                                          f'<text x="{L - bw / 2 - 8}" y="{Y(lo + (hi - lo) * f) + 4:.1f}" text-anchor="end" font-size="11" fill="#667085">{esc(fmt(lo + (hi - lo) * f, unit)[0])}</text>' for f in (0, .5, 1))
-        return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img" aria-label="History chart" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" '
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img" aria-label="{esc(tr("History chart"))}" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" '
                 f'style="width:100%;height:auto;display:block">{grid}{rects}{labels}</svg>')
     line = _line(ts, vs, X, Y, step)
     area = line + f" L{X(ts[-1]):.1f} {h - B} L{X(ts[0]):.1f} {h - B} Z"
@@ -791,8 +791,8 @@ def chart(pts, unit, w=820, h=280, card=False, versions=(), step=False, other=No
         if L <= x <= w - R:
             marks += f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{T}" y2="{h - B}" stroke="#eef0f4"/><text x="{x:.1f}" y="{h - B + 16}" text-anchor="middle" font-size="11" fill="#667085">{y}</text>'
     if y1 == y0:
-        marks = (f'<text x="{L}" y="{h - B + 16}" font-size="11" fill="#667085">{_dt.fromtimestamp(t0).strftime("%b %-d, %Y")}</text>'
-                 f'<text x="{w - R}" y="{h - B + 16}" text-anchor="end" font-size="11" fill="#667085">{_dt.fromtimestamp(t1).strftime("%b %-d, %Y")}</text>')
+        marks = (f'<text x="{L}" y="{h - B + 16}" font-size="11" fill="#667085">{i18n.date(_dt.fromtimestamp(t0), "short")}</text>'
+                 f'<text x="{w - R}" y="{h - B + 16}" text-anchor="end" font-size="11" fill="#667085">{i18n.date(_dt.fromtimestamp(t1), "short")}</text>')
     for at, label in versions:  # a change of method is drawn on the line, so a step in the series can be read for what it is
         try:
             x = X(_dt.strptime(at[:10], "%Y-%m-%d").timestamp())
@@ -810,7 +810,7 @@ def chart(pts, unit, w=820, h=280, card=False, versions=(), step=False, other=No
             down = i > 0 and vs[i] < vs[i - 1]
             below = y - 8 < T + 10 or (right and down)  # no room above, or the line it stepped down from runs just above
             tx, ty = (x - 7 if right else x + 7), (y + 16 if below else y - 8)
-            tip = f'{pts[i]["label"]} · {" ".join(z for z in fmt(vs[i], unit) if z)} · {_dt.fromtimestamp(ts[i]).strftime("%b %Y")}'
+            tip = f'{pts[i]["label"]} · {" ".join(z for z in fmt(vs[i], unit) if z)} · {i18n.date(_dt.fromtimestamp(ts[i]), "mon")}'
             named += f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.5" fill="#fff" stroke="#2f5bff" stroke-width="2"><title>{esc(tip)}</title></circle>'
             if any(abs(tx - px) < 110 and abs(ty - py) < 20 for px, py in placed):
                 continue
@@ -823,7 +823,7 @@ def chart(pts, unit, w=820, h=280, card=False, versions=(), step=False, other=No
         data = [[int(t), p["value"], " ".join(x for x in fmt(p["value"], unit) if x), (p.get("label") or "")[:60]] for t, p in zip(stamp(_thin(every, 1500)), _thin(every, 1500))]
         probe = (f' data-probe="{esc(_json.dumps(data, separators=(",", ":")))}" data-x0="{L}" data-x1="{w - R}" data-y0="{T}" data-y1="{h - B}" data-t0="{int(t0)}" data-t1="{int(t1)}" '
                  f'data-lo="{lo}" data-hi="{hi}" data-step="{1 if step else 0}" data-w="{w}" data-h="{h}"')
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}"{probe} role="img" aria-label="History chart" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" '
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}"{probe} role="img" aria-label="{esc(tr("History chart"))}" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" '
             f'style="width:100%;height:auto;display:block">{marks}{grid}<path d="{area}" fill="#2f5bff" fill-opacity="{".05" if vs2 else ".09"}"/>'
             f'<path d="{line}" fill="none" stroke="#2f5bff" stroke-width="2" stroke-linejoin="round"/><circle cx="{X(ts[-1]):.1f}" cy="{Y(vs[-1]):.1f}" r="4" fill="#2f5bff"/>{second}{named}</svg>')
 
@@ -845,10 +845,10 @@ def moved_page(cards, since, until):
 def landing_card(m, t, pts, rising=False, chip=None):
     """One number on the landing page: its value, its past, where it comes from. The whole card opens the number's page."""
     txt, unit = fmt(t["value"], t["unit"])
-    svg = chart(pts, t["unit"], 300, 78, card=True, step=core.stepped(m), bars=core.by_period(m, pts)).replace('role="img" aria-label="History chart"', 'aria-hidden="true"')
-    src = "archived pricing pages" if m["title"].lower().endswith("plan price") else "funding announcements" if core.round_kind(m) else (
-        "its entries, each with a link" if m["kind"] == "count" else re.sub(r"^www\.", "", (m.get("source_url") or "").split("/")[2]) if (m.get("source_url") or "").count("/") >= 2 else "its source")
-    return (f'<a class="num" href="{number_path(m)}"><b>{esc(m["title"])}{"<i>in the news</i>" if rising else ""}</b><div class="v">{esc(txt)}<small>{esc(unit)}</small>{chip if chip is not None else move_chip(pts, t["unit"])}</div>{svg}'
+    svg = chart(pts, t["unit"], 300, 78, card=True, step=core.stepped(m), bars=core.by_period(m, pts)).replace(f'role="img" aria-label="{esc(tr("History chart"))}"', 'aria-hidden="true"')
+    src = tr("archived pricing pages") if m["title"].lower().endswith("plan price") else tr("funding announcements") if core.round_kind(m) else (
+        tr("its entries, each with a link") if m["kind"] == "count" else re.sub(r"^www\.", "", (m.get("source_url") or "").split("/")[2]) if (m.get("source_url") or "").count("/") >= 2 else tr("its source"))
+    return (f'<a class="num" href="{number_path(m)}"><b>{esc(i18n.title(m["title"]))}{"<i>" + esc(tr("in the news")) + "</i>" if rising else ""}</b><div class="v">{esc(txt)}<small>{esc(unit)}</small>{chip if chip is not None else move_chip(pts, t["unit"])}</div>{svg}'
             f'<div class="m">{fresh(m.get("last_checked_at"), m.get("read_failures"), core.read_every(m))}<span>{esc(src)}</span></div></a>')
 
 
@@ -871,14 +871,15 @@ def landing_finish(html):
                         f'<link rel="canonical" href="{SITE}{i18n.prefixed("/")}">{i18n.alternates("/")}<meta property="og:locale" content="{meta["og_locale"]}">', 1)
     html = html.replace('<script src="/static/pub.js', i18n.js() + '<script src="/static/pub.js', 1)
     if code != i18n.DEFAULT:
-        html = i18n.localize(html.replace('<html lang="en">', f'<html lang="{meta["html_lang"]}">', 1))
+        note = f'<p class="why">{esc(tr("Values keep their short form in every language: K thousand, M million, B billion (10^9), T trillion (10^12)."))}</p>'
+        html = i18n.localize(html.replace('<html lang="en">', f'<html lang="{meta["html_lang"]}">', 1).replace("<footer>", note + "<footer>", 1))
     return html.replace('<a class="in" href="/app">', i18n.switcher("/") + '<a class="in" href="/app">', 1)
 
 
 def landing_compare(a, ta, b, tb, kind):
     ca, cb = brand.pair(subject(a), subject(b))
-    return (f'<a class="strip" href="{esc(compare_path(a, b))}"><span><b>Compare two numbers on one chart.</b> <span class="dot" style="background:{ca}"></span>{esc(subject(a))} {esc(fmt(ta["value"], ta["unit"])[0])}'
-            f' &nbsp;vs&nbsp; <span class="dot" style="background:{cb}"></span>{esc(subject(b))} {esc(fmt(tb["value"], tb["unit"])[0])} · {esc(kind)}</span><span class="go">Open the chart</span></a>')
+    return (f'<a class="strip" href="{esc(compare_path(a, b))}"><span><b>{esc(tr("Compare two numbers on one chart."))}</b> <span class="dot" style="background:{ca}"></span>{esc(subject(a))} {esc(fmt(ta["value"], ta["unit"])[0])}'
+            f' &nbsp;{esc(tr("vs"))}&nbsp; <span class="dot" style="background:{cb}"></span>{esc(subject(b))} {esc(fmt(tb["value"], tb["unit"])[0])} · {esc(i18n.term(kind))}</span><span class="go">{esc(tr("Open the chart"))}</span></a>')
 
 
 def track_page(q):
@@ -1039,6 +1040,8 @@ def race_block(replay, unit):
     """The replay of a ranking: the frames as data, drawn by /static/race.js. Empty when the record holds too little history."""
     if not replay:
         return ""
+    if i18n.lang() != i18n.DEFAULT:  # each bar links to its number's page in the page's language, where it has one
+        replay = replay | {"rows": [r | {"p": i18n.prefixed(r["p"])} if r.get("p") and i18n.translated(r["p"]) else r for r in replay.get("rows", [])]}
     data = json.dumps(replay | {"unit": unit or ""}, separators=(",", ":")).replace("</", "<\\/")
     return (f'<style>{RACE_CSS}</style><div id="race"></div><script type="application/json" id="race-data">{data}</script>'
             '<script src="/static/race.js?v=7" defer></script>')
@@ -1056,7 +1059,7 @@ def listed_tag(t):
     if not t.get("_ipo"):
         return ""
     return (' <small style="font:11px var(--mono);color:#667085;border:1px solid #d0d5dd;border-radius:4px;padding:1px 5px;margin-left:6px" '
-            f'title="Listed: valued here by the market, or at its public offering">LISTED{"" if t["_ipo"] == "listed" else " " + esc(t["_ipo"])}</small>')
+            f'title="{esc(tr("Listed: valued here by the market, or at its public offering"))}">{esc(tr("LISTED"))}{"" if t["_ipo"] == "listed" else " " + esc(t["_ipo"])}</small>')
 
 
 def top_page(name, sl, rows, replay=None, sectors=(), who=None, group=None, noun="companies"):
@@ -1066,24 +1069,31 @@ def top_page(name, sl, rows, replay=None, sectors=(), who=None, group=None, noun
                   f'<span style="font:600 16px var(--display);color:#0e1320">{esc(fmt(t["value"], t["unit"])[0])} <small style="font:12px var(--mono);color:#667085">{esc(fmt(t["value"], t["unit"])[1])}</small></span></li>' for i, t in enumerate(rows))
     lead = rows[0]
     made = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "race", sl + ".mp4")  # rendered by infra/race_video.py
-    video = f' <a href="/static/race/{sl}.mp4">Watch it as a video with music</a> (MP4, as of {datetime.fromtimestamp(os.path.getmtime(made), timezone.utc).strftime("%B %-d, %Y")}).' if os.path.exists(made) else ""
-    path, h1, title = (f"/top/{sl}/{group}", f"{who[:1].upper() + who[1:]} ranked by {name}", f"Largest {who} by {name}") if who else (f"/top/{sl}", f"Ranked by {name}", f"{noun[:1].upper() + noun[1:]} ranked by {name}")
-    desc = f"{subject(lead)} leads with {fmt(lead['value'], lead['unit'])[0]}. {len(rows)} {who or 'companies'} ranked by {name}, each number with its source, from their filings with the SEC." if who else \
-        f"{subject(lead)} leads with {fmt(lead['value'], lead['unit'])[0]}. {len(rows)} {noun} ranked by {name}, each number with its source, kept current on Tally."
-    crumb = f'<a href="/top">Rankings</a> / <a href="/top/{sl}">{esc(name)}</a> / {esc(who)}' if who else f'<a href="/top">Rankings</a> / {esc(name)}'
-    within = (f'<p class="q">Within one industry: ' + " · ".join(f'<a href="/top/{sl}/{gs}">{esc(t)}</a> ({c})' for t, gs, c in sectors) + "</p>") if sectors else ""
-    body = (f'<div class="crumb">{crumb}</div><h1>{esc(h1)}</h1>{within}<p class="q">{len(rows)} tracked on Tally. Each number opens to its evidence.{" A private company stands at its latest round; a listed one at its market capitalization, or at its valuation when it went public." if sl == "latest-valuation" else ""}</p>'
-            f'{race_block(replay, rows[0]["unit"])}' + (f'<p class="q" style="margin-top:0">Replay how this ranking changed, or <a href="/top/{sl}?play=1">share it playing</a>.{video} Embed: <code>&lt;iframe src="{SITE}/embed/top/{sl}" width="640" height="520"&gt;&lt;/iframe&gt;</code></p>' if replay else "") +
-            f'<ul class="rows">{lis}</ul><div class="cta"><a class="btn" href="/app?setup=1">Track the companies you watch</a><a class="btn ghost" href="/top">More rankings</a></div>')
+    video = (f' <a href="/static/race/{sl}.mp4">{esc(tr("Watch it as a video with music"))}</a> '
+             + esc(tr("(MP4, as of {day}).", day=i18n.date(datetime.fromtimestamp(os.path.getmtime(made), timezone.utc))))) if os.path.exists(made) else ""
+    tname, twho, tnoun = i18n.term(name), i18n.term(who) if who else None, i18n.term(noun)
+    path, h1, title = ((f"/top/{sl}/{group}", i18n.cap(tr("{who} ranked by {name}", who=twho, name=tname)), tr("Largest {who} by {name}", who=twho, name=tname)) if who
+                       else (f"/top/{sl}", tr("Ranked by {name}", name=tname), i18n.cap(tr("{noun} ranked by {name}", noun=tnoun, name=tname))))
+    lv = fmt(lead['value'], lead['unit'])[0]
+    desc = tr("{lead} leads with {value}. {n} {who} ranked by {name}, each number with its source, from their filings with the SEC.", lead=subject(lead), value=lv, n=len(rows), who=twho, name=tname) if who else \
+        tr("{lead} leads with {value}. {n} {noun} ranked by {name}, each number with its source, kept current on Tally.", lead=subject(lead), value=lv, n=len(rows), noun=tnoun, name=tname)
+    crumb = f'<a href="/top">{esc(tr("Rankings"))}</a> / <a href="/top/{sl}">{esc(tname)}</a> / {esc(twho)}' if who else f'<a href="/top">{esc(tr("Rankings"))}</a> / {esc(tname)}'
+    within = (f'<p class="q">{esc(tr("Within one industry:"))} ' + " · ".join(f'<a href="/top/{sl}/{gs}">{esc(i18n.term(t))}</a> ({c})' for t, gs, c in sectors) + "</p>") if sectors else ""
+    note = " " + tr("A private company stands at its latest round; a listed one at its market capitalization, or at its valuation when it went public.") if sl == "latest-valuation" else ""
+    replay_note = (f'<p class="q" style="margin-top:0">' + tr("Replay how this ranking changed, or {share}.", share=f'<a href="/top/{sl}?play=1">{esc(tr("share it playing"))}</a>')
+                   + f'{video} {esc(tr("Embed:"))} <code>&lt;iframe src="{SITE}/embed/top/{sl}" width="640" height="520"&gt;&lt;/iframe&gt;</code></p>') if replay else ""
+    body = (f'<div class="crumb">{crumb}</div><h1>{esc(h1)}</h1>{within}<p class="q">{esc(tr("{n} tracked on Tally. Each number opens to its evidence.", n=len(rows)) + note)}</p>'
+            f'{race_block(replay, rows[0]["unit"])}' + replay_note +
+            f'<ul class="rows">{lis}</ul><div class="cta"><a class="btn" href="/app?setup=1">{esc(tr("Track the companies you watch"))}</a><a class="btn ghost" href="/top">{esc(tr("More rankings"))}</a></div>')
     ld = ld_json(item_list(title, [(f"{subject(t)}: {' '.join(x for x in fmt(t['value'], t['unit']) if x)}", number_path(t)) for t in rows]),
-                 crumbs(("Rankings", "/top"), (name, f"/top/{sl}"), *([(who, path)] if who else [])))
-    return shell(f"{title} | Tally", desc[:300], path, body, ld)
+                 crumbs((tr("Rankings"), "/top"), (tname, f"/top/{sl}"), *([(twho, path)] if who else [])))
+    return shell(tr("{title} | Tally", title=title), desc[:300], path, body, ld)
 
 
 def top_index(items):
-    body = ('<h1 style="margin-top:22px">Rankings</h1><p class="q">Companies ranked on the numbers investors ask about. Every figure links to its source.</p><div class="grid">'
-            + "".join(f'<a class="t" href="/top/{sl}"><b>By {esc(n)}</b><div class="m" style="margin-top:6px">{c} ranked · led by {esc(lead)}</div></a>' for n, sl, c, lead in items) + "</div>")
-    return shell("Company rankings: funding, valuation, headcount, open roles | Tally", "Companies ranked by funding, valuation, headcount, open roles and launches, each figure with its source.", "/top", body)
+    body = (f'<h1 style="margin-top:22px">{esc(tr("Rankings"))}</h1><p class="q">{esc(tr("Companies ranked on the numbers investors ask about. Every figure links to its source."))}</p><div class="grid">'
+            + "".join(f'<a class="t" href="/top/{sl}"><b>{esc(tr("By {name}", name=i18n.term(n)))}</b><div class="m" style="margin-top:6px">{esc(tr("{n} ranked · led by {lead}", n=c, lead=lead))}</div></a>' for n, sl, c, lead in items) + "</div>")
+    return shell(tr("Company rankings: funding, valuation, headcount, open roles | Tally"), tr("Companies ranked by funding, valuation, headcount, open roles and launches, each figure with its source."), "/top", body)
 
 
 def plain_name(m):
@@ -1700,6 +1710,7 @@ def hub_page(hub, cols, rows, sort, page, pages, total, rankings=()):
     rows: (subject, taxonomy info, {column: value}). rankings: (figure, ranking address), for the ranking pages behind the columns."""
     import taxonomy as tx
     heading, title, desc, noun, money, pct = HUB_TEXT[hub]
+    heading, title, desc = tr(heading), tr(title), tr(desc)
     default = cols[0][0]
 
     def show(key, v):
@@ -1723,30 +1734,30 @@ def hub_page(hub, cols, rows, sort, page, pages, total, rankings=()):
             bits = [b for b in bits if b != name]  # a model maker's organisation is usually its name already
         else:
             bits = []
-        return " · ".join([tx.TYPE_SHORT.get(info.get("type"), "")] * (hub == "companies") + [b for b in bits if b])
+        return " · ".join([i18n.term(tx.TYPE_SHORT.get(info.get("type"), ""))] * (hub == "companies") + [b for b in bits if b])
 
-    head = (f'<th><a href="{esc(hub_query(hub, "name"))}"{" class=on" if sort == "name" else ""}>Name</a></th><th></th>'
-            + "".join(f'<th class="v"><a href="{esc(hub_query(hub, "" if k == default else k))}"{" class=on" if sort == k else ""}>{esc(h)}{" ↓" if sort == k else ""}</a></th>' for k, h, _, _ in cols))
+    head = (f'<th><a href="{esc(hub_query(hub, "name"))}"{" class=on" if sort == "name" else ""}>{esc(tr("Name"))}</a></th><th></th>'
+            + "".join(f'<th class="v"><a href="{esc(hub_query(hub, "" if k == default else k))}"{" class=on" if sort == k else ""}>{esc(i18n.term(h))}{" ↓" if sort == k else ""}</a></th>' for k, h, _, _ in cols))
     trs = "".join(f'<tr><td><a href="{subject_path(n)}">{esc(n)}</a></td><td class="ty">{esc(place(n, info))}</td>'
                   + "".join(f'<td class="v">{show(k, v.get(k))}</td>' for k, _, _, _ in cols) + "</tr>" for n, info, v in rows)
     pager = ""
     if pages > 1:
-        pager = ('<p class="meta">' + (f'<a href="{esc(hub_query(hub, "" if sort == default else sort, page - 1))}" rel="prev">← Previous</a> · ' if page > 1 else "")
-                 + f"Page {page} of {pages}" + (f' · <a href="{esc(hub_query(hub, "" if sort == default else sort, page + 1))}" rel="next">Next →</a>' if page < pages else "") + "</p>")
-    others = " · ".join(f'<a href="/{k}">{esc(label)}</a>' for k, label in HUB_NAV if k != hub)
-    ranks = (f'<p class="meta">Rankings: ' + " · ".join(f'<a href="{esc(u)}">{esc(f)}</a>' for f, u in rankings) + "</p>") if rankings else ""
+        pager = ('<p class="meta">' + (f'<a href="{esc(hub_query(hub, "" if sort == default else sort, page - 1))}" rel="prev">{esc(tr("← Previous"))}</a> · ' if page > 1 else "")
+                 + esc(tr("Page {page} of {pages}", page=page, pages=pages)) + (f' · <a href="{esc(hub_query(hub, "" if sort == default else sort, page + 1))}" rel="next">{esc(tr("Next →"))}</a>' if page < pages else "") + "</p>")
+    others = " · ".join(f'<a href="/{k}">{esc(tr(label))}</a>' for k, label in HUB_NAV if k != hub)
+    ranks = (f'<p class="meta">{esc(tr("Rankings:"))} ' + " · ".join(f'<a href="{esc(u)}">{esc(i18n.term(f))}</a>' for f, u in rankings) + "</p>") if rankings else ""
     css = ("<style>.hub-t{border-collapse:collapse;width:100%;font-size:15px}.hub-t td,.hub-t th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:baseline}"
            ".hub-t th{font:12px var(--mono);color:var(--mute);font-weight:400;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}.hub-t th a{text-decoration:none;color:inherit}"
            ".hub-t th a.on{color:var(--ink);font-weight:600}.hub-t td.v,.hub-t th.v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}"
            ".hub-t td.ty{font:12px var(--mono);color:var(--mute)}.hub-t td a{text-decoration:none}.hub-t td a:hover{text-decoration:underline}</style>")
-    label = next(h for k, h, _, _ in cols if k == sort) if sort != "name" else "name"
-    body = (f'<div class="crumb"><a href="/numbers">Numbers</a> / {esc(heading)}</div><h1 style="margin-top:6px">{esc(heading)}</h1>'
-            f'<p class="q">{esc(desc)} {total:,} in all, each linking to every number Tally keeps about it.</p>{ranks}'
-            f'<p class="meta">Also: {others} · <a href="/numbers">every number</a></p>'
+    label = i18n.term(next(h for k, h, _, _ in cols if k == sort)) if sort != "name" else tr("name")
+    body = (f'<div class="crumb"><a href="/numbers">{esc(tr("Numbers"))}</a> / {esc(heading)}</div><h1 style="margin-top:6px">{esc(heading)}</h1>'
+            f'<p class="q">{esc(desc)} {esc(tr("{n} in all, each linking to every number Tally keeps about it.", n=f"{total:,}"))}</p>{ranks}'
+            f'<p class="meta">{esc(tr("Also:"))} {others} · <a href="/numbers">{esc(tr("every number"))}</a></p>'
             f'<div style="overflow-x:auto;margin-top:14px"><table class="hub-t"><tr>{head}</tr>{trs}</table></div>{pager}')
-    ordered = f" (by {label.lower()}{f', page {page}' if page > 1 else ''})" if sort != default or page > 1 else ""
-    ld = ld_json(item_list(title, [(n, subject_path(n)) for n, _, _ in rows]), crumbs(("Numbers", "/numbers"), (heading, f"/{hub}")))
-    return shell(f"{title}{ordered} | Tally", desc[:300], hub_query(hub, "" if sort == default else sort, page), css + body, ld)
+    ordered = (tr(" (by {label}, page {page})", label=label.lower(), page=page) if page > 1 else tr(" (by {label})", label=label.lower())) if sort != default or page > 1 else ""
+    ld = ld_json(item_list(title, [(n, subject_path(n)) for n, _, _ in rows]), crumbs((tr("Numbers"), "/numbers"), (heading, f"/{hub}")))
+    return shell(tr("{title} | Tally", title=title + ordered), desc[:300], hub_query(hub, "" if sort == default else sort, page), css + body, ld)
 
 
 def numbers_query(type="", cat="", page=1):
@@ -1757,7 +1768,7 @@ def numbers_query(type="", cat="", page=1):
 
 def _day(d):
     try:
-        return datetime.strptime(d, "%Y-%m-%d").strftime("%b %-d, %Y")
+        return i18n.date(datetime.strptime(d, "%Y-%m-%d"), "short")
     except (TypeError, ValueError):
         return ""
 
@@ -1775,53 +1786,56 @@ def numbers_page(rows, type, cat, counts, page, pages, total, subjects=None):
         if not type or t == type:
             cats[c] = cats.get(c, 0) + n
     chip = lambda on, href, label, n: f'<a class="flt{" on" if on else ""}" href="{esc(href)}">{esc(label)} <span>{n:,}</span></a>'
-    types = chip(not type, numbers_query("", cat), "Everything", sum(counts.get((t, cat), 0) for t in by_type) if cat else sum(by_type.values()))
-    types += "".join(chip(type == k, numbers_query(k, cat), plural.capitalize(), counts.get((k, cat), 0) if cat else by_type[k])
+    types = chip(not type, numbers_query("", cat), tr("Everything"), sum(counts.get((t, cat), 0) for t in by_type) if cat else sum(by_type.values()))
+    types += "".join(chip(type == k, numbers_query(k, cat), i18n.cap(i18n.term(plural)), counts.get((k, cat), 0) if cat else by_type[k])
                      for k, _, _, plural in tx.TYPES if by_type.get(k) and (not cat or counts.get((k, cat))))
-    measures = chip(not cat, numbers_query(type, ""), "All figures", sum(cats.values()))
-    measures += "".join(chip(cat == k, numbers_query(type, k), label, cats[k]) for k, label in tx.CATEGORIES if cats.get(k))
-    tlabel = next((plural for k, _, _, plural in tx.TYPES if k == type), "")
-    clabel = tx.CATEGORY_LABEL.get(cat, "")
+    measures = chip(not cat, numbers_query(type, ""), tr("All figures"), sum(cats.values()))
+    measures += "".join(chip(cat == k, numbers_query(type, k), i18n.term(label), cats[k]) for k, label in tx.CATEGORIES if cats.get(k))
+    tlabel = i18n.term(next((plural for k, _, _, plural in tx.TYPES if k == type), ""))
+    clabel = i18n.term(tx.CATEGORY_LABEL.get(cat, ""))
+    n = f"{total:,}"
     if type and cat:
-        heading, lede = f"{tlabel.capitalize()}: {clabel.lower()}", f"{total:,} {clabel.lower()} figures about {tlabel}"
+        heading, lede = tr("{type}: {cat}", type=i18n.cap(tlabel), cat=clabel.lower()), tr("{n} {cat} figures about {type}", n=n, cat=clabel.lower(), type=tlabel)
     elif type:
-        heading, lede = tlabel.capitalize(), f"{total:,} numbers about {tlabel}"
+        heading, lede = i18n.cap(tlabel), tr("{n} numbers about {type}", n=n, type=tlabel)
     elif cat:
-        heading, lede = clabel, f"{total:,} {clabel.lower()} figures"
+        heading, lede = clabel, tr("{n} {cat} figures", n=n, cat=clabel.lower())
     else:
-        heading, lede = "The catalog", f"{total:,} numbers about companies, countries, open-source projects, AI models, accelerators, sectors and investors"
-    trs = "".join(f'<tr><td><a href="{subject_path(sub)}">{esc(sub)}</a></td><td class="ty">{esc(tx.TYPE_SHORT.get((tx.of(sub) or {}).get("type"), ""))}</td>'
-                  f'<td><a href="{esc(path)}">{esc(what_)}</a></td><td class="v">{esc(val) if val else "<span style=color:#98a2b3>no value yet</span>"}</td><td class="d">{esc(_day(d))}</td></tr>'
+        heading, lede = tr("The catalog"), tr("{n} numbers about companies, countries, open-source projects, AI models, accelerators, sectors and investors", n=n)
+    trs = "".join(f'<tr><td><a href="{subject_path(sub)}">{esc(sub)}</a></td><td class="ty">{esc(i18n.term(tx.TYPE_SHORT.get((tx.of(sub) or {}).get("type"), "")))}</td>'
+                  f'<td><a href="{esc(path)}">{esc(i18n.term(what_))}</a></td><td class="v">{esc(i18n.value_text(val)) if val else "<span style=color:#98a2b3>" + esc(tr("no value yet")) + "</span>"}</td><td class="d">{esc(_day(d))}</td></tr>'
                   for _, path, sub, what_, val, d, *_ in rows)
     pager = ""
     if pages > 1:
-        pager = ('<p class="meta pager">' + (f'<a href="{esc(numbers_query(type, cat, page - 1))}" rel="prev">← Previous</a> · ' if page > 1 else "")
-                 + f"Page {page} of {pages}" + (f' · <a href="{esc(numbers_query(type, cat, page + 1))}" rel="next">Next →</a>' if page < pages else "") + "</p>")
+        pager = ('<p class="meta pager">' + (f'<a href="{esc(numbers_query(type, cat, page - 1))}" rel="prev">{esc(tr("← Previous"))}</a> · ' if page > 1 else "")
+                 + esc(tr("Page {page} of {pages}", page=page, pages=pages)) + (f' · <a href="{esc(numbers_query(type, cat, page + 1))}" rel="next">{esc(tr("Next →"))}</a>' if page < pages else "") + "</p>")
     css = ("<style>.flts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.flt{font-size:14px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;text-decoration:none;background:var(--card)}"
            ".flt span{font:12px var(--mono);color:var(--mute)}.flt.on{background:var(--ink);color:#fff;border-color:var(--ink)}.flt.on span{color:#c8ccd4}.flt:hover{border-color:var(--accent)}"
            ".flabel{font:12px var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:16px 0 0}"
            ".cat-t td.v,.cat-t th.v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.cat-t td.d{white-space:nowrap;color:var(--mute);font-size:14px}"
            ".cat-t{border-collapse:collapse;width:100%;font-size:15px}.cat-t td,.cat-t th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:baseline}"
            ".cat-t th{font:12px var(--mono);color:var(--mute);font-weight:400;text-transform:uppercase;letter-spacing:.06em}.cat-t td.ty{font:12px var(--mono);color:var(--mute);white-space:nowrap}.cat-t td a{text-decoration:none}.cat-t td a:hover{text-decoration:underline}.pager{margin-top:14px}</style>")
-    body = (f'<div class="crumb"><a href="/numbers">Numbers</a>{" / " + esc(heading) if type or cat else ""}</div><h1 style="margin-top:6px">{esc(heading)}</h1>'
-            f'<p class="q">{esc(lede)}. Each opens to its history and the page every value was read from.</p>'
-            f'<p class="flabel">What it is about</p><div class="flts">{types}</div><p class="flabel">What it measures</p><div class="flts">{measures}</div>'
-            f'<div style="overflow-x:auto;margin-top:18px"><table class="cat-t"><tr><th>Subject</th><th>Type</th><th>Number</th><th class="v">Value</th><th>As of</th></tr>{trs}</table></div>{pager}')
+    th = "".join(f'<th{cls}>{esc(tr(h))}</th>' for h, cls in (("Subject", ""), ("Type", ""), ("Number", ""), ("Value", ' class="v"'), ("As of", "")))
+    body = (f'<div class="crumb"><a href="/numbers">{esc(tr("Numbers"))}</a>{" / " + esc(heading) if type or cat else ""}</div><h1 style="margin-top:6px">{esc(heading)}</h1>'
+            f'<p class="q">{esc(tr("{lede}. Each opens to its history and the page every value was read from.", lede=lede))}</p>'
+            f'<p class="flabel">{esc(tr("What it is about"))}</p><div class="flts">{types}</div><p class="flabel">{esc(tr("What it measures"))}</p><div class="flts">{measures}</div>'
+            f'<div style="overflow-x:auto;margin-top:18px"><table class="cat-t"><tr>{th}</tr>{trs}</table></div>{pager}')
     if subjects:
         link = lambda n, c, h: f'<a href="{subject_path(n)}">{esc(n)} <span style="color:#667085;font:12px var(--mono)">{h if h else c}</span></a>'
         have, new = [g for g in subjects if g[2]], [g for g in subjects if not g[2]]
-        body += ('<h2>Every subject</h2><p class="q" style="margin:0 0 10px">The count beside each name is how many of its numbers have a history to chart.</p><div class="cols">' + "".join(link(*g) for g in have) + "</div>"
-                 + (f'<h2>Building history</h2><p class="q" style="margin:0 0 10px">Read every day since they were added; no source keeps their past, so their charts start here.</p><div class="cols">{"".join(link(*g) for g in new)}</div>' if new else ""))
+        body += (f'<h2>{esc(tr("Every subject"))}</h2><p class="q" style="margin:0 0 10px">{esc(tr("The count beside each name is how many of its numbers have a history to chart."))}</p><div class="cols">' + "".join(link(*g) for g in have) + "</div>"
+                 + (f'<h2>{esc(tr("Building history"))}</h2><p class="q" style="margin:0 0 10px">{esc(tr("Read every day since they were added; no source keeps their past, so their charts start here."))}</p><div class="cols">{"".join(link(*g) for g in new)}</div>' if new else ""))
+    paged = tr(" (page {page})", page=page) if page > 1 else ""
     if type and cat:
-        title = f"{clabel} of {tlabel}: {total:,} numbers with their history and source{f' (page {page})' if page > 1 else ''} | Tally"
-        desc = f"{lede}, each with its history and its source, kept current on Tally."
+        title = tr("{cat} of {type}: {n} numbers with their history and source", cat=clabel, type=tlabel, n=n) + paged + " | Tally"
+        desc = tr("{lede}, each with its history and its source, kept current on Tally.", lede=lede)
     elif type or cat:
-        title = f"{heading}: {total:,} numbers with their history and source{f' (page {page})' if page > 1 else ''} | Tally"
-        desc = f"{lede}, each with its history and its source, kept current on Tally."
+        title = tr("{heading}: {n} numbers with their history and source", heading=heading, n=n) + paged + " | Tally"
+        desc = tr("{lede}, each with its history and its source, kept current on Tally.", lede=lede)
     else:
-        title = f"The catalog: numbers with their history and source{f' (page {page})' if page > 1 else ''} | Tally"
-        desc = "Numbers about companies, countries, open-source projects, AI models, accelerators, sectors and investors, each with its history and its source: financials, funding, prices, stars, downloads, hiring, the economy."
-    ld = ld_json(crumbs(("Numbers", "/numbers"), *([(heading, numbers_query(type, cat))] if type or cat else [])))
+        title = tr("The catalog: numbers with their history and source") + paged + " | Tally"
+        desc = tr("Numbers about companies, countries, open-source projects, AI models, accelerators, sectors and investors, each with its history and its source: financials, funding, prices, stars, downloads, hiring, the economy.")
+    ld = ld_json(crumbs((tr("Numbers"), "/numbers"), *([(heading, numbers_query(type, cat))] if type or cat else [])))
     return shell(title, desc[:300], numbers_query(type, cat, page), css + body, ld)
 
 
