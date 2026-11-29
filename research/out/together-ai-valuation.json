@@ -1,0 +1,33 @@
+{
+ "request": "Together AI valuation",
+ "metric": "Together AI post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2024-03-13",
+   "date_precision": "day",
+   "value": 1250000000,
+   "source_url": "https://finance.yahoo.com/news/together-ai-notches-3-3-161824171.html",
+   "quote": "funding round at $1.25 billion valuation"
+  },
+  {
+   "date": "2025-02-20",
+   "date_precision": "day",
+   "value": 3300000000,
+   "source_url": "https://finance.yahoo.com/news/together-ai-notches-3-3-161824171.html",
+   "quote": "valued the San Francisco, California-based company at $3.3 billion"
+  },
+  {
+   "date": "2026-07-01",
+   "date_precision": "day",
+   "value": 8300000000,
+   "source_url": "https://techcrunch.com/2026/07/01/neocloud-together-ai-raises-800m-leaps-to-8-3b-valuation/",
+   "quote": "has raised an $800 million Series C at an $8.3 billion valuation"
+  }
+ ],
+ "notes": "Nov 2023 Series A ($102.5M) reportedly at ~$500M per third-party trackers only; no opened press page states it, excluded. March 2026 reported talks at $7.5B excluded (not closed). Counts: found 3, dry-run accepted 3.",
+ "failed_reason": "",
+ "searches": 3,
+ "pages_read": 6,
+ "minutes": 6
+}

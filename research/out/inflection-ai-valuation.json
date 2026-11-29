@@ -1,0 +1,19 @@
+{
+ "request": "Inflection AI valuation",
+ "metric": "Inflection AI post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2023-06-29",
+   "date_precision": "day",
+   "value": 4000000000,
+   "source_url": "https://globalventuring.com/corporate/deal-round-up/deal-round-up-23-june-2023/",
+   "quote": "placing the company's valuation at $4bn"
+  }
+ ],
+ "notes": "Only one disclosed valuation: the 2023-06-29 $1.3B round from Microsoft, Nvidia, Reid Hoffman, Bill Gates and Eric Schmidt at $4B (Global Venturing deal round-up dated 2023-06-30; Reuters/Investing.com page with the same figure could not be opened by the importer). Left out: May 2022 $225M first round (CNBC 2022-05-16: 'undisclosed valuation'; a ~$1.2B figure appears only on data aggregators); March 2024 Microsoft licensing deal (~$650M licence fee used partly to repay investors; not a funding round and no valuation stated). No new funding round found in 2025-2026 under CEO Sean White. Importer dry run 2026-11-29: found 1, dry-run accepted 1.",
+ "failed_reason": "metric not published: Inflection AI disclosed a valuation for only one funding round (June 2023, $4B); the 2022 round's valuation was undisclosed and the 2024 Microsoft deal was a licence, not a round",
+ "searches": 3,
+ "pages_read": 2,
+ "minutes": 4
+}

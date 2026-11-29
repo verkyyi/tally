@@ -1,0 +1,40 @@
+{
+ "request": "Groq valuation",
+ "metric": "Groq post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2021-04-30",
+   "date_precision": "month",
+   "value": 1100000000,
+   "source_url": "https://finance.yahoo.com/news/ai-chip-startup-groq-valued-110330460.html",
+   "quote": "In 2021, Groq was valued at $1.1 billion after a funding from Tiger Global Management and D1 Capital."
+  },
+  {
+   "date": "2024-08-05",
+   "date_precision": "day",
+   "value": 2800000000,
+   "source_url": "https://www.techtarget.com/ai/news/366599856/AI-inference-startup-Groq-raises-640M",
+   "quote": "bringing its valuation to $2.8 billion"
+  },
+  {
+   "date": "2025-09-17",
+   "date_precision": "day",
+   "value": 6900000000,
+   "source_url": "https://techcrunch.com/2025/09/17/nvidia-ai-chip-challenger-groq-raises-even-more-than-expected-hits-6-9b-valuation/",
+   "quote": "at a post-money valuation of $6.9 billion"
+  },
+  {
+   "date": "2026-08-17",
+   "date_precision": "day",
+   "value": 3500000000,
+   "source_url": "https://groq.com/newsroom/groq-closes-usd350-million-series-a-building-the-world-s-leading-ai-inference-cloud",
+   "quote": "The fundraise values the company at $3.5 billion."
+  }
+ ],
+ "notes": "2021 Series C (April 2021, Tiger Global/D1) valuation $1.1B per Reuters; Wikipedia says 'over $1 billion'. Dec 2025 ~$20B Nvidia licensing/asset deal is not an equity valuation and is excluded. June 2026 $650M raise reset the valuation but the figure was undisclosed. Aug 2026 round is the post-Nvidia-deal 'Series A' of Groq LLC. Nov 2026 reports of an $8B pre-money target are unclosed and excluded. Counts: found 4, dry-run accepted 4.",
+ "failed_reason": "",
+ "searches": 5,
+ "pages_read": 6,
+ "minutes": 6
+}

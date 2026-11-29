@@ -1,0 +1,33 @@
+{
+ "request": "Supabase valuation",
+ "metric": "Supabase post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2025-04-22",
+   "date_precision": "day",
+   "value": 2000000000,
+   "source_url": "https://techcrunch.com/2025/04/22/vibe-coding-helps-supabase-nab-200m-at-2b-valuation-just-seven-months-after-its-last-raise/",
+   "quote": "a $200 million Series D at a $2 billion post-money valuation led by Accel"
+  },
+  {
+   "date": "2025-10-03",
+   "date_precision": "day",
+   "value": 5000000000,
+   "source_url": "https://techcrunch.com/2025/10/03/supabase-nabs-5b-valuation-four-months-after-hitting-2b/",
+   "quote": "a fresh $100 million Series E at a $5 billion valuation, led by Accel and Peak XV"
+  },
+  {
+   "date": "2026-06-04",
+   "date_precision": "day",
+   "value": 10500000000,
+   "source_url": "https://www.cnbc.com/2026/06/04/database-startup-supabase-raises-500-million-10point5-billion-valuation.html",
+   "quote": "raised $500 million at a valuation of $10.5 billion"
+  }
+ ],
+ "notes": "found 3, dry-run accepted 3. Post-money valuations as announced. Earlier rounds (seed, Series A 2021, Series B 2021, Series C Sept 2024) had undisclosed valuations; the Series C figure exists only as PitchBook estimates ($765M / ~$900M) and is excluded as an estimate. The Oct 2, 2026 $150M round led by GIC (with Turso acquisition) disclosed no valuation and is excluded.",
+ "failed_reason": "",
+ "searches": 4,
+ "pages_read": 3,
+ "minutes": 0
+}

@@ -1,0 +1,33 @@
+{
+ "request": "Physical Intelligence valuation",
+ "metric": "Physical Intelligence post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2024-03-31",
+   "date_precision": "month",
+   "value": 400000000,
+   "source_url": "https://www.nbcnewyork.com/news/business/money-report/jeff-bezos-and-openai-invest-in-robot-startup-physical-intelligence-at-2-4-billion-valuation/5952538/",
+   "quote": "reportedly came in at $70 million with a $400 million valuation"
+  },
+  {
+   "date": "2024-11-04",
+   "date_precision": "day",
+   "value": 2400000000,
+   "source_url": "https://www.nbcnewyork.com/news/business/money-report/jeff-bezos-and-openai-invest-in-robot-startup-physical-intelligence-at-2-4-billion-valuation/5952538/",
+   "quote": "has raised $400 million at a $2.4 billion post-money valuation"
+  },
+  {
+   "date": "2025-11-20",
+   "date_precision": "day",
+   "value": 5600000000,
+   "source_url": "https://www.therobotreport.com/physical-intelligence-raises-600m-advance-robot-foundation-models/",
+   "quote": "currently valued at about $5.6 billion"
+  }
+ ],
+ "notes": "found 3, dry-run accepted 3. March 2024 seed valuation is as reported (CNBC: 'reportedly'), not company-confirmed. $5.6B round was reported by Bloomberg on 2025-11-20 (Robot Report article dated 2025-11-25). A 2026 Series C (~$1.05B, about $11.2B per filings dated 2026-05-21; Bloomberg Oct 2026: 'secured an $11.5 billion valuation earlier this year') was never formally announced and has no dated primary page, so it is omitted. Oct 2026 talks at ~$20B are not a closed round and are omitted.",
+ "failed_reason": "",
+ "searches": 3,
+ "pages_read": 4,
+ "minutes": 5
+}

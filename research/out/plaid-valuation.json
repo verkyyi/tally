@@ -1,0 +1,40 @@
+{
+ "request": "Plaid valuation",
+ "metric": "Plaid post-money valuation in USD at each announced funding round or employee share sale",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2018-12-11",
+   "date_precision": "day",
+   "value": 2650000000,
+   "source_url": "https://techcrunch.com/2018/12/11/fintech-startup-plaid-raises-250m-at-a-2-65b-valuation/",
+   "quote": "The funds were raised at a valuation of $2.65 billion"
+  },
+  {
+   "date": "2021-04-07",
+   "date_precision": "day",
+   "value": 13400000000,
+   "source_url": "https://finovate.com/plaid-scores-425-million-in-series-d-funding/",
+   "quote": "Now sporting a valuation of $13.4 billion"
+  },
+  {
+   "date": "2025-04-03",
+   "date_precision": "day",
+   "value": 6100000000,
+   "source_url": "https://finovate.com/plaids-575-million-round-signals-strength-despite-valuation-drop-and-delayed-ipo/",
+   "quote": "Plaid raised $575 million in a down round valuing the company at $6.1 billion"
+  },
+  {
+   "date": "2026-02-26",
+   "date_precision": "day",
+   "value": 8000000000,
+   "source_url": "https://www.pymnts.com/news/fintech-investments/2026/plaids-valuation-hits-8-billion-in-new-funding-round/",
+   "quote": "Plaid's latest round of funding has reportedly valued the FinTech at $8 billion"
+  }
+ ],
+ "notes": "Series C (Dec 2018), Series D (Apr 2021), Apr 2025 $575M round (described by some outlets as largely a secondary/employee liquidity sale), Feb 2026 round reported by Bloomberg as mainly for employee liquidity (tender-like). 2016 Series B valuation only reported as 'just over $200 million' and left out. Visa's 2020 $5.3B acquisition offer is not a funding round and is excluded. Counts: found 4, dry-run accepted 4.",
+ "failed_reason": "",
+ "searches": 4,
+ "pages_read": 4,
+ "minutes": 10
+}

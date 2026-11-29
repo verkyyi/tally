@@ -1,0 +1,26 @@
+{
+ "request": "Lambda valuation",
+ "metric": "Lambda (GPU cloud, formerly Lambda Labs) post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2024-02-15",
+   "date_precision": "day",
+   "value": 1500000000,
+   "source_url": "https://www.futuriom.com/articles/news/lambda-scores-320-million-for-ai-infrastructure-cloud/2024/02",
+   "quote": "on a valuation of $1.5 billion"
+  },
+  {
+   "date": "2025-02-19",
+   "date_precision": "day",
+   "value": 2500000000,
+   "source_url": "https://finance.yahoo.com/news/ai-cloud-startup-lambda-raises-160943134.html",
+   "quote": "a post-money valuation of $2.5 billion"
+  }
+ ],
+ "notes": "Lambda did not itself disclose valuations for Series D or E; Series D $2.5B from Reuters sources; Series E $5.9B is outside reporting (traced to PitchBook/Forge data), other estimates ran $4B-$5.9B. Series C press release said 'over $1.5 billion'. The Oct 2026 proposed round (up to $4B at $14.5B pre-money) was not closed as of mid-Nov 2026 and is excluded. Counts: found 3, dry-run accepted 3. Review: dropped at review: the $5.9B Nov 2025 figure traces to PitchBook/Forge estimates, not an announced valuation; 2 points remain.",
+ "failed_reason": "no dated sources: only 2 announced post-money valuations are published (Lambda never disclosed its Nov 2025 valuation)",
+ "searches": 7,
+ "pages_read": 5,
+ "minutes": 6
+}

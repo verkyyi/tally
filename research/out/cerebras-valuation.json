@@ -1,0 +1,40 @@
+{
+ "request": "Cerebras valuation",
+ "metric": "Cerebras Systems post-money valuation in USD at each announced pre-IPO funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2019-11-30",
+   "date_precision": "month",
+   "value": 2400000000,
+   "source_url": "https://en.wikipedia.org/wiki/Cerebras",
+   "quote": "In November 2019, Cerebras raised $270 million in a series E round at a valuation of $2.4 billion."
+  },
+  {
+   "date": "2021-11-10",
+   "date_precision": "day",
+   "value": 4000000000,
+   "source_url": "https://www.electronicdesign.com/technologies/embedded/article/21180987/electronic-design-cerebras-systems-raises-250-million-in-funding-for-colossal-ai-chips",
+   "quote": "giving the company a valuation of about $4 billion"
+  },
+  {
+   "date": "2025-09-30",
+   "date_precision": "day",
+   "value": 8100000000,
+   "source_url": "https://www.hpcwire.com/off-the-wire/cerebras-systems-raises-1-1b-series-g-at-8-1b-valuation/",
+   "quote": "at $8.1 billion post-money valuation"
+  },
+  {
+   "date": "2026-02-03",
+   "date_precision": "day",
+   "value": 23000000000,
+   "source_url": "https://www.cerebras.ai/press-release/cerebras-systems-raises-usd1-billion-series-h",
+   "quote": "at a post-money valuation of approximately $23 billion"
+  }
+ ],
+ "notes": "Pre-IPO rounds only. Series F (Nov 2021) announced as 'over $4 billion'; value recorded as $4B. Series D (2018) described only as unicorn and 2024 Series F-1 had no published valuation; excluded. IPO (Nasdaq, 2026) market cap excluded. Counts: found 4, dry-run accepted 4.",
+ "failed_reason": "",
+ "searches": 3,
+ "pages_read": 5,
+ "minutes": 6
+}

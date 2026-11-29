@@ -1,0 +1,40 @@
+{
+ "request": "Notion valuation",
+ "metric": "Notion valuation in USD at each announced funding round or employee tender offer",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2019-07-25",
+   "date_precision": "day",
+   "value": 800000000,
+   "source_url": "https://pulse2.com/notion-10-million-funding-at-800-million-valuation/",
+   "quote": "based on a valuation of $800 million"
+  },
+  {
+   "date": "2020-04-01",
+   "date_precision": "day",
+   "value": 2000000000,
+   "source_url": "https://techcrunch.com/2020/04/01/notion-hits-2-billion-valuation-in-new-raise/",
+   "quote": "has raised $50 million from Index Ventures and other investors at a $2 billion valuation"
+  },
+  {
+   "date": "2021-10-31",
+   "date_precision": "month",
+   "value": 10000000000,
+   "source_url": "https://www.cnbc.com/2026/05/19/notion-cnbc-disruptor-50-ranking.html",
+   "quote": "up from $10 billion in 2021"
+  },
+  {
+   "date": "2026-01-26",
+   "date_precision": "day",
+   "value": 11000000000,
+   "source_url": "https://www.notion.com/blog/gic-sequoia-index-purchase-notion-shares",
+   "quote": "for a total tender of around $270M at an $11B valuation"
+  }
+ ],
+ "notes": "July 2019 $10M round reportedly at $800M (via The Information; some outlets call it pre-money). Oct 2021 $275M Series C (Coatue, Sequoia) at $10B; Forbes reported it as excluding new money (pre-money). July 2022 secondary by Sequoia/Index at the same $10B (Notion blog) omitted as a repeat value. Jan 2026 point is an employee tender offer (secondary, no new capital). Counts: found 4, dry-run accepted 4.",
+ "failed_reason": "",
+ "searches": 6,
+ "pages_read": 4,
+ "minutes": 10
+}

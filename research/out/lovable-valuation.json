@@ -1,0 +1,33 @@
+{
+ "request": "Lovable valuation",
+ "metric": "Lovable post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2025-07-17",
+   "date_precision": "day",
+   "value": 1800000000,
+   "source_url": "https://techcrunch.com/2025/07/17/lovable-becomes-a-unicorn-with-200m-series-a-just-8-months-after-launch/",
+   "quote": "a $200 million Series A round led by Accel at a $1.8 billion valuation"
+  },
+  {
+   "date": "2025-12-18",
+   "date_precision": "day",
+   "value": 6600000000,
+   "source_url": "https://techcrunch.com/2025/12/18/vibe-coding-startup-lovable-raises-330m-at-a-6-6b-valuation/",
+   "quote": "led by CapitalG and Menlo Ventures, at a $6.6 billion valuation"
+  },
+  {
+   "date": "2026-08-12",
+   "date_precision": "day",
+   "value": 13300000000,
+   "source_url": "https://techcrunch.com/2026/08/12/lovable-confirms-new-13-3b-valuation-raises-another-400m/",
+   "quote": "Lovable confirms new $13.3B valuation, raises another $400M"
+  }
+ ],
+ "notes": "found 3, dry-run accepted 3. Announced round valuations (Series A, B, C). Earlier pre-seed/pre-Series A rounds (2024, early 2025) had no disclosed valuation. A Nov 2025 Bloomberg report of talks 'above $6 billion' is a report of talks, not a closed round, and is excluded.",
+ "failed_reason": "",
+ "searches": 0,
+ "pages_read": 4,
+ "minutes": 0
+}

@@ -1,0 +1,33 @@
+{
+ "request": "Fireworks AI valuation",
+ "metric": "Fireworks AI post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2024-07-11",
+   "date_precision": "day",
+   "value": 552000000,
+   "source_url": "https://news.bloomberglaw.com/capital-markets/sequoia-nvidia-back-fireworks-ai-at-552-million-valuation",
+   "quote": "Sequoia, Nvidia Back Fireworks AI at $552 Million Valuation"
+  },
+  {
+   "date": "2025-10-28",
+   "date_precision": "day",
+   "value": 4000000000,
+   "source_url": "https://fireworks.ai/blog/series-c",
+   "quote": "$250 million Series C at a $4 billion valuation"
+  },
+  {
+   "date": "2026-07-16",
+   "date_precision": "day",
+   "value": 17500000000,
+   "source_url": "https://fireworks.ai/news/fireworks-raises-1-5-billion-series-d",
+   "quote": "Series D round at a $17.5 billion valuation"
+  }
+ ],
+ "notes": "found 3, dry-run accepted 3. Series A ($25M, Benchmark, announced March 2024) had no publicly disclosed valuation, so it is omitted. Series C mixed primary and secondary funding. May 2026 Bloomberg report of talks at $15B superseded by the closed $17.5B Series D.",
+ "failed_reason": "",
+ "searches": 3,
+ "pages_read": 3,
+ "minutes": 5
+}

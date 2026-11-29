@@ -1,0 +1,40 @@
+{
+ "request": "Glean valuation",
+ "metric": "Glean post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2022-05-17",
+   "date_precision": "day",
+   "value": 1000000000,
+   "source_url": "https://www.glean.com/blog/series-c-announcement",
+   "quote": "Glean has raised a $100M series C led by Sequoia at a $1B valuation"
+  },
+  {
+   "date": "2024-02-27",
+   "date_precision": "day",
+   "value": 2200000000,
+   "source_url": "https://theaiinsider.tech/2024/02/28/glean-announces-over-200m-series-d-to-accelerate-secure-deployment-of-generative-ai-in-the-enterprise/",
+   "quote": "has raised over $200 million in Series D funding at a $2.2B valuation"
+  },
+  {
+   "date": "2024-09-10",
+   "date_precision": "day",
+   "value": 4600000000,
+   "source_url": "https://www.maginative.com/article/glean-secures-260m-in-series-e-funding-reaches-4-6b-valuation/",
+   "quote": "Glean Secures $260M in Series E Funding, Reaches $4.6B Valuation"
+  },
+  {
+   "date": "2025-06-10",
+   "date_precision": "day",
+   "value": 7200000000,
+   "source_url": "https://www.nbcnewyork.com/news/business/money-report/glean-gen-ai-enterprise-search-startup-raises-150-million-in-deal-adding-billions-to-valuation/6296703/",
+   "quote": "bringing its valuation to $7.2 billion"
+  }
+ ],
+ "notes": "found 4, dry-run accepted 4. Announced round valuations (Series C-F). Seed, Series A and Series B (pre-2022) had no disclosed valuation. Series D date is the Business Wire release dateline (reprint dated Feb 28). No new priced round found in 2026; a SaasRise mention of a $768M financing in Aug 2026 is uncorroborated and appears to be total funding; secondary-market estimates (e.g. DefiLlama) are excluded.",
+ "failed_reason": "",
+ "searches": 5,
+ "pages_read": 9,
+ "minutes": 0
+}

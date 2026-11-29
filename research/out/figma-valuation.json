@@ -1,0 +1,40 @@
+{
+ "request": "Figma valuation",
+ "metric": "Figma pre-IPO valuation in USD at each announced funding round or tender offer",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2019-02-14",
+   "date_precision": "day",
+   "value": 440000000,
+   "source_url": "https://www.indexventures.com/perspectives/figma-setting-the-new-standard-for-collaborative-design-tools/",
+   "quote": "Series C funding round of $40m on a valuation of $440m"
+  },
+  {
+   "date": "2020-04-30",
+   "date_precision": "day",
+   "value": 2000000000,
+   "source_url": "https://www.builtinsf.com/articles/figma-raises-50m-series-d",
+   "quote": "at a total valuation of $2 billion"
+  },
+  {
+   "date": "2021-06-30",
+   "date_precision": "month",
+   "value": 10000000000,
+   "source_url": "https://www.cnbc.com/2024/05/16/figma-tender-offer-values-company-at-12point5-billion.html",
+   "quote": "Figma was valued at $10 billion"
+  },
+  {
+   "date": "2024-05-16",
+   "date_precision": "day",
+   "value": 12500000000,
+   "source_url": "https://www.cnbc.com/2024/05/16/figma-tender-offer-values-company-at-12point5-billion.html",
+   "quote": "tender offer that values the company at $12.5 billion"
+  }
+ ],
+ "notes": "Pre-IPO only (IPO July 31, 2025 excluded). Series C (Feb 2019, Sequoia), Series D (Apr 2020, a16z), Series E (June 2021, $200M led by Durable). May 2024 point is an employee tender offer (secondary). Adobe's 2022 $20B acquisition agreement (terminated 2023) is not a funding round and excluded. Earlier seed/A/B valuations only on aggregators; omitted. Counts: found 4, dry-run accepted 4.",
+ "failed_reason": "",
+ "searches": 4,
+ "pages_read": 3,
+ "minutes": 10
+}
