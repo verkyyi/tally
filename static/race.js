@@ -17,12 +17,13 @@
     return (v < 0 ? '-' : '') + sign + t;
   }
   function nice(max) { var p = Math.pow(10, Math.floor(Math.log(max) / Math.LN10)), m = max / p; return (m >= 5 ? 2 : m >= 2 ? 1 : 0.5) * p; }
-  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var T = function (s) { return (window.TALLY_T || {})[s] || s; };  // a page in another language carries these strings (i18n/<lang>.json)
+  var MON = T('J F M A M J J A S O N D').split(' ');
   box.innerHTML = '<div id="race-stage" style="position:relative;height:' + (top * H + 22) + 'px"><div id="race-ticks"></div><div id="race-rows" style="position:absolute;left:0;right:0;top:22px;overflow:hidden;height:' + (top * H) + 'px"></div>' +
     '<div id="race-day"><b></b><span></span><em></em></div></div>' +
-    '<div class="race-bar"><button type="button" id="race-play" aria-label="Play">▶</button><input id="race-at" type="range" min="0" max="' + (dates.length - 1) + '" value="' + i + '" aria-label="Date">' +
-    '<button type="button" id="race-speed" title="Speed">1×</button></div>' +
-    '<p class="race-note">Each bar changes only on the day a new figure was stated; a company keeps its last stated value until then. Nothing is estimated in between.</p>';
+    '<div class="race-bar"><button type="button" id="race-play" aria-label="' + T('Play') + '">▶</button><input id="race-at" type="range" min="0" max="' + (dates.length - 1) + '" value="' + i + '" aria-label="' + T('Date') + '">' +
+    '<button type="button" id="race-speed" title="' + T('Speed') + '">1×</button></div>' +
+    '<p class="race-note">' + T('Each bar changes only on the day a new figure was stated; a company keeps its last stated value until then. Nothing is estimated in between.') + '</p>';
   var holder = document.getElementById('race-rows'), play = document.getElementById('race-play'), at = document.getElementById('race-at'), lab = document.getElementById('race-day'),
       ticks = document.getElementById('race-ticks'), sp = document.getElementById('race-speed');
   var els = rows.map(function (r, k) {
@@ -57,14 +58,14 @@
       if (n !== undefined) {
         e.children[0].textContent = on ? n + 1 : '';
         e.children[2].firstChild.style.width = Math.max(0.5, Math.abs(rows[k].v[i]) / max * 86) + '%';
-        e.children[2].lastChild.textContent = fmt(rows[k].v[i]) + (rows[k].ipo && dates[i] >= rows[k].ipo ? '  · listed' : '');
+        e.children[2].lastChild.textContent = fmt(rows[k].v[i]) + (rows[k].ipo && dates[i] >= rows[k].ipo ? '  · ' + T('listed') : '');
       }
     });
     var step = nice(max), html = '';
     for (var x = step; x <= max * 1.0001; x += step) html += '<u style="left:' + (x / max * 86) + '%">' + fmt(x) + '</u>';
     ticks.innerHTML = html;
     var now = live.length ? rows[live[0].k].n : null;
-    if (jump) { said = ''; } else if (now && lead && now !== lead) { said = now + ' takes the lead'; saidAt = i; }
+    if (jump) { said = ''; } else if (now && lead && now !== lead) { said = T('{name} takes the lead').replace('{name}', now); saidAt = i; }
     if (i - saidAt > 8 || i < saidAt) said = '';
     lead = now;
     lab.children[2].textContent = said;
@@ -74,7 +75,7 @@
   // The date: the year, still, and under it the twelve months as a track that fills at an even pace. Nothing slides or
   // changes width, so the corner stays calm while time runs.
   var shownT = Date.parse(dates[i] + 'T00:00:00Z'), raf = null, track = lab.children[1];
-  track.innerHTML = '<i><u></u></i>' + MON.map(function (m) { return '<s>' + m.charAt(0) + '</s>'; }).join('');
+  track.innerHTML = '<i><u></u></i>' + MON.map(function (m) { return '<s>' + m + '</s>'; }).join('');
   function show(ms) {
     var x = new Date(ms), y = x.getUTCFullYear(), a = Date.UTC(y, 0, 1), part = (ms - a) / (Date.UTC(y + 1, 0, 1) - a);
     if (lab.children[0].textContent !== String(y)) lab.children[0].textContent = y;
@@ -92,7 +93,7 @@
       if (u < 1) raf = requestAnimationFrame(tick);
     });
   }
-  function label() { play.textContent = timer ? '❚❚' : i >= dates.length - 1 ? '↻' : '▶'; play.setAttribute('aria-label', timer ? 'Pause' : i >= dates.length - 1 ? 'Replay' : 'Play'); }
+  function label() { play.textContent = timer ? '❚❚' : i >= dates.length - 1 ? '↻' : '▶'; play.setAttribute('aria-label', T(timer ? 'Pause' : i >= dates.length - 1 ? 'Replay' : 'Play')); }
   function stop() { clearInterval(timer); timer = null; label(); }
   function go() {
     if (i >= dates.length - 1) { i = 0; lead = null; draw(true); }

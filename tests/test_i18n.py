@@ -136,6 +136,28 @@ class Pages(unittest.TestCase):
         r = self.c.get(f"/n/{self.ids['Apple']}", headers=H, follow_redirects=False)
         self.assertEqual(r.headers["location"], "/c/apple/annual-revenue")
 
+    def test_rankings_hubs_catalog_and_home_in_each_language(self):
+        t = self.c.get("/zh/top/annual-revenue", headers=H).text
+        self.assertIn("<title>按年度营收排名的公司 | Tally</title>", t)
+        self.assertIn("Apple 以 $410B 居首", t)  # names and values stay as they are
+        t = self.c.get("/es/top/annual-revenue", headers=H).text
+        self.assertIn("<title>Clasificación de empresas por ingresos anuales | Tally</title>", t)
+        self.assertIn("<h1>Clasificación por ingresos anuales</h1>", t)
+        self.assertIn("<title>Company rankings: funding, valuation, headcount, open roles | Tally</title>", self.c.get("/top", headers=H).text)
+        t = self.c.get("/es/companies?sort=assets", headers=H).text
+        self.assertIn("<title>Empresas por ingresos, valoración y más (por activos totales) | Tally</title>", t)
+        self.assertIn("Activos totales ↓", t)
+        t = self.c.get("/zh/numbers?type=listed&cat=financials", headers=H).text
+        self.assertIn("<h1 style=\"margin-top:6px\">上市公司：财务</h1>", t)
+        self.assertIn("年度营收", t)
+        self.assertIn("2025年6月30日", t)
+        t = self.c.get("/zh/", headers=H).text
+        self.assertIn("<h1>每个数字，都附带它的历史和来源。</h1>", t)
+        self.assertIn("年度营收 <span>Apple 居首</span>", t)
+        self.assertIn('href="/zh/top/annual-revenue"', t)
+        t = self.c.get("/", headers=H).text
+        self.assertIn("<h1>Any number, with its history and its source.</h1>", t)
+
     def test_language_site_maps(self):
         index = self.c.get("/sitemap.xml").text
         for name in ("pages-zh-1", "pages-es-1", "numbers-zh-1", "subjects-es-1"):
@@ -184,6 +206,7 @@ class Catalogs(unittest.TestCase):
         asked = set()
         for f in ("public_pages.py", "main.py", "i18n.py"):
             asked |= self._asked(f)
+        asked |= {x for h in pp.HUB_TEXT.values() for x in h[:3]} | {"Pending verification"}  # handed to tr() from a table, or as a number's label
         self.assertGreater(len(asked), 5)
         for code in i18n.OTHER:
             ui = i18n.CATALOGS[code]["ui"]
@@ -208,9 +231,11 @@ class Catalogs(unittest.TestCase):
                 self.assertIn(style, d)
 
     def test_script_strings(self):
-        with open(os.path.join(HERE, "static", "pub.js"), encoding="utf-8") as f:
-            js = f.read()
-        asked = set(re.findall(r'\bT\("((?:[^"\\]|\\.)*)"\)', js)) | set(re.findall(r"\bT\('((?:[^'\\]|\\.)*)'\)", js))
+        js = ""
+        for name in ("pub.js", "race.js"):
+            with open(os.path.join(HERE, "static", name), encoding="utf-8") as f:
+                js += f.read()
+        asked = set(re.findall(r'\bT\("((?:[^"\\]|\\.)*)"\)', js)) | set(re.findall(r"\bT\('((?:[^'\\]|\\.)*)'\)", js)) | {"Pause", "Replay"}
         self.assertGreater(len(asked), 10)
         for code in i18n.OTHER:
             self.assertEqual(sorted(asked - set(i18n.CATALOGS[code]["js"])), [], code)
