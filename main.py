@@ -1104,13 +1104,29 @@ def _subject_rows(name):
     return None, []
 
 
+def _pair_key(a, b):
+    return tuple(sorted((pp.slug(a), pp.slug(b))))
+
+
+def _indexed_pairs():
+    """The comparisons offered to search engines: those people search for by name (CLASSIC) and those Google has already shown
+    in the last four weeks. On 2026-11-29 Google had indexed one in five of the 1,661 comparisons made from likeness alone
+    ("discovered, currently not indexed" for most of the rest): they stay served, linked and followed, marked noindex."""
+    keys = {_pair_key(a, b) for a, b in CLASSIC}
+    for r in db.q("SELECT DISTINCT path FROM gsc_rows WHERE impressions>0 AND path LIKE '/vs/%' AND day>=?", (growth._ago(28),)):
+        parts = r["path"].split("/")
+        if len(parts) >= 4:
+            keys.add(tuple(sorted(parts[2:4])))
+    return keys
+
+
 @app.get("/vs/{a}/{b}")
 def versus(a: str, b: str):
     na, ra = _subject_rows(a)
     nb, rb = _subject_rows(b)
     if not na or not nb or na == nb:
         raise HTTPException(404, "pick two different companies to compare")
-    return HTMLResponse(pp.versus_page(na, nb, ra, rb))
+    return HTMLResponse(pp.versus_page(na, nb, ra, rb), headers={} if _pair_key(na, nb) in _indexed_pairs() else {"X-Robots-Tag": "noindex, follow"})
 
 
 def _of_kind(rows, name, kind):
@@ -1608,7 +1624,8 @@ def _sitemap_parts():
     today = db.now()[:10]
     urls = [("/", today), ("/numbers", today), ("/changes", today), ("/this-week", today), ("/corrections", today), ("/growth", today), ("/findings", today), ("/coverage", today), ("/findings/ai-hiring", today), ("/findings/open-source-stars", today), ("/findings/ai-valuations", today), ("/top", today)] + [(f"/top/{sl}", max((changed.get(t["id"], "") for t in ts), default="")) for _, sl, ts in _rankings()]
     subjects = [(pp.subject_path(n), of(n)) for n in groups]
-    vs = [(pp.versus_path(a, b), max(of(a), of(b))) for a, b in _pairs()]
+    shown = _indexed_pairs()
+    vs = [(pp.versus_path(a, b), max(of(a), of(b))) for a, b in _pairs() if _pair_key(a, b) in shown]
     names = {n.lower(): n for n in groups}
     for x, y in CLASSIC:  # for the comparisons people search by name, each headline number has its own page
         if x.lower() in names and y.lower() in names:
