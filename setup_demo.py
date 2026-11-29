@@ -539,6 +539,47 @@ def macro():
     print("numbers created:", made, "| history points:", pts)
 
 
+def registries():
+    """Open-source models, crates and container images, each read from its registry's free public API: Hugging Face downloads
+    (last 30 days) and likes, crates.io weekly downloads with their past 90 days, Docker Hub pulls. No search, no model.
+    Usage: registries [hf|crates|docker ...] [--top N]   (default: all three; N caps each list: 1,000 models, 500 crates, 300 images)"""
+    import free_sources as fs
+    import recipes
+    args = sys.argv[2:]
+    top = int(args[args.index("--top") + 1]) if "--top" in args else None
+    which = {a for a in args if a in ("hf", "crates", "docker")} or {"hf", "crates", "docker"}
+    made = pts = failed = 0
+    def one(title, question, unit, spec, subject, tid):
+        nonlocal made, pts, failed
+        mid, new = core.create_free(title, question, unit, spec, subject, tid)
+        if not mid:
+            failed += 1
+            return
+        made += 1 if new else 0
+        pts += core.backfill_free(core.metric(mid))
+        recipes.live(core.metric(mid))
+    if "hf" in which:
+        for i, mid in enumerate(fs.hf_top(top or 1000)):
+            org = mid.split("/")[0]
+            one(f"{mid} · Hugging Face downloads, monthly", f"How many times was the Hugging Face model {mid} downloaded in the last 30 days?", "downloads", f"free|hf|{mid}|downloads", org, "hf_downloads")
+            one(f"{mid} · Hugging Face likes", f"How many likes does the Hugging Face model {mid} have?", "likes", f"free|hf|{mid}|likes", org, "hf_likes")
+            if i % 100 == 99:
+                print("Hugging Face", i + 1, flush=True)
+        print("Hugging Face done", flush=True)
+    if "crates" in which:
+        for i, c in enumerate(fs.crates_top(top or 500)):
+            one(f"{c} · crates.io downloads, weekly", f"How many times was the Rust crate {c} downloaded from crates.io last week?", "downloads", f"free|crates|{c}", c, "crates_weekly")
+            if i % 100 == 99:
+                print("crates", i + 1, flush=True)
+        print("crates.io done", flush=True)
+    if "docker" in which:
+        for repo, subject in fs.docker_images(top or 300):
+            shown = repo[8:] if repo.startswith("library/") else repo
+            one(f"{shown} · Docker Hub pulls", f"How many times has the Docker Hub image {shown} been pulled?", "pulls", f"free|docker|{repo}", subject, "docker_pulls")
+        print("Docker Hub done", flush=True)
+    print("numbers created:", made, "| history points:", pts, "| source unavailable:", failed)
+
+
 def export_free():
     """Write the free-source numbers made since a time, with their points and the search names of their subjects, to one file:
     the result of a run done on a copy of the database, to bring into the live one with import_free.
@@ -769,4 +810,4 @@ def snapshot():
 
 if __name__ == "__main__":
     db.init()
-    {"monitors": monitors, "build": build, "presets": presets, "seed": seed, "tick": tick, "rehold": rehold, "reset": reset, "curate": curate, "prewarm": prewarm, "yc": yc, "aggregates": aggregates, "free": free, "jobs": jobs, "round_history": round_history, "price_history": price_history, "archive_history": price_history, "periods": periods, "stocks": stocks, "growth": growth, "gsc": gsc, "gsc_pull": gsc_pull, "snapshot": snapshot, "requests": requests, "market_caps": market_caps, "cited_history": cited_history, "resource": resource, "create_numbers": create_numbers, "scout": scout, "export_free": export_free, "macro": macro, "sectors": sectors, "import_free": import_free, "add_popular": add_popular, "yc_history": yc_history, "retire": retire, "period_history": period_history}[sys.argv[1]]()
+    {"monitors": monitors, "build": build, "presets": presets, "seed": seed, "tick": tick, "rehold": rehold, "reset": reset, "curate": curate, "prewarm": prewarm, "yc": yc, "aggregates": aggregates, "free": free, "jobs": jobs, "round_history": round_history, "price_history": price_history, "archive_history": price_history, "periods": periods, "stocks": stocks, "growth": growth, "gsc": gsc, "gsc_pull": gsc_pull, "snapshot": snapshot, "requests": requests, "market_caps": market_caps, "cited_history": cited_history, "resource": resource, "create_numbers": create_numbers, "scout": scout, "export_free": export_free, "macro": macro, "registries": registries, "sectors": sectors, "import_free": import_free, "add_popular": add_popular, "yc_history": yc_history, "retire": retire, "period_history": period_history}[sys.argv[1]]()

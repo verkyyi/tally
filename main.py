@@ -1378,6 +1378,8 @@ def _rank_of(mid):
 
 FILED = tuple(what for what, *_ in free_sources.STOCK_NUMBERS) + ("market capitalization",)  # every figure read from SEC filings ranks listed companies
 COUNTRY = tuple(what.lower() for _, what, *_ in free_sources.WORLD_BANK)  # every World Bank indicator ranks countries
+REGISTRY = {"hugging face downloads, monthly": ("Hugging Face downloads, monthly", "models"), "hugging face likes": ("Hugging Face likes", "models"),
+            "crates.io downloads, weekly": ("crates.io downloads, weekly", "crates"), "docker hub pulls": ("Docker Hub pulls", "images")}  # open-source registries rank what they hold
 
 
 RANK_FIELDS = ("id", "title", "question", "unit", "value", "previous", "as_of", "live", "source_url", "_ipo", "_joins")
@@ -1388,6 +1390,7 @@ def _rankings0():
     names |= {"npm downloads, weekly": "npm downloads, weekly", "pypi downloads, weekly": "PyPI downloads, weekly"}
     names |= {n: n for n in FILED}  # the filings' figures of listed companies
     names |= {what.lower(): what for _, what, *_ in free_sources.WORLD_BANK}  # countries, by the World Bank's indicators
+    names |= {k: n for k, (n, _) in REGISTRY.items()}  # models, crates and images, by their registries' counts
     by = {}
     new_since = (datetime.now(timezone.utc) - timedelta(days=core.MIN_DAYS)).strftime("%Y-%m-%d")
     for m in db.q("SELECT * FROM metrics WHERE title LIKE '% · %'"):
@@ -1421,7 +1424,7 @@ def _rankings0():
         if len(ts) >= 3:
             ts.sort(key=lambda t: -t["value"])
             out.append((names[tid], pp.slug(names[tid]), ts))
-    free = ("github stars", "npm downloads, weekly", "pypi downloads, weekly")  # numbers anyone can get elsewhere go last
+    free = ("github stars", "npm downloads, weekly", "pypi downloads, weekly") + tuple(REGISTRY)  # numbers anyone can get elsewhere go last
     out = [(n, sl, [{k: t[k] for k in RANK_FIELDS if k in t} for t in ts]) for n, sl, ts in out]  # what a ranking shows: 62 MB with every sparkline, at 37,000 numbers
     return sorted(out, key=lambda x: (2 if x[0].lower() in free else 1 if x[0].lower() in FILED + COUNTRY else 0, -len(x[2])))  # the filings' figures after the private-company ones, which nobody else keeps
 
@@ -1495,7 +1498,7 @@ def public_top_one(slug: str):
     for n, sl, ts in _rankings():
         if sl == slug:
             within = [(title, gs, len(rows)) for title, gs, _, s2, rows in _sector_rankings() if s2 == sl]
-            return HTMLResponse(pp.top_page(n, sl, ts, _replay(sl, ts[:REPLAY_TOP]), sectors=within, noun="countries" if n.lower() in COUNTRY else "companies"))
+            return HTMLResponse(pp.top_page(n, sl, ts, _replay(sl, ts[:REPLAY_TOP]), sectors=within, noun="countries" if n.lower() in COUNTRY else REGISTRY[n.lower()][1] if n.lower() in REGISTRY else "companies"))
     raise HTTPException(404, "no such ranking yet")
 
 
