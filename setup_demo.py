@@ -656,6 +656,7 @@ def rename_subjects():
             db.run("UPDATE OR REPLACE sectors SET subject=? WHERE subject=?", (new, old))
             n += 1
             print(f"  {old} -> {new}: {len(rows)} numbers")
+    db.bump_catalog()
     print("subjects renamed:", n)
 
 
@@ -717,6 +718,8 @@ def import_free():
     c.close()
     for mid in made:
         recipes.live(core.metric(mid))
+    if write:
+        db.bump_catalog()
     print(("written" if write else "would write") + f": {new} new numbers, {old} already here, {pts} points, {len(bundle['aliases'])} aliases")
 
 

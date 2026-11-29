@@ -586,14 +586,10 @@ def _search_index():
     """What the search box matches against: (id, title, lower-case text) for every number, the tickers and the other names.
     Built again only when the numbers change (count and newest id, looked at most every ten seconds) or a minute has passed.
     Reading all 42,000 numbers with every column on each keystroke took two to five seconds a suggestion."""
-    if _search["key"] and _search["key"][0] == db.DB_PATH and time.time() - _search["checked"] < 10:
+    key = db.catalog_sig()  # built again when the numbers change, not every minute
+    if _search["key"] == key:
         return _search
     with _search_lock:
-        if _search["key"] and _search["key"][0] == db.DB_PATH and time.time() - _search["checked"] < 10:
-            return _search
-        sig = db.one("SELECT COUNT(*) n, MAX(id) top FROM metrics")
-        key = (db.DB_PATH, sig["n"], sig["top"], int(time.time() // 60))
-        _search["checked"] = time.time()
         if _search["key"] != key:
             rows = [(m["id"], m["title"] or "", " ".join([m["title"] or "", m["question"] or "", m["company"] or "", m["unit"] or "",
                                                           "us states" if free_sources.state_of(m["skill"]) else ""]).lower())  # "state unemployment rate" finds the states'

@@ -173,6 +173,29 @@ def run_many(sql, rows):
         c.close()
 
 
+_sig = {"at": 0.0, "path": None, "value": None}
+
+
+def catalog_sig():
+    """What changes when the numbers do: how many, the newest id, and a version that renames and imports bump
+    (bump_catalog). Looked at most every ten seconds. The lists built from every number (subjects, addresses, the search
+    index) are built again only when this changes: rebuilding them every minute regardless, under a crawl, churned memory
+    until the app was killed (2026-11-29)."""
+    import time
+    if _sig["path"] == DB_PATH and time.time() - _sig["at"] < 10:
+        return _sig["value"]
+    r = one("SELECT COUNT(*) n, MAX(id) top FROM metrics")
+    v = one("SELECT v FROM settings WHERE k='catalog_version'")
+    _sig.update(at=time.time(), path=DB_PATH, value=(DB_PATH, r["n"], r["top"], (v or {}).get("v")))
+    return _sig["value"]
+
+
+def bump_catalog():
+    """Say that numbers were renamed or rewritten in place, so the lists built from them are built again."""
+    run("INSERT INTO settings(k,v) VALUES('catalog_version',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (now(),))
+    _sig["at"] = 0.0
+
+
 def count(sql, args=()):
     """A counter's write: given up within about a second if the database is busy (a visit count is not worth holding a request for)."""
     c = sqlite3.connect(DB_PATH, timeout=0.25)
