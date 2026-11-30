@@ -59,6 +59,7 @@ def build():
     step("taxonomy", taxonomy.build)  # every subject's type and every number's category: under a second, but once a minute in the web process otherwise
     step("alternatives", main._alternatives0, main._alt_cache)  # each company's, project's and model maker's nearest alike, from the catalog's values: the site map needs it
     step("sitemap", main._shards)
+    t = time.time(); main.bulk_write(OUT); took.append(("bulk", round(time.time() - t, 1)))  # /data/numbers.csv and history.csv
     return took
 
 
