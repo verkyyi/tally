@@ -1,0 +1,19 @@
+{
+ "request": "Imbue valuation",
+ "metric": "Imbue (formerly Generally Intelligent) post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2023-09-07",
+   "date_precision": "day",
+   "value": 1000000000,
+   "source_url": "https://techcrunch.com/2023/09/07/imbue-raises-200m-to-build-ai-models-that-can-robustly-reason/",
+   "quote": "values the company at over $1 billion"
+  }
+ ],
+ "notes": "2023-09-07: $200M Series B (Astera Institute, Nvidia, Kyle Vogt, Simon Last) at 'over $1 billion' (TechCrunch; Bloomberg/Reuters same). Left out: Oct 2022 $20M Series A (no valuation published); Oct 2023 $12M Series B extension (Alexa Fund, Eric Schmidt; no new valuation). No round since 2023 found; tracker estimates (~$1.0B) and a 7wData claim of a $26B valuation (apparently mislabeled data) excluded.",
+ "failed_reason": "metric not published: Imbue's only disclosed round valuation is the Sept 2023 Series B; earlier and later rounds have no stated valuation",
+ "searches": 2,
+ "pages_read": 2,
+ "minutes": 3
+}

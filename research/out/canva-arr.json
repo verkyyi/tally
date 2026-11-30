@@ -1,0 +1,40 @@
+{
+ "request": "Canva ARR or annual revenue history (pick the definition with the best record)",
+ "metric": "Canva annual recurring revenue (ARR, used interchangeably by Canva with annualized revenue), USD",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2023-12-28",
+   "date_precision": "day",
+   "value": 1700000000,
+   "source_url": "https://techcrunch.com/2023/12/28/canva-ai-core-growth/",
+   "quote": "an annualized recurring revenue of around $1.7 billion"
+  },
+  {
+   "date": "2024-05-31",
+   "date_precision": "month",
+   "value": 2200000000,
+   "source_url": "https://www.capitalbrief.com/article/canva-revenue-climbs-50-in-just-over-a-year-amid-enterprise-growth-f8198e36-872a-449f-afec-4c94a8888664/",
+   "quote": "up 50% from the USD2.2 billion the company reported in May last year"
+  },
+  {
+   "date": "2025-07-30",
+   "date_precision": "day",
+   "value": 3300000000,
+   "source_url": "https://www.capitalbrief.com/article/canva-revenue-climbs-50-in-just-over-a-year-amid-enterprise-growth-f8198e36-872a-449f-afec-4c94a8888664/",
+   "quote": "Canva's annual recurring revenue is now US$3.3 billion"
+  },
+  {
+   "date": "2025-12-31",
+   "date_precision": "month",
+   "value": 4000000000,
+   "source_url": "https://techcrunch.com/2026/02/18/canva-gets-to-4b-in-revenue-as-llm-referral-traffic-rises/",
+   "quote": "push its annual recurring revenue to $4 billion by the end of year"
+  }
+ ],
+ "notes": "ARR / annualized revenue as stated by Canva executives (Cameron Adams Dec 2023, Cliff Obrecht Jul 2025 and Feb 2026). Canva is private; it publishes no audited annual revenue, so ARR has the better record. The $3.3B figure was restated in Aug 2025 tender-offer coverage (Fortune, Reuters) and is not repeated. Left out: 'expects to exceed $1 billion in annualized revenue by the end of 2021' (TechCrunch 2021-09-14, a forecast); CNBC May 2024 'approximately $2 billion in annual revenue' (rounded, overlaps the $2.2B ARR point); Nov 2026 reports of a cut growth forecast (no ARR figure). Canva newsroom pages block automated readers. Top-up pass (2026-11-29): the session web-search budget ran out again before any Canva search ran; TechCrunch's Canva tag page shows no ARR story after Feb 2026, and the Nov 4 2026 layoffs article gives only a growth-forecast cut (30% to 20%) and a ~$35B valuation markdown, no ARR figure. No post-Feb-2026 ARR point found.",
+ "failed_reason": "",
+ "searches": 2,
+ "pages_read": 12,
+ "minutes": 11
+}

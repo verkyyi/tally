@@ -1,0 +1,40 @@
+{
+ "request": "Runway (AI video) ARR history",
+ "metric": "Runway annual recurring revenue (ARR) / annualized revenue run rate, USD",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2024-12-31",
+   "date_precision": "month",
+   "value": 70000000,
+   "source_url": "https://eu.36kr.com/en/p/3411013013671298",
+   "quote": "up from $70 million"
+  },
+  {
+   "date": "2025-06-30",
+   "date_precision": "month",
+   "value": 90000000,
+   "source_url": "https://eu.36kr.com/en/p/3411013013671298",
+   "quote": "Runway's annualized revenue at the end of June exceeded $90 million"
+  },
+  {
+   "date": "2026-04-30",
+   "date_precision": "month",
+   "value": 100000000,
+   "source_url": "https://www.techtimes.com/articles/326994/20260908/runway-ai-hits-200m-arr-enterprise-video-adoption-triples-existing-spend.htm",
+   "quote": "approximately $100 million in April"
+  },
+  {
+   "date": "2026-09-08",
+   "date_precision": "day",
+   "value": 200000000,
+   "source_url": "https://www.techtimes.com/articles/326994/20260908/runway-ai-hits-200m-arr-enterprise-video-adoption-triples-existing-spend.htm",
+   "quote": "to $200 million in September"
+  }
+ ],
+ "notes": "One definition: ARR / annualized revenue (subscription run rate) as reported. End-2024 $70M and end-June 2025 >$90M (stated as 'exceeded'; recorded as 90M) are from 36Kr's Aug 2025 report of investor-disclosed figures (originally The Information, paywalled). ~$100M in April 2026 and $200M in Sept 2026 are co-CEO Anastasis Germanidis's figures (Bloomberg interview / LinkedIn, Sept 8 2026), as reported by TechTimes (Investing.com's Bloomberg reprint could not be opened by the checker). Left out: targets/projections ($84M Dec 2024 target, $265M/$300M end-2025 targets incl. The Information's, >$350M and $450M end-2026 forecasts); 2024 annual (GAAP-style) revenue of ~$44M (different definition); Sacra/Latka/Morphed estimates ($84M end-2024, $96M end-2025, $300M 2025) - aggregators/estimates.",
+ "failed_reason": "",
+ "searches": 5,
+ "pages_read": 5,
+ "minutes": 6
+}

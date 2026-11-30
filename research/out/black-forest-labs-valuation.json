@@ -1,0 +1,6 @@
+{"request": "Black Forest Labs valuation", "metric": "Black Forest Labs (FLUX image models) post-money valuation in USD at each announced funding round", "unit": "USD",
+ "points": [
+  {"date": "2025-12-01", "date_precision": "day", "value": 3250000000, "source_url": "https://techcrunch.com/2025/12/01/black-forest-labs-raises-300m-at-3-25b-valuation", "quote": "values the company at $3.25 billion"}
+ ],
+ "notes": "Only the December 2025 $300M Series B (co-led by Salesforce Ventures and AMP) at $3.25B has a dated, published valuation. Left out: an earlier round at a reported $1B valuation (FT via PYMNTS 2025-09-28 says it 'has already raised an undisclosed amount of funding valuing the artificial intelligence (AI) company at $1 billion' but gives no date for that round; Medium/secondary posts place it in late 2024, unconfirmed); Sept 2025 reports of talks at up to $4B (talks, not a closed round); the Aug 2024 $31M seed (no valuation stated). No newer round found through 2026-11-29.",
+ "failed_reason": "metric not published: only one announced round carries a dated valuation; the earlier ~$1B round has no dated source", "searches": 2, "pages_read": 2, "minutes": 5}

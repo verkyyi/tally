@@ -1,0 +1,11 @@
+{
+ "request": "Ambience Healthcare valuation",
+ "metric": "Ambience Healthcare (ambient clinical AI) post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {"date": "2025-07-29", "date_precision": "day", "value": 1250000000, "source_url": "https://www.statnews.com/2025/07/29/ambience-healthcare-ai-scribe-new-fundraise/", "quote": "bringing its valuation to $1.25 billion"}
+ ],
+ "notes": "Only the Series C (July 29, 2025, $243M led by Oak HC/FT and a16z) has a publicly reported valuation ($1.25B; some outlets say 'over $1 billion'). Series A (2022) and Series B (Feb 2024, $70M) valuations were not disclosed; only aggregator/research-firm estimates exist (Sacra ~$300M, CB Insights), which are excluded. No 2026 round found.",
+ "failed_reason": "metric not published: only one funding round (Series C, July 2025) has a publicly reported valuation; earlier rounds undisclosed and no later round found",
+ "searches": 3, "pages_read": 3, "minutes": 0
+}

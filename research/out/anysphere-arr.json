@@ -1,0 +1,13 @@
+{"request": "Cursor (Anysphere) annual recurring revenue (ARR) history",
+ "metric": "Cursor (Anysphere) annual recurring revenue / annualized revenue run rate, USD (company and press use ARR and annualized revenue interchangeably: latest monthly revenue x12)",
+ "unit": "USD",
+ "points": [
+  {"date": "2025-01-16", "date_precision": "day", "value": 100000000, "source_url": "https://cursor.com/blog/series-b", "quote": "having exceeded $100m in recurring revenue"},
+  {"date": "2025-04-30", "date_precision": "month", "value": 300000000, "source_url": "https://finance.yahoo.com/news/cursors-anysphere-nabs-9-9b-221451672.html", "quote": "a 60% increase from the $300 million we reported in mid-April"},
+  {"date": "2025-06-06", "date_precision": "day", "value": 500000000, "source_url": "https://cursor.com/blog/series-c", "quote": "Cursor has grown to over $500 million in ARR"},
+  {"date": "2025-11-13", "date_precision": "day", "value": 1000000000, "source_url": "https://cursor.com/blog/series-d", "quote": "crossed $1B in annualized revenue"},
+  {"date": "2026-02-28", "date_precision": "month", "value": 2000000000, "source_url": "https://techcrunch.com/2026/04/17/sources-cursor-in-talks-to-raise-2b-at-50b-valuation-as-enterprise-growth-surges/", "quote": "In February, Cursor reached $2 billion in annualized revenue"},
+  {"date": "2026-06-18", "date_precision": "day", "value": 4000000000, "source_url": "https://www.cnbc.com/2026/06/18/spacex-has-even-more-room-to-run-after-ai-coding-deal-oppenheimer-says.html", "quote": "Cursor's annual recurring revenue is running at a $4 billion rate today"}
+ ],
+ "notes": "One definition: ARR / annualized revenue run rate (Bloomberg via TechCrunch: 'calculated by projecting its most recent monthly sales over a year'). 2025 points through Nov 2025 are company-stated (Cursor blog); $300M (mid-April 2025) and $2B (Feb 2026) are press reports citing sources; $4B (June 2026) is Oppenheimer's figure as reported by CNBC (Forbes on 2026-06-08 reported >$4B but its page could not be fetched). Left out: $3B in late April 2026 (Bloomberg 2026-05-21, paywalled; only secondary pages); TechCrunch's year-end 2026 forecast of >$6B (a forecast); Reuters' ~$2.6B B2B-only run rate (different scope); SpaceX's $608M of Cursor revenue Aug 14-Sep 30 2026 (GAAP period revenue, different definition). No standalone figure since the SpaceX acquisition closed 2026-08-14.",
+ "failed_reason": "", "searches": 7, "pages_read": 13, "minutes": 12}

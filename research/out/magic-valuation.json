@@ -1,0 +1,19 @@
+{
+ "request": "Magic valuation",
+ "metric": "Magic (Magic.dev / Magic AI Labs, AI coding) post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2024-02-29",
+   "date_precision": "month",
+   "value": 500000000,
+   "source_url": "https://techcrunch.com/2024/08/29/generative-ai-coding-startup-magic-lands-320m-investment-from-eric-schmidt-atlassian-and-others/",
+   "quote": "Magic was valued at $500 million in February"
+  }
+ ],
+ "notes": "Feb 2024: $117M round led by Nat Friedman & Daniel Gross (announced 2024-02-15) at $500M per TechCrunch. Left out: July 2024 Reuters report that Magic sought a $1.5B valuation (target, not a closed round); Aug 29 2024 $320M round (Eric Schmidt, Atlassian, Sequoia, Jane Street) - TechCrunch: valuation 'couldn't be ascertained'. Feb 2023 $23M Series A (CapitalG): no valuation published. No 2025-2026 round found; higher figures ($4.5B, $5.5B) come only from unreliable tracker sites.",
+ "failed_reason": "metric not published: only one announced-round valuation ($500M, Feb 2024) is public; the Aug 2024 $320M round's valuation was never disclosed",
+ "searches": 3,
+ "pages_read": 3,
+ "minutes": 4
+}

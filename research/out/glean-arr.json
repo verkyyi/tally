@@ -1,0 +1,8 @@
+{"request": "Glean ARR history", "metric": "Glean annual recurring revenue (ARR), USD", "unit": "USD",
+ "points": [
+  {"date": "2025-02-07", "date_precision": "day", "value": 100000000, "source_url": "https://americanbazaaronline.com/2025/02/07/ai-startup-glean-hits-100-million-in-annual-recurring-revenue459255/", "quote": "achieved $100 million in annual recurring revenue (ARR) in its last fiscal year"},
+  {"date": "2025-12-08", "date_precision": "day", "value": 200000000, "source_url": "https://www.glean.com/press/glean-surpasses-200m-in-arr-for-enterprise-ai-doubling-revenue-in-nine-months", "quote": "doubled its annual recurring revenue (ARR) to $200 million"},
+  {"date": "2026-05-28", "date_precision": "day", "value": 300000000, "source_url": "https://www.glean.com/press/glean-surpasses-300m-arr-unrivaled-enterprise-context-fuels-ai-adoption", "quote": "reached $300 million in annual recurring revenue (ARR)"}
+ ],
+ "notes": "Definition: ARR as announced by Glean. The $100M point is the fiscal year ended January 2025, announced Feb 2025 (Business Wire, via American Bazaar); dated at announcement. Glean's 'Our story' page (glean.com/about/glean-story) currently shows '>$350M Annual recurring revenue' but gives no date, so it is not used (secondary reports place it around Aug-Sep 2026). Sept 2024 Series E release said only that ARR 'more than tripled' with no dollar figure. TechCrunch notes part of Glean's top line is usage-based, so the 2026 figure is partly run-rate rather than pure subscription ARR.",
+ "failed_reason": "", "searches": 5, "pages_read": 8, "minutes": 6}

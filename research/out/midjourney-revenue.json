@@ -1,0 +1,10 @@
+{"request": "Midjourney revenue history (one definition)",
+ "metric": "Midjourney annual (calendar/fiscal-year) revenue, USD",
+ "unit": "USD",
+ "points": [
+  {"date": "2023-12-31", "date_precision": "year", "value": 200000000, "source_url": "https://winbuzzer.com/2026/03/31/midjourney-revenue-above-200-million-hardware-push-xcxwbn/", "quote": "Midjourney's annual revenue significantly surpassed $200 million in 2023"},
+  {"date": "2024-12-31", "date_precision": "year", "value": 300000000, "source_url": "https://www.forbes.com/companies/midjourney/", "quote": "brought in $300 million in total revenue in the 2024 fiscal year, according to PitchBook"}
+ ],
+ "notes": "Definition: annual revenue for the year. 2023 is a floor: CEO David Holz told The Information (Mar 29 2026, paywalled) revenue 'significantly surpassed' $200M in 2023; quoted via WinBuzzer. 2024 $300M is Forbes citing PitchBook (a third-party estimate relayed by Forbes). Left out: widely repeated $50M (2022), ~$500M (2025) and ~$600M figures, and '$200M ARR' early-2023 claims - all trace only to aggregators/estimate sites (getlatka, Sacra, Contrary, stats blogs) with no company or reputable-press source. Midjourney is private, never raised outside money and publishes no financials.",
+ "failed_reason": "metric not published: Midjourney discloses no financials; only 2 sourced annual figures (2023 >$200M per CEO, 2024 $300M per Forbes/PitchBook); 2022 and 2025 figures exist only on aggregators",
+ "searches": 5, "pages_read": 6, "minutes": 8}

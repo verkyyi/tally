@@ -1,0 +1,13 @@
+{
+ "request": "Hippocratic AI valuation",
+ "metric": "Hippocratic AI (healthcare generative AI agents) valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {"date": "2024-03-18", "date_precision": "day", "value": 500000000, "source_url": "https://www.fiercehealthcare.com/ai-and-machine-learning/hippocratic-ai-banks-53m-backed-general-catalyst-a16z-memorial-hermann-uhs", "quote": "boosts the company's valuation to $500 million"},
+  {"date": "2025-01-09", "date_precision": "day", "value": 1640000000, "source_url": "https://www.fiercehealthcare.com/ai-and-machine-learning/hippocratic-ai-banks-141m-series-b-hits-unicorn-status-it-rolls-out-ai", "quote": "propels Hippocratic AI's valuation to $1.64 billion"},
+  {"date": "2025-11-03", "date_precision": "day", "value": 3500000000, "source_url": "https://hippocraticai.com/hippocratic-ai-announces-series-c-funding-126-million/", "quote": "raising $126 million at a $3.5 billion valuation"}
+ ],
+ "notes": "Valuations as announced by the company at Series A (Mar 2024, $53M), Series B (Jan 2025, $141M) and Series C (Nov 2025, $126M, company release). The company did not specify pre- vs post-money; treated as the announced (post-money) round valuation. Seed (May 2023, $50M) and Series A extension (Sept 2024, $17M) had no disclosed valuation. About $40M raised in 2026 without a priced round or new valuation.",
+ "failed_reason": "",
+ "searches": 2, "pages_read": 5, "minutes": 0
+}

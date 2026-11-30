@@ -1,0 +1,16 @@
+{
+ "request": "Cognition valuation",
+ "metric": "Cognition AI (maker of Devin) post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {"date": "2024-03-31", "date_precision": "month", "value": 350000000, "source_url": "https://research.contrary.com/company/cognition", "quote": "at a valuation of $350 million"},
+  {"date": "2024-04-30", "date_precision": "month", "value": 2000000000, "source_url": "https://research.contrary.com/company/cognition", "quote": "valuation to approximately $2 billion"},
+  {"date": "2025-03-31", "date_precision": "month", "value": 4000000000, "source_url": "https://en.wikipedia.org/wiki/Cognition_AI", "quote": "In March 2025, Cognition reached a valuation of $4 billion"},
+  {"date": "2025-09-08", "date_precision": "day", "value": 10200000000, "source_url": "https://siliconangle.com/2025/09/08/ai-coding-startup-cognition-raises-400m-10-2b-valuation/", "quote": "Cognition is now worth $10.2 billion"},
+  {"date": "2026-05-27", "date_precision": "day", "value": 26000000000, "source_url": "https://cognition.com/blog/series-d", "quote": "Cognition has raised over $1B at a $26B valuation"},
+  {"date": "2026-09-08", "date_precision": "day", "value": 48000000000, "source_url": "https://techcrunch.com/2026/09/08/cognition-hits-48b-valuation-signaling-investors-believe-ai-coding-is-far-from-a-winner-take-all-market/", "quote": "announced it raised $2 billion at a $48 billion valuation"}
+ ],
+ "notes": "Post-money valuation at each announced round: Series A (Mar 2024, $21M, Founders Fund), Apr 2024 $175M round (~$2B), Mar 2025 8VC-led round ($4B, amount undisclosed), Sept 2025 $400M round ($10.2B post-money), May 2026 Series D (>$1B; $25B pre / $26B post per company and TechCrunch), Sept 2026 Series E ($2B at $48B). March/April 2024 and March 2025 dated to month end (pages give month only). A reported Aug 2025 $500M round at $9.8B (Built In) was not separately confirmed and is excluded. Aug 2026 Bloomberg report of talks at >=$40B excluded (talks, not a round).",
+ "failed_reason": "",
+ "searches": 3, "pages_read": 6, "minutes": 0
+}

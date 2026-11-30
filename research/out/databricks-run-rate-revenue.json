@@ -1,0 +1,15 @@
+{"request": "Databricks annualized revenue run-rate history",
+ "metric": "Databricks revenue run-rate (annualized revenue run rate, as announced by the company), USD",
+ "unit": "USD",
+ "points": [
+  {"date": "2019-11-11", "date_precision": "day", "value": 200000000, "source_url": "https://www.databricks.com/company/newsroom/press-releases/databricks-ranked-fastest-growing-by-deloittes-2019-technology-fast-500", "quote": "a $200 million revenue run rate"},
+  {"date": "2022-08-05", "date_precision": "day", "value": 1000000000, "source_url": "https://techcrunch.com/2022/08/05/squaring-databricks-2021-valuation-as-it-crosses-a-1b-annual-run-rate/", "quote": "it has surpassed a $1 billion annual revenue run rate"},
+  {"date": "2023-09-14", "date_precision": "day", "value": 1500000000, "source_url": "https://www.databricks.com/company/newsroom/press-releases/databricks-raises-series-i-investment-43b-valuation", "quote": "Crossed $1.5B revenue run rate"},
+  {"date": "2025-09-08", "date_precision": "day", "value": 4000000000, "source_url": "https://www.databricks.com/company/newsroom/press-releases/databricks-surpasses-4b-revenue-run-rate-exceeding-1b-ai-revenue", "quote": "it has crossed a $4 billion revenue run-rate during Q2"},
+  {"date": "2025-12-16", "date_precision": "day", "value": 4800000000, "source_url": "https://www.databricks.com/company/newsroom/press-releases/databricks-surpasses-4-8b-revenue-run-rate-growing-55-year-over-year", "quote": "the company crossed a $4.8 billion revenue run-rate during its Q3"},
+  {"date": "2026-02-09", "date_precision": "day", "value": 5400000000, "source_url": "https://www.databricks.com/company/newsroom/press-releases/databricks-grows-65-yoy-surpasses-5-4-billion-revenue-run-rate", "quote": "it crossed a $5.4 billion revenue run-rate"},
+  {"date": "2026-06-16", "date_precision": "day", "value": 6900000000, "source_url": "https://www.cnbc.com/2026/06/16/databricks-revenue-growth-tops-80percent-to-6point9-billion-annualized.html", "quote": "now sits at $6.9 billion"},
+  {"date": "2026-08-13", "date_precision": "day", "value": 7000000000, "source_url": "https://www.databricks.com/company/newsroom/press-releases/databricks-grows-80-yoy-surpasses-7b-revenue-run-rate-scales", "quote": "it crossed a $7 billion revenue run-rate"}
+ ],
+ "notes": "Annualized revenue run rate (Databricks' own term 'revenue run-rate'); dates are announcement dates (most refer to the fiscal quarter just ended; FY ends Jan 31). Left out: forecasts not confirmed as reached ($2.4B expected for first half FY2025, CNBC 2024-06-12; 'expects to cross $3B' in Q4 FY2025, Series J release 2024-12-17); ARR figures of a different definition ($600M Aug 2021, $800M end of 2021); trailing fiscal-year revenue ($1.6B FY2024).",
+ "failed_reason": "", "searches": 7, "pages_read": 11, "minutes": 12}

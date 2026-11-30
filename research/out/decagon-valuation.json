@@ -1,0 +1,14 @@
+{
+ "request": "Decagon valuation",
+ "metric": "Decagon (AI customer-service agents) post-money valuation in USD at each announced funding round, plus the March 2026 employee tender at the stated valuation",
+ "unit": "USD",
+ "points": [
+  {"date": "2024-10-15", "date_precision": "day", "value": 650000000, "source_url": "https://www.techmeme.com/241015/p25", "quote": "raised a $65M Series B led by Bain Capital Ventures, valuing it at $650M"},
+  {"date": "2025-06-22", "date_precision": "day", "value": 1500000000, "source_url": "https://decagon.ai/blog/series-c-announcement", "quote": "Decagon has raised a $131M series C at a $1.5B valuation"},
+  {"date": "2026-01-27", "date_precision": "day", "value": 4500000000, "source_url": "https://decagon.ai/blog/series-d-announcement", "quote": "tripling our valuation to $4.5 billion in under six months"},
+  {"date": "2026-03-04", "date_precision": "day", "value": 4500000000, "source_url": "https://techcrunch.com/2026/03/04/decagon-completes-first-tender-offer-at-4-5b-valuation/", "quote": "at the company’s latest valuation of $4.5 billion"}
+ ],
+ "notes": "2024-10-15 Series B $65M led by Bain Capital Ventures at $650M (Forbes report, via Techmeme headline; Forbes page not fetchable). 2025-06-22 Series C $131M co-led by Accel and a16z at $1.5B (company blog). 2026-01-27 Series D $250M led by Coatue and Index at $4.5B (company blog dated Jan 27; press dates Jan 28). 2026-03-04 employee tender offer at the same $4.5B (secondary, not a primary round; TechCrunch). Seed/Series A ($35M, June 2024) had no disclosed valuation. No later round found as of 2026-11-29; an unconfirmed database 'Series E' entry was ignored.",
+ "failed_reason": "",
+ "searches": 5, "pages_read": 5, "minutes": 6
+}

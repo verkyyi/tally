@@ -1,0 +1,7 @@
+{"request": "Liquid AI valuation", "metric": "Liquid AI (MIT spinout, Liquid Foundation Models) post-money valuation in USD at each announced funding round", "unit": "USD",
+ "points": [
+  {"date": "2023-12-06", "date_precision": "day", "value": 303000000, "source_url": "https://finance.yahoo.com/news/liquid-ai-mit-spinoff-wants-150022880.html", "quote": "The tranche values Liquid AI at $303 million post-money."},
+  {"date": "2024-12-13", "date_precision": "day", "value": 2000000000, "source_url": "https://techfundingnews.com/liquid-ai-closes-250m-hits-2b-valuation-with-amd-led-funding/", "quote": "The round values Liquid AI at over $2 billion."}
+ ],
+ "notes": "2023-12-06: $37.5M two-stage seed at $303M post-money (TechCrunch via Yahoo; Latham & Watkins also says US$303 million). 2024-12-13: $250M Series A led by AMD Ventures, reported as 'over $2 billion' (value recorded as the stated floor, $2B); other outlets cite ~$2.35B and Forge lists $2.28B, but no fetchable primary page with those figures was used. Boston Business Journal (2026-08-03) headline says $1B, conflicting with all others. Left out: a May 2023 early seed at $56M (Forge only). PitchBook lists an undisclosed Aug 2026 deal with no valuation; no other priced round found through 2026-11-29.",
+ "failed_reason": "metric not published: only two announced rounds carry a stated valuation", "searches": 3, "pages_read": 4, "minutes": 6}

@@ -1,0 +1,7 @@
+{"request": "Pika valuation", "metric": "Pika (Pika Labs, AI video) post-money valuation in USD at each announced funding round", "unit": "USD",
+ "points": [
+  {"date": "2023-11-28", "date_precision": "day", "value": 200000000, "source_url": "https://venturebeat.com/ai/pika-labs-raises-55m-launches-new-ai-video-platform-to-take-on-runway", "quote": "valuation to nearly $200 million"},
+  {"date": "2024-06-05", "date_precision": "day", "value": 470000000, "source_url": "https://www.bloomberg.com/news/articles/2024-06-05/spark-capital-jared-leto-back-ai-video-startup-pika", "quote": "doubles the company’s valuation to $470 million, Pika said"}
+ ],
+ "notes": "2023-11-28: $35M Series A led by Lightspeed (total $55M) taking valuation to 'nearly $200 million' (VentureBeat; recorded as $200M). 2024-06-05: $80M Series B led by Spark Capital at $470M, per the company (Bloomberg; The Decoder same). Left out: reported Meta acquisition talks in 2025 near $500M (talks, not a round) and unsourced ~$700M-$900M figures on tracker sites. No newer round found through 2026-11-29.",
+ "failed_reason": "metric not published: only two announced rounds carry a stated valuation", "searches": 3, "pages_read": 3, "minutes": 5}

@@ -1,0 +1,13 @@
+{"request": "Revolut annual revenue (from annual reports / company announcements, per fiscal year)",
+ "metric": "Revolut group revenue per fiscal year (calendar year ending 31 Dec), statutory revenue as stated in USD in Revolut's annual-results announcements",
+ "unit": "USD",
+ "points": [
+  {"date": "2020-12-31", "date_precision": "year", "value": 310500000, "source_url": "https://www.cnbc.com/2021/06/21/revolut-2020-annual-results.html", "quote": "Revolut generated revenues of £222.1 million ($310.5 million) in 2020"},
+  {"date": "2021-12-31", "date_precision": "year", "value": 786000000, "source_url": "https://www.revolut.com/news/revolut_invests_in_future_growth_as_revenue_tops_1bn_in_2022_expects_to_hit_2bn_in_2023/", "quote": "up 45% from $786m (£638m) in 2021"},
+  {"date": "2022-12-31", "date_precision": "year", "value": 1100000000, "source_url": "https://www.revolut.com/news/revolut_invests_in_future_growth_as_revenue_tops_1bn_in_2022_expects_to_hit_2bn_in_2023/", "quote": "Revenue increased to $1.1bn (£923m) in 2022"},
+  {"date": "2023-12-31", "date_precision": "year", "value": 2200000000, "source_url": "https://www.revolut.com/en-HR/news/revolut_s_revenues_surpass_2_2bn_with_record_profits_of_545m_in_2023/", "quote": "Group revenues increased by 95% to $2.2bn (£1.8bn)"},
+  {"date": "2024-12-31", "date_precision": "year", "value": 4000000000, "source_url": "https://www.revolut.com/en-US/news/record_growth_and_diverse_product_offering_drive_revolut_to_1_4bn_profit_in_2024/", "quote": "Group revenues rose 72% to $4.0bn (£3.1bn)"},
+  {"date": "2025-12-31", "date_precision": "year", "value": 6000000000, "source_url": "https://www.revolut.com/en-US/news/revolut_reports_record_profit_of_2_3bn_for_2025_as_revenue_surges_to_6bn/", "quote": "Group revenues rose 46% to $6.0bn (£4.5bn)"}
+ ],
+ "notes": "Revolut reports in GBP (statutory revenue: 2019 £166m, 2020 £222.1m, 2021 £638m restated (originally £636m), 2022 £923m, 2023 £1.8bn, 2024 £3.1bn, 2025 £4.5bn). USD values are the dollar figures Revolut itself gives in its results announcements (2021-2025); 2020 USD is CNBC's conversion. Each year's USD figure uses the exchange rate of its announcement, so growth in USD differs slightly from GBP growth. Statutory revenue, not Revolut's 2020 'adjusted revenue' (£261m incl. crypto fair-value gains), which is excluded. 2019 (£166m) omitted: no USD figure found on a primary/press page. Results dates: 2020 report Jun 2021; 2022 report Dec 22 2023; 2023 report Jul 2 2024; 2024 report Apr 24 2025; 2025 report Mar 24 2026.",
+ "failed_reason": "", "searches": 4, "pages_read": 6, "minutes": 8}

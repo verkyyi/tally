@@ -1,0 +1,15 @@
+{
+ "request": "OpenEvidence valuation",
+ "metric": "OpenEvidence (clinical AI search) post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {"date": "2025-02-28", "date_precision": "month", "value": 1000000000, "source_url": "https://www.cnbc.com/2026/01/21/openevidence-chatgpt-for-doctors-doubles-valuation-to-12-billion.html", "quote": "$75 million from Sequoia at a $1 billion valuation"},
+  {"date": "2025-07-15", "date_precision": "day", "value": 3500000000, "source_url": "https://www.openevidence.com/announcements/openevidence-the-fastest-growing-application-for-physicians-in-history-announces-dollar210-million-round-at-dollar35-billion-valuation", "quote": "a $210 million Series B round at a $3.5 Billion valuation"},
+  {"date": "2025-10-20", "date_precision": "day", "value": 6000000000, "source_url": "https://theaiinsider.tech/2025/10/20/openevidence-raises-200m-at-6b-valuation-to-expand-ai-platform-for-medical-professionals/", "quote": "the company at $6 billion"},
+  {"date": "2026-01-21", "date_precision": "day", "value": 12000000000, "source_url": "https://www.cnbc.com/2026/01/21/openevidence-chatgpt-for-doctors-doubles-valuation-to-12-billion.html", "quote": "OpenEvidence raised money at a valuation of $12 billion"},
+  {"date": "2026-09-24", "date_precision": "day", "value": 15000000000, "source_url": "https://news.lavx.hu/article/investors-value-openevidence-at-15-billion-after-new-250-million-round", "quote": "raised $250 million at a $15 billion valuation"}
+ ],
+ "notes": "Valuation at each announced round: Series A (Feb 2025, $75M, Sequoia; page gives month only), Series B (Jul 15 2025, $210M, company release), Series C (Oct 20 2025, $200M, per NYT), Series D (Jan 21 2026, $250M, Thrive/DST; described as post-money elsewhere), Sept 2026 $250M round (a16z and hospital systems) first reported by Business Insider on Sept 24 and later confirmed by the CEO to Forbes (Forbes page not fetchable). Some sources give Oct 2025 as ~$6.1B; $6B used as reported. Reported rejected ~$20B offers in July 2026 excluded (no round).",
+ "failed_reason": "",
+ "searches": 4, "pages_read": 9, "minutes": 0
+}

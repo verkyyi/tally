@@ -1,0 +1,11 @@
+{
+ "request": "Writer valuation",
+ "metric": "Writer (enterprise generative-AI platform) post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {"date": "2024-11-12", "date_precision": "day", "value": 1900000000, "source_url": "https://writer.com/blog/series-c-funding-writer-press-release/", "quote": "today announced $200M in Series C venture funding at a $1.9 billion valuation"}
+ ],
+ "notes": "Only one exact disclosed valuation: 2024-11-12 Series C $200M co-led by Premji Invest, Radical Ventures and ICONIQ Growth at $1.9B (company press release). Left out: 2023-09-18 Series B $100M led by ICONIQ Growth - TechCrunch (via Yahoo) reported only a range 'between $500 million and $750 million post-money' and Bloomberg (via Volv summary) 'over $500M', so no single value. Series A ($21M, 2021) and seed had no disclosed valuation. A ~$1.98B figure appears only on aggregators (Sacra/Tracxn), not used. No 2025-2026 priced round or tender found as of 2026-11-29 (TechCrunch Writer tag shows no 2026 funding story).",
+ "failed_reason": "metric not published: only one announced round (Series C, Nov 2024) has a disclosed exact valuation; Series B valuation reported only as a range; no later round found",
+ "searches": 5, "pages_read": 4, "minutes": 6
+}

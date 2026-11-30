@@ -1,0 +1,8 @@
+{"request": "Suno valuation", "metric": "Suno (AI music company) post-money valuation in USD at each announced funding round", "unit": "USD",
+ "points": [
+  {"date": "2024-05-31", "date_precision": "month", "value": 500000000, "source_url": "https://www.thestatesman.com/entertainment/suno-raises-400-million-series-d-ai-music-app-5-billion-valuation-1503601648.html/amp", "quote": "That round valued the company at approximately $500 million."},
+  {"date": "2025-11-19", "date_precision": "day", "value": 2450000000, "source_url": "https://suno.com/blog/series-c-announcement", "quote": "Today Suno announces its $250M Series C at a $2.45B post-money valuation"},
+  {"date": "2026-06-03", "date_precision": "day", "value": 5400000000, "source_url": "https://suno.com/blog/series-d-announcement", "quote": "Suno has raised over $400 million in Series D funding at a $5.4 billion post-money valuation."}
+ ],
+ "notes": "Primary rounds only. 2024-05: $125M Series B led by Lightspeed at a reported ~$500M (company did not disclose; TechCrunch calls it 'an estimated $500 million valuation'; round announced ~May 21, 2024, page gives month only). 2025-11-19: $250M Series C led by Menlo at $2.45B post-money (Suno blog; TechCrunch same). 2026-06-03: $400M+ Series D led by Bond at $5.4B post-money (Suno blog, published 2026-06-03). No earlier priced round with a stated valuation; no later round found through 2026-11-29.",
+ "failed_reason": "", "searches": 2, "pages_read": 5, "minutes": 6}

@@ -1,0 +1,19 @@
+{
+ "request": "Adept valuation",
+ "metric": "Adept (Adept AI Labs) post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2023-03-14",
+   "date_precision": "day",
+   "value": 1000000000,
+   "source_url": "https://www.finsmes.com/2023/03/adept-raises-350m-in-series-b-funding.html",
+   "quote": "post-money valuation of approx. $1 billion"
+  }
+ ],
+ "notes": "2023-03-14: $350M Series B led by General Catalyst, co-led by Spark Capital, at approx. $1B post-money (FinSMEs; Forbes 'at least $1 billion', 403; Reuters: 'unicorn', more than $1B). Left out: Apr 2022 $65M Series A (valuation not published; a Forge figure is an aggregator estimate). June 2024 Amazon licensing deal/hiring of founders was not a priced round and was not requested as an acquisition.",
+ "failed_reason": "metric not published: only the Series B valuation is public; the Series A valuation was never disclosed and no later priced round exists",
+ "searches": 2,
+ "pages_read": 4,
+ "minutes": 3
+}
