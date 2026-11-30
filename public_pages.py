@@ -877,7 +877,7 @@ def landing_finish(html):
 
 def landing_compare(a, ta, b, tb, kind):
     ca, cb = brand.pair(subject(a), subject(b))
-    return (f'<a class="strip" href="{esc(compare_path(a, b))}"><span><b>{esc(tr("Compare two numbers on one chart."))}</b> <span class="dot" style="background:{ca}"></span>{esc(subject(a))} {esc(fmt(ta["value"], ta["unit"])[0])}'
+    return (f'<a class="strip" rel="nofollow" href="{esc(compare_path(a, b))}"><span><b>{esc(tr("Compare two numbers on one chart."))}</b> <span class="dot" style="background:{ca}"></span>{esc(subject(a))} {esc(fmt(ta["value"], ta["unit"])[0])}'
             f' &nbsp;{esc(tr("vs"))}&nbsp; <span class="dot" style="background:{cb}"></span>{esc(subject(b))} {esc(fmt(tb["value"], tb["unit"])[0])} · {esc(i18n.term(kind))}</span><span class="go">{esc(tr("Open the chart"))}</span></a>')
 
 
@@ -935,9 +935,9 @@ def compare_page(a, b, ta, tb, pa, pb, others=(), named=None):
                  '<p class="meta">These two are measured in different units, so each has its own chart rather than sharing one with two scales.</p>')
     else:
         body += '<p class="meta" style="margin-top:14px">A chart needs at least two readings of each number; one of these has fewer so far.</p>'
-    body += f'<div class="cta"><a class="btn ghost" href="{esc(compare_path(b, a))}">Swap</a><a class="btn ghost" href="/n/{a["id"]}/history.csv">CSV: {esc(subject(a))}</a><a class="btn ghost" href="/n/{b["id"]}/history.csv">CSV: {esc(subject(b))}</a></div>'
+    body += f'<div class="cta"><a class="btn ghost" rel="nofollow" href="{esc(compare_path(b, a))}">Swap</a><a class="btn ghost" href="/n/{a["id"]}/history.csv">CSV: {esc(subject(a))}</a><a class="btn ghost" href="/n/{b["id"]}/history.csv">CSV: {esc(subject(b))}</a></div>'
     if others:
-        body += (f'<h2>Compare {esc(subject(a))} with</h2><div class="cols">' + "".join(f'<a href="{esc(compare_path(a, m))}">{esc(label)}</a>' for m, label in others) + "</div>")
+        body += (f'<h2>Compare {esc(subject(a))} with</h2><div class="cols">' + "".join(f'<a rel="nofollow" href="{esc(compare_path(a, m))}">{esc(label)}</a>' for m, label in others) + "</div>")
     if named:  # the same kind of number for two companies has an address of its own, with the two figures in its title
         sa, sb, kind = subject(a), subject(b), plain_name({"title": what(a) if what(a).lower() == what(b).lower() else "valuation"})
         one = lambda v: (v[0] if (v[1] or "").lower().rstrip("s") in kind.lower() and v[1] else " ".join(x for x in v if x)) or "no value yet"
@@ -1347,7 +1347,7 @@ def number_page(m, t, ev, related=(), pts=(), rng="all", recipe=None, versions=(
         body += (f'<p class="meta" style="margin-top:14px">{esc(starts)}</p>'
                  if pts else f'<p class="meta" style="margin-top:14px">{esc(tr("No reading yet. History starts with the first value Tally can quote."))}</p>')
     if compare:
-        body += (f'<h2>{esc(tr("Compare on one chart"))}</h2><div class="chips">' + "".join(f'<a href="{esc(compare_path(m, o))}">{esc(tr("vs {name}", name=label))}</a>' for o, label in compare) + "</div>")
+        body += (f'<h2>{esc(tr("Compare on one chart"))}</h2><div class="chips">' + "".join(f'<a rel="nofollow" href="{esc(compare_path(m, o))}">{esc(tr("vs {name}", name=label))}</a>' for o, label in compare) + "</div>")
     if not ev.get("locked"):
         if m["kind"] == "direct":
             o = ev.get("observation") or {}
@@ -1605,7 +1605,7 @@ def versus_page(a, b, rows_a, rows_b):
             spark = ""
             if pa and pb and len(ra) == 1 and len(rb) == 1:
                 svg = _pair_spark(core.series(pa[0]["id"]), core.series(pb[0]["id"]), core.stepped(pa[0]), core.stepped(pb[0]), colours=(ca, cb))
-                spark = f'<a href="{esc(compare_path(pa[0], pb[0]))}" title="Both histories on one chart" aria-label="{esc(what(ra[0][0]))}: both histories on one chart">{svg}</a>' if svg else ""
+                spark = f'<a rel="nofollow" href="{esc(compare_path(pa[0], pb[0]))}" title="Both histories on one chart" aria-label="{esc(what(ra[0][0]))}: both histories on one chart">{svg}</a>' if svg else ""
             label = esc(what(ra[0][0]))
             if len(ra) == 1 and len(rb) == 1 and subject(ra[0][0]) == a and subject(rb[0][0]) == b:
                 label = f'<a href="{esc(versus_kind_path(a, b, kind(ra[0][0])))}" style="color:inherit">{label}</a>'
