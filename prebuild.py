@@ -55,6 +55,7 @@ def build():
     step("week", lambda: pp.moved_page(*main._moved_this_week()))
     step("i18n", main._top_set0, main._i18n_top)  # the numbers and subjects whose pages are translated: the site map's language files need it
     step("sitemap", main._shards)
+    t = time.time(); main.bulk_write(OUT); took.append(("bulk", round(time.time() - t, 1)))  # /data/numbers.csv and history.csv
     step("comparables", main._comparables_all)
     step("catalog2", main._catalog0, main._catalog_cache)  # each number's latest value for the catalog's table (/numbers)
     step("taxonomy", taxonomy.build)  # every subject's type and every number's category: under a second, but once a minute in the web process otherwise
