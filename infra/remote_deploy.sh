@@ -77,6 +77,9 @@ WorkingDirectory=$APP
 ExecStart=$APP/.venv/bin/uvicorn main:app --host 127.0.0.1 --port %i
 Restart=always
 TimeoutStopSec=30
+# glibc gives each of the 20 worker threads its own malloc arena; under a 60k-page-a-day crawl the app's size crept
+# 2.2 -> 2.35 GB an hour (2026-11-30) without any cache growing. Two arenas keep freed memory reusable.
+Environment=MALLOC_ARENA_MAX=2
 # A crawl burst once grew the app until the whole machine was swapping and nothing answered, the watchdog included.
 # Past this size the app is stopped and started again (seconds) instead. 2.8 GB of the 4 GB t4g.medium (since 2026-11-29; 1.1 GB on the 2 GB t4g.small ran out at 62,000 numbers).
 MemoryMax=2800M
