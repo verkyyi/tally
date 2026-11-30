@@ -301,7 +301,24 @@
   "{a} vs {b}": "{a} vs. {b}",
   "Follow these on your board": "Sigue estas cifras en tu panel",
   "The whole catalog": "El catálogo completo",
-  "The 50 states and the District of Columbia, from the agencies that publish them: population (Census), real GDP and per capita income (BEA), median household income (Census) and unemployment (BLS), and house prices (FHFA). Sort by any column.": "Los 50 estados y el Distrito de Columbia, según las agencias que los publican: población (Oficina del Censo), PIB real e ingreso per cápita (BEA), ingreso medio de los hogares (Oficina del Censo), desempleo (BLS) y precios de la vivienda (FHFA). Ordene por cualquier columna."
+  "The 50 states and the District of Columbia, from the agencies that publish them: population (Census), real GDP and per capita income (BEA), median household income (Census) and unemployment (BLS), and house prices (FHFA). Sort by any column.": "Los 50 estados y el Distrito de Columbia, según las agencias que los publican: población (Oficina del Censo), PIB real e ingreso per cápita (BEA), ingreso medio de los hogares (Oficina del Censo), desempleo (BLS) y precios de la vivienda (FHFA). Ordene por cualquier columna.",
+  "Alternatives to {name}": "Alternativas a {name}",
+  "Alternatives": "Alternativas",
+  "Compare": "Comparar",
+  " and ": " y ",
+  "their figures": "sus cifras",
+  "Company": "Empresa",
+  "Project": "Proyecto",
+  "Model maker": "Creador de modelos",
+  "The closest alternative to {name} by size is {list}.": "La alternativa a {name} más cercana por tamaño es {list}.",
+  "The closest alternatives to {name} by size are {list}.": "Las alternativas a {name} más cercanas por tamaño son {list}.",
+  "Nearest in size first, on the figures most of them have. Each value opens its number, with its history and its source.": "Primero las más cercanas en tamaño, con las cifras que tienen la mayoría. Cada valor abre su cifra, con su historial y su fuente.",
+  "{name} alternatives: {n} companies like {name}, compared | Tally": "Alternativas a {name}: {n} empresas como {name}, comparadas | Tally",
+  "{name} alternatives: {n} projects like {name}, compared | Tally": "Alternativas a {name}: {n} proyectos como {name}, comparados | Tally",
+  "{name} alternatives: {n} model makers like {name}, compared | Tally": "Alternativas a {name}: {n} creadores de modelos como {name}, comparados | Tally",
+  "Companies like {name}, nearest in size first: {list}. Compared on {figures}, each with its history and source.": "Empresas como {name}, primero las más cercanas en tamaño: {list}. Comparadas en {figures}, cada una con su historial y su fuente.",
+  "Open-source projects like {name}, nearest in size first: {list}. Compared on {figures}, each with its history and source.": "Proyectos de código abierto como {name}, primero los más cercanos en tamaño: {list}. Comparados en {figures}, cada uno con su historial y su fuente.",
+  "AI model makers like {name}, nearest in size first: {list}. Compared on {figures}, each with its history and source.": "Creadores de modelos de IA como {name}, primero los más cercanos en tamaño: {list}. Comparados en {figures}, cada uno con su historial y su fuente."
  },
  "terms": {
   "Listed company": "Empresa cotizada",
@@ -617,7 +634,9 @@
   "crates.io weekly": "crates.io semanal",
   "docker pulls": "descargas de Docker",
   "downloads, 30 days": "descargas, 30 días",
-  "likes": "«me gusta»"
+  "likes": "«me gusta»",
+  "Market value": "Valor de mercado",
+  "Latest round": "Última ronda"
  },
  "units": {
   "shares": "acciones",
