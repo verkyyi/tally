@@ -2531,9 +2531,15 @@ def indexnow_key():
     return PlainTextResponse(indexnow.key())
 
 
+_KEEP_OUT = "Disallow: /api/\nDisallow: /embed/\nDisallow: /track\nDisallow: /request\nDisallow: /app?\n"  # /app?q=<name> is one app address per subject: nothing to read there
+
+
 @app.get("/robots.txt")
 def robots():
-    return PlainTextResponse(f"User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /embed/\nDisallow: /track\nDisallow: /request\nSitemap: {pp.SITE}/sitemap.xml\n# Agents: see {pp.SITE}/llms.txt\n")
+    # Googlebot only crawls a few thousand pages a day here (2026-11-30: 8.7k, half of the catalog still unknown to it), so it is kept to pages
+    # that can be found in search: the .json/.md copies of each number stay open to every other reader (assistants read them), not to it.
+    return PlainTextResponse(f"User-agent: Googlebot\nAllow: /\n{_KEEP_OUT}Disallow: /*.json$\nDisallow: /*.md$\n\n"
+                             f"User-agent: *\nAllow: /\n{_KEEP_OUT}Sitemap: {pp.SITE}/sitemap.xml\n# Agents: see {pp.SITE}/llms.txt\n")
 
 
 _hiring = {"at": 0.0, "rows": []}

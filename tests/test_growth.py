@@ -199,6 +199,16 @@ class GrowthTests(unittest.TestCase):
     def test_sitemap_does_not_list_what_robots_keeps_out(self):
         self.assertNotIn("/track<", main._sitemap_body())
 
+    def test_googlebot_is_kept_to_pages_and_assistants_keep_the_data_copies(self):
+        text = self.c.get("/robots.txt").text
+        google, everyone = text.split("\n\n")
+        self.assertIn("Disallow: /*.json$", google)
+        self.assertNotIn(".json", everyone)
+        for part in (google, everyone):
+            self.assertIn("Disallow: /app?", part)
+            self.assertIn("Disallow: /api/", part)
+        self.assertIn("Sitemap:", everyone)
+
     def test_sitemap_is_an_index_of_files_by_kind_each_within_the_limit(self):
         parts = {"pages": [("/", "2026-11-28")], "subjects": [], "compare": [], "numbers": [(f"/c/x/n{i}", "") for i in range(5)], "years": []}
         main._sitemap.update(at=0.0, files={})
