@@ -1,6 +1,6 @@
 """Work out the site-wide lists in a process of their own, and leave them where the web process reads them (main._prebuilt).
 
-Rankings (overall and within each industry), likeness between subjects, comparison pairs, listed peers, each subject's alternatives, the week's moves, each kind's comparable numbers, the year pages offered for indexing, the pages with translations, the site
+Rankings (overall and within each industry), likeness between subjects, comparison pairs, listed peers, the week's moves, each kind's comparable numbers, the year pages offered for indexing, the pages with translations, the site
 map and the subjects' types (taxonomy.py) each read every number. Inside the web process they competed with every page for the interpreter; at 37,000 numbers
 each took ten seconds or more. Here they are built one after another on a timer (infra: tally-prebuild.timer), at low
 priority, and each is written whole before it replaces the last (a reader never sees half a file).
@@ -54,11 +54,10 @@ def build():
     step("peers", main._peer_pairs0, main._peers_cache)  # listed companies beside their industry's nearest in size, offered for the index
     step("week", lambda: pp.moved_page(*main._moved_this_week()))
     step("i18n", main._top_set0, main._i18n_top)  # the numbers and subjects whose pages are translated: the site map's language files need it
+    step("sitemap", main._shards)
     step("comparables", main._comparables_all)
     step("catalog2", main._catalog0, main._catalog_cache)  # each number's latest value for the catalog's table (/numbers)
     step("taxonomy", taxonomy.build)  # every subject's type and every number's category: under a second, but once a minute in the web process otherwise
-    step("alternatives", main._alternatives0, main._alt_cache)  # each company's, project's and model maker's nearest alike, from the catalog's values: the site map needs it
-    step("sitemap", main._shards)
     return took
 
 

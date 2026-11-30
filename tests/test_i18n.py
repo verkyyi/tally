@@ -230,7 +230,6 @@ class Catalogs(unittest.TestCase):
             asked |= self._asked(f)
         asked |= {x for h in pp.HUB_TEXT.values() for x in h[:3]} | {"Pending verification", "about ", "read by Tally"}  # handed to tr() from a table, or as a number's label
         asked |= set(pp.FORMS.values()) | set(pp.KINDS.values()) | {lab for _, lab, _ in pp.RANGES}
-        asked |= {x for row in pp.ALT_TEXT.values() for x in row}  # the alternatives pages' title, description and name heading, by subject type
         self.assertGreater(len(asked), 5)
         for code in i18n.OTHER:
             ui = i18n.CATALOGS[code]["ui"]
@@ -282,7 +281,6 @@ class Catalogs(unittest.TestCase):
         names |= {s[0] for s in free_sources.SECTORS} | set(taxonomy.REGIONS.values())
         names |= {x for row in taxonomy.TYPES for x in row[1:]} | set(taxonomy.CATEGORY_LABEL.values())
         names |= {h for _, cols in main.HUBS.values() for _, h, _, _ in cols}
-        names |= {h for h, _, _ in main.ALT_COLS.values()} | {"Market value"} | set(pp.ALT_SAY.values())
         for code in i18n.OTHER:
             c = i18n.CATALOGS[code]
             missing = sorted(n for n in names if n not in c["terms_exact"] and n.lower() not in c["terms"])
