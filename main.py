@@ -1991,6 +1991,8 @@ def _alike():
 
 def _alike0():
     import bisect
+    import heapq
+    import itertools
     import math
     groups = pp.groups()
     rows = {r["id"]: r for r in db.q("SELECT * FROM metrics")}  # read once: one query per number was most of the build
@@ -2010,15 +2012,41 @@ def _alike0():
                 if v and v > 0:
                     head[n][k] = math.log10(v)
     ladder = {k: sorted((h[k], n) for n, h in head.items() if k in h) for k in _HEAD}  # every subject on each headline number, by size
+    # A subject with no headline number is compared with every other, but all of those are 9.0 apart (no size in common), so
+    # only the kinds of number shared tell them apart, then the name. Thousands of subjects have one of a few hundred sets of
+    # kinds: work out, once per set, the KEEP_ALIKE + 1 others sharing the most with it (one more, for the subject itself),
+    # instead of comparing every pair of subjects (at 73,000 numbers, tens of millions of comparisons and most of the build).
+    by_set = {}
+    for n in sorted(kinds):
+        by_set.setdefault(frozenset(kinds[n]), []).append(n)  # each list in name order
+    best_for_set = {}
+
+    def best_for(s):
+        if s not in best_for_set:
+            level = {}
+            for t, names in by_set.items():
+                shared = len(s & t)
+                if shared >= 3:
+                    level.setdefault(shared, []).append(names)
+            picked = []
+            for shared in sorted(level, reverse=True):
+                picked += [(n, shared) for n in itertools.islice(heapq.merge(*level[shared]), KEEP_ALIKE + 1 - len(picked))]
+                if len(picked) > KEEP_ALIKE:
+                    break
+            best_for_set[s] = picked
+        return best_for_set[s]
+
     out = {}
     for a in kinds:
-        if head[a]:
-            cands = set()
-            for k, v in head[a].items():
-                i = bisect.bisect_left(ladder[k], (v, a))
-                cands.update(n for _, n in ladder[k][max(0, i - NEAR):i + NEAR + 1])
-        else:
-            cands = kinds.keys()
+        if not head[a]:
+            out[a] = {b: (shared, 9.0) for b, shared in best_for(frozenset(kinds[a])) if b != a}
+            if len(out[a]) > KEEP_ALIKE:
+                out[a].pop(next(reversed(out[a])))
+            continue
+        cands = set()
+        for k, v in head[a].items():
+            i = bisect.bisect_left(ladder[k], (v, a))
+            cands.update(n for _, n in ladder[k][max(0, i - NEAR):i + NEAR + 1])
         near = {}
         for b in cands:
             shared = len(kinds[a] & kinds[b]) if a != b else 0

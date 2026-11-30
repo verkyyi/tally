@@ -1,15 +1,28 @@
 #!/bin/bash
-# Runs on the EC2 instance (as root, through SSM or first boot): pull code, refresh config, restart.
+# Runs on the EC2 instance (as root, through SSM or first boot): pull code, refresh config, switch to the new code with no gap.
+#   bash /opt/tally/app/infra/remote_deploy.sh [--restore-db]
 set -euo pipefail
+# Bash reads a script as it runs it, and this one is replaced by the git reset just below: deploys used to run half the old
+# file and half the new. So the reset sits in one { } block (parsed whole before any of it runs), and once the code is new
+# the script starts again from the new file (exec, guarded by TALLY_DEPLOY_FRESH), which nothing changes while it runs.
+if [ -z "${TALLY_DEPLOY_FRESH:-}" ]; then {
+  export HOME=/root
+  APP=/opt/tally/app
+  # One deploy at a time, and the watchdog never restarts the app while one runs (it takes the same lock, tally-watchdog.sh).
+  # fd 9 holds the lock through the exec below, until the deploy ends.
+  exec 9>/run/tally-deploy.lock
+  flock -w 60 9 || { echo "deploy: another deploy is running" >&2; exit 1; }
+  git config --global --add safe.directory "$APP"
+  if [ -d "$APP/.git" ]; then git -C "$APP" fetch -q origin main && git -C "$APP" reset -q --hard origin/main
+  else git clone -q https://github.com/verkyyi/tally.git "$APP"; fi
+  TALLY_DEPLOY_FRESH=1 exec bash "$APP/infra/remote_deploy.sh" "$@"
+}; fi
 export HOME=/root
 REGION=us-east-1
 APP=/opt/tally/app
 DATA=/opt/tally/data
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 mkdir -p "$DATA"
-git config --global --add safe.directory "$APP"
-if [ -d "$APP/.git" ]; then git -C "$APP" fetch -q origin main && git -C "$APP" reset -q --hard origin/main
-else git clone -q https://github.com/verkyyi/tally.git "$APP"; fi
 [ -d "$APP/.venv" ] || python3.11 -m venv "$APP/.venv"
 "$APP/.venv/bin/pip" install -q -r "$APP/requirements.txt"
 # Secrets live in SSM Parameter Store (encrypted), never in the repo or the image.
@@ -28,26 +41,42 @@ for pair in BLS_API_KEY:bls-key BEA_API_KEY:bea-key EIA_API_KEY:eia-key CENSUS_A
   v=$(aws ssm get-parameter --region $REGION --name "/tally/${pair#*:}" --with-decryption --query Parameter.Value --output text 2>/dev/null) && [ -n "$v" ] && echo "${pair%%:*}=$v" >> "$APP/.env"
 done
 if [ ! -f "$DATA/tally.db" ] || [ "${1:-}" = "--restore-db" ]; then
-  systemctl stop tally 2>/dev/null || true
+  systemctl stop tally.service tally@8000.service tally@8001.service 2>/dev/null || true  # replacing the database: the site is down until the switch below
   rm -f "$DATA"/tally.db-wal "$DATA"/tally.db-shm
   aws s3 cp --quiet "s3://tally-data-$ACCOUNT/tally.db" "$DATA/tally.db"
 fi
 DOMAINS=$(grep '^TALLY_DOMAINS=' "$APP/.env" | cut -d= -f2-)
-cat > /etc/caddy/Caddyfile <<CADDY
+# Blue/green: two copies of the app, tally@8000 and tally@8001 (the two "colors"). Caddy sends visitors to the live one, whose
+# port is in $LIVE_FILE; the other is stopped. A deploy starts the idle color on the new code, waits until it answers and is warm,
+# points Caddy at it (a graceful reload: requests in flight finish where they started), and only then stops the old color.
+# A restart used to leave the site answering 502 for ~40 s while the new process opened the database and warmed its caches.
+# Each color may grow to MemoryMax, but both run only during the switch (a minute or two), and the prebuild is held off then.
+LIVE_FILE=/etc/tally/live-port
+mkdir -p /etc/tally
+# Caddy's config for a given color. 127.0.0.1:8080 is the live color at a fixed local address, for what runs on the box
+# (the request worker's TALLY_SITE): the colors' own ports change with every deploy.
+caddyfile() {
+cat <<CADDY
 ${DOMAINS:-:80} {
 	encode gzip
-	reverse_proxy 127.0.0.1:8000
+	reverse_proxy 127.0.0.1:$1
+}
+http://127.0.0.1:8080 {
+	bind 127.0.0.1
+	reverse_proxy 127.0.0.1:$1
 }
 CADDY
-cat > /etc/systemd/system/tally.service <<UNIT
+}
+cat > /etc/systemd/system/tally@.service <<UNIT
 [Unit]
-Description=Tally
+Description=Tally on port %i (blue/green: the live port is in $LIVE_FILE)
 After=network-online.target
 [Service]
 User=tally
 WorkingDirectory=$APP
-ExecStart=$APP/.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000
+ExecStart=$APP/.venv/bin/uvicorn main:app --host 127.0.0.1 --port %i
 Restart=always
+TimeoutStopSec=30
 # A crawl burst once grew the app until the whole machine was swapping and nothing answered, the watchdog included.
 # Past this size the app is stopped and started again (seconds) instead. 2.8 GB of the 4 GB t4g.medium (since 2026-11-29; 1.1 GB on the 2 GB t4g.small ran out at 62,000 numbers).
 MemoryMax=2800M
@@ -80,15 +109,19 @@ sysctl -q -p /etc/sysctl.d/90-tally-swap.conf
 cat > /usr/local/bin/tally-watchdog.sh <<'WATCH'
 #!/bin/bash
 # Restart Tally when it has stopped answering. Two failed checks 15 seconds apart, and never within two minutes of a start
-# (a deploy or a restart is still warming up then).
-ok() { curl -fsS -m 10 -o /dev/null http://127.0.0.1:8000/robots.txt; }
-since=$(systemctl show tally -p ActiveEnterTimestampMonotonic --value); now=$(awk '{print int($1*1000000)}' /proc/uptime)
+# (a deploy or a restart is still warming up then). It watches the live color (/etc/tally/live-port, remote_deploy.sh), and
+# stays out of the way while a deploy runs: the deploy holds this lock while it starts, checks and switches colors itself.
+exec 9>/run/tally-deploy.lock
+flock -n 9 || exit 0
+port=$(cat /etc/tally/live-port 2>/dev/null || echo 8000)
+ok() { curl -fsS -m 10 -o /dev/null "http://127.0.0.1:$port/robots.txt"; }
+since=$(systemctl show "tally@$port" -p ActiveEnterTimestampMonotonic --value); now=$(awk '{print int($1*1000000)}' /proc/uptime)
 [ -n "$since" ] && [ $(( (now - since) / 1000000 )) -lt 120 ] && exit 0
 ok && exit 0
 sleep 15
 ok && exit 0
-echo "tally-watchdog: no answer twice, restarting tally" | systemd-cat -t tally-watchdog -p warning
-systemctl restart tally
+echo "tally-watchdog: no answer twice, restarting tally@$port" | systemd-cat -t tally-watchdog -p warning
+systemctl restart "tally@$port"
 WATCH
 chmod 755 /usr/local/bin/tally-watchdog.sh
 cat > /etc/systemd/system/tally-watchdog.service <<UNIT
@@ -133,15 +166,92 @@ OnUnitInactiveSec=10min
 [Install]
 WantedBy=timers.target
 UNIT
+# The request worker reaches the site through Caddy's fixed local address (above). Refreshed here when it is installed on this
+# box, and restarted only when its unit changed (a restart cuts short the request it is researching).
+REQUESTS_CHANGED=""
+if [ -f /etc/systemd/system/tally-requests.service ] && ! cmp -s "$APP/infra/tally-requests.service" /etc/systemd/system/tally-requests.service; then
+  cp "$APP/infra/tally-requests.service" /etc/systemd/system/tally-requests.service; REQUESTS_CHANGED=1
+fi
 chown -R tally:tally /opt/tally
 systemctl daemon-reload
 systemctl enable -q --now tally-watchdog.timer
-systemctl enable -q --now tally-prebuild.timer
-systemctl enable -q tally caddy
-systemctl restart tally
-systemctl reload caddy 2>/dev/null || systemctl restart caddy
+systemctl enable -q tally-prebuild.timer  # started again after the switch
+systemctl enable -q caddy
+
+# ---- The switch ----
+# Which color is live: the one named in $LIVE_FILE when it runs; before blue/green, the single tally.service on 8000;
+# on first boot (or after --restore-db stopped everything) none, and the switch below just starts one.
+LIVE=$(cat "$LIVE_FILE" 2>/dev/null || true)
+OLD=""
+if [[ "$LIVE" =~ ^800[01]$ ]] && systemctl is-active -q "tally@$LIVE"; then OLD="tally@$LIVE"
+elif systemctl is-active -q tally.service; then LIVE=8000; OLD=tally.service
+fi
+NEW=$([ "$LIVE" = 8000 ] && echo 8001 || echo 8000)
+# No prebuild while two colors are up (it may take 1.2 GB more): one in progress is stopped (each list is written whole, so
+# none is left torn) and a fresh one starts after the switch, on the new code.
+systemctl stop tally-prebuild.timer tally-prebuild.service
+systemctl stop "tally@$NEW" 2>/dev/null || true  # left over from a deploy that failed
+systemctl start "tally@$NEW"
+# Ready means answering and warm: /api/me says 200, then the front page and one number page (the first linked from it)
+# each come back whole in under 2 seconds. The first request of each builds caches (9 s for the front page at 62,000
+# numbers): the deploy waits for that here, not a visitor.
+UA="Mozilla/5.0 (tally deploy warm-up)"
+warm() {
+  local port=$1 end=$((SECONDS + 300)) page="" t1 t2
+  until curl -fs -o /dev/null -m 5 "http://127.0.0.1:$port/api/me"; do
+    [ $SECONDS -lt $end ] || return 1; sleep 2
+  done
+  while [ $SECONDS -lt $end ]; do
+    t1=$(curl -fsL -o /tmp/tally-warm.html -m 60 -A "$UA" -w '%{time_total}' "http://127.0.0.1:$port/") || t1=99
+    [ -n "$page" ] || page=$(grep -oE 'href="/c/[^"/]+/[^"/]+"' /tmp/tally-warm.html | head -1 | cut -d'"' -f2) || true
+    [ -n "$page" ] || page=/c/openai/latest-valuation
+    t2=$(curl -fsL -o /dev/null -m 60 -A "$UA" -w '%{time_total}' "http://127.0.0.1:$port$page") || t2=99
+    if awk -v a="$t1" -v b="$t2" 'BEGIN { exit !(a < 2 && b < 2) }'; then
+      echo "deploy: tally@$port warm (/ ${t1}s, $page ${t2}s)"; return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+if ! warm "$NEW"; then
+  if [ -n "$OLD" ]; then  # the old color never stopped serving: leave it live, and the deploy fails
+    echo "deploy: tally@$NEW did not come up warm within 5 minutes; $OLD still serves the old code" >&2
+    journalctl -u "tally@$NEW" -n 20 --no-pager >&2 || true
+    systemctl stop "tally@$NEW"
+    systemctl start tally-prebuild.timer
+    exit 1
+  fi
+  echo "deploy: tally@$NEW not warm yet, and nothing else serves: switching to it anyway" >&2
+fi
+# Point Caddy at the new color. A reload is graceful; a config Caddy refuses leaves the old one running, and the deploy fails
+# with the old color still live. Caddy's admin API (localhost:2019, which `caddy reload` itself uses) confirms the switch.
+[ -f /etc/caddy/Caddyfile ] && cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.prev
+caddyfile "$NEW" > /etc/caddy/Caddyfile
+if systemctl is-active -q caddy; then switched() { systemctl reload caddy; } else switched() { systemctl restart caddy; }; fi
+if ! switched || ! { sleep 1; curl -fsS -m 5 http://localhost:2019/config/ | grep -q "127.0.0.1:$NEW"; }; then
+  echo "deploy: Caddy did not switch to $NEW" >&2
+  if [ -n "$OLD" ]; then
+    [ -f /etc/caddy/Caddyfile.prev ] && cp /etc/caddy/Caddyfile.prev /etc/caddy/Caddyfile
+    systemctl reload caddy 2>/dev/null || systemctl restart caddy
+    systemctl stop "tally@$NEW"; systemctl start tally-prebuild.timer
+  fi
+  exit 1
+fi
+echo "$NEW" > "$LIVE_FILE"
+systemctl enable -q "tally@$NEW"  # the live color is the one started at boot
+[ -z "$OLD" ] || sleep 5  # requests Caddy handed to the old color before the reload finish there
+# Then the old color stops, and is no longer started at boot (also when it was not live but crash-looping after a failure).
+OTHER=$([ "$NEW" = 8000 ] && echo 8001 || echo 8000)
+systemctl stop "tally@$OTHER" tally.service 2>/dev/null || true
+systemctl disable -q "tally@$OTHER" 2>/dev/null || true
+if [ -f /etc/systemd/system/tally.service ]; then  # the single unit from before blue/green, once: replaced by tally@<port>
+  systemctl disable -q tally.service 2>/dev/null || true
+  rm -f /etc/systemd/system/tally.service; systemctl daemon-reload
+fi
+[ -z "$REQUESTS_CHANGED" ] || systemctl try-restart tally-requests
+systemctl start tally-prebuild.timer
 systemctl start --no-block tally-prebuild.service  # fresh lists for the code just deployed
-# The app opens a large database before it answers: wait for it rather than reporting a failed deploy.
-for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8000/api/me && break; sleep 2; done
-curl -s -o /dev/null -w "local app: %{http_code}\n" http://127.0.0.1:8000/api/me
+echo "deploy: live on $NEW${OLD:+, $OLD stopped}"
+curl -s -o /dev/null -w "local app: %{http_code}\n" "http://127.0.0.1:$NEW/api/me"
+rm -f /tmp/tally-warm.html
 git -C "$APP" log --oneline | head -1
