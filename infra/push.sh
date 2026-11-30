@@ -20,7 +20,7 @@ if [ "${1:-}" = "--db" ]; then
 fi
 CID=$(aws ssm send-command --region $REGION --instance-ids "$IID" --document-name AWS-RunShellScript \
   --parameters "commands=[\"bash /opt/tally/app/infra/remote_deploy.sh $ARG 2>&1 | tail -5\"]" --query Command.CommandId --output text)
-for i in $(seq 1 40); do
+for i in $(seq 1 120); do  # up to 6 minutes: a deploy waits for the new color to warm up before switching (remote_deploy.sh)
   S=$(aws ssm get-command-invocation --region $REGION --command-id "$CID" --instance-id "$IID" --query Status --output text 2>/dev/null || echo Pending)
   [ "$S" = "Success" ] || [ "$S" = "Failed" ] && break; sleep 3
 done
