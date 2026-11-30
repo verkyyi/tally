@@ -1564,12 +1564,17 @@ def public_changes():
 
 
 _pre = {}  # name -> (file time, contents) of what prebuild.py last wrote
+_pre_locks = {}  # name -> held by the one thread reading that file again
+_pre_locks_guard = threading.Lock()
 
 
 def _prebuilt(name):
     """What prebuild.py, a separate process on its own timer, last worked out for this list, or None when it has not (no
     TALLY_PREBUILT_DIR, or no file yet). Building these lists inside the web process competed with every page for the
-    interpreter: at 37,000 numbers each took ten seconds or more. Read again only when the file changes."""
+    interpreter: at 37,000 numbers each took ten seconds or more. Read again only when the file changes, and by one thread
+    while the others go on serving the copy in hand. Unguarded, every request thread that saw a new file read a copy of its
+    own at the same moment (7 of the 20 MB rankings file, +330 MB); the allocator kept each peak, and with prebuild every ten
+    minutes the app grew 0.5 GB an hour under a crawl until it was recycled (2026-11-30)."""
     folder = os.environ.get("TALLY_PREBUILT_DIR", "")
     if not folder:
         return None
@@ -1581,14 +1586,24 @@ def _prebuilt(name):
     hit = _pre.get(name)
     if hit and hit[0] == at:
         return hit[1]
-    import pickle
+    with _pre_locks_guard:
+        lock = _pre_locks.setdefault(name, threading.Lock())
+    if not lock.acquire(blocking=hit is None):  # another thread is reading the new file: the copy in hand will do meanwhile
+        return hit[1]
     try:
-        with open(path, "rb") as f:
-            got = pickle.load(f)
-    except Exception:  # a half-written or older file: fall back to working it out here
-        return hit[1] if hit else None
-    _pre[name] = (at, got)
-    return got
+        hit = _pre.get(name)
+        if hit and hit[0] == at:  # read by the thread this one waited for
+            return hit[1]
+        import pickle
+        try:
+            with open(path, "rb") as f:
+                got = pickle.load(f)
+        except Exception:  # a half-written or older file: fall back to working it out here
+            return hit[1] if hit else None
+        _pre[name] = (at, got)
+        return got
+    finally:
+        lock.release()
 
 
 def _kept(cache, field, ttl, build, name=None):

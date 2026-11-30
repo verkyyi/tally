@@ -46,6 +46,64 @@ class PrebuiltTests(unittest.TestCase):
             os.utime(path, (time.time() + 10, time.time() + 10))
             self.assertEqual(main._prebuilt("rankings"), [("b", "b", [])])
 
+    def test_a_new_file_is_read_by_one_thread_while_the_others_serve_the_old_copy(self):
+        """Every request thread that saw a new file used to read a copy of its own at once: a memory peak never given back."""
+        import threading
+        path = os.path.join(self.dir, "rankings.pkl")
+        with open(path, "wb") as f:
+            pickle.dump(["old"], f)
+        real, reads, inside, release = pickle.load, [], threading.Event(), threading.Event()
+
+        def slow_load(f):
+            reads.append(1)
+            inside.set()
+            release.wait(5)
+            return real(f)
+        with patch.dict(os.environ, {"TALLY_PREBUILT_DIR": self.dir}):
+            self.assertEqual(main._prebuilt("rankings"), ["old"])
+            with open(path, "wb") as f:
+                pickle.dump(["new"], f)
+            os.utime(path, (time.time() + 5, time.time() + 5))
+            first, others = [], []
+            with patch("pickle.load", slow_load):
+                t0 = threading.Thread(target=lambda: first.append(main._prebuilt("rankings")))
+                t0.start()
+                self.assertTrue(inside.wait(5))
+                ts = [threading.Thread(target=lambda: others.append(main._prebuilt("rankings"))) for _ in range(10)]
+                for t in ts:
+                    t.start()
+                for t in ts:
+                    t.join(5)
+                self.assertEqual(others, [["old"]] * 10)  # answered at once from the copy in hand, without a read of their own
+                release.set()
+                t0.join(5)
+            self.assertEqual(len(reads), 1)
+            self.assertEqual(first, [["new"]])
+            self.assertEqual(main._prebuilt("rankings"), ["new"])
+
+    def test_with_no_copy_yet_threads_wait_for_the_one_read(self):
+        import threading
+        path = os.path.join(self.dir, "rankings.pkl")
+        with open(path, "wb") as f:
+            pickle.dump(["only"], f)
+        real, reads, go = pickle.load, [], threading.Event()
+
+        def slow_load(f):
+            reads.append(1)
+            go.wait(5)
+            return real(f)
+        got = []
+        with patch.dict(os.environ, {"TALLY_PREBUILT_DIR": self.dir}), patch("pickle.load", slow_load):
+            ts = [threading.Thread(target=lambda: got.append(main._prebuilt("rankings"))) for _ in range(8)]
+            for t in ts:
+                t.start()
+            time.sleep(0.2)
+            go.set()
+            for t in ts:
+                t.join(5)
+        self.assertEqual(got, [["only"]] * 8)
+        self.assertEqual(len(reads), 1)
+
     def test_prebuild_writes_every_list_the_app_reads(self):
         import prebuild
         with patch.object(prebuild, "OUT", self.dir):
