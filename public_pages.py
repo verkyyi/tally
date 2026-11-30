@@ -1711,7 +1711,7 @@ def type_header(name, info, series=None):
     return f'{css}<p class="thead">{badge}{"".join(f"<span>{b}</span>" for b in bits)}</p>'
 
 
-def subject_page(name, tiles, metrics=None, series=None, rivals=(), ticker=None, industry=None, info=None, alternatives=False):
+def subject_page(name, tiles, metrics=None, series=None, rivals=(), ticker=None, industry=None, info=None):
     have = [t for t in tiles if t["value"] is not None]
     bits = []
     for t in have[:4]:
@@ -1739,7 +1739,6 @@ def subject_page(name, tiles, metrics=None, series=None, rivals=(), ticker=None,
             f'{type_header(name, info, series)}<p class="q">{esc(tr("{n} numbers about {name}", n=len(tiles), name=name) + (tr(", {n} with a history to chart", n=charted) if charted else "") + tr(". Each opens to its evidence, its past and its source."))}</p>'
             f'{share_bar(subject_path(name), tr("{name} in numbers: ", name=name) + tr("; ").join(bits[:3]))}'
             + (f'<p class="meta" style="margin-top:12px">{esc(tr("Compare side by side:"))} ' + " · ".join(f'<a href="{versus_path(name, r)}"><b>{esc(tr("{a} vs {b}", a=name, b=r))}</b></a>' for r in rivals) + "</p>" if rivals else "")
-            + (f'<p class="meta"><a href="{subject_path(name)}/alternatives"><b>{esc(tr("Alternatives to {name}", name=name))}</b></a></p>' if alternatives else "")
             + industry_block(name, industry) +
             f''
             f'<div class="cards" style="margin-top:18px">{cards}</div>'
@@ -1747,81 +1746,6 @@ def subject_page(name, tiles, metrics=None, series=None, rivals=(), ticker=None,
     ld = ld_json(item_list(tr("{name} in numbers", name=name), [(f"{i18n.title(t['title'])}: {' '.join(x for x in fmt(t['value'], t['unit']) if x)}", number_path(t)) for t in have]),
                  crumbs((tr("Numbers"), "/numbers"), (name, subject_path(name)))) if have else None
     return shell(title[:110], desc[:300], subject_path(name), body, ld, image=f"/c/{slug(name)}/card.png")
-
-
-# How the alternatives pages name what they list: subject type -> (title, description, table heading for the name)
-ALT_TEXT = {"listed": ("{name} alternatives: {n} companies like {name}, compared | Tally", "Companies like {name}, nearest in size first: {list}. Compared on {figures}, each with its history and source.", "Company"),
-            "private": ("{name} alternatives: {n} companies like {name}, compared | Tally", "Companies like {name}, nearest in size first: {list}. Compared on {figures}, each with its history and source.", "Company"),
-            "project": ("{name} alternatives: {n} projects like {name}, compared | Tally", "Open-source projects like {name}, nearest in size first: {list}. Compared on {figures}, each with its history and source.", "Project"),
-            "model": ("{name} alternatives: {n} model makers like {name}, compared | Tally", "AI model makers like {name}, nearest in size first: {list}. Compared on {figures}, each with its history and source.", "Model maker")}
-ALT_SAY = {"market capitalization": "market value", "latest valuation": "valuation", "valuation at ipo": "valuation at IPO",
-           "hugging face downloads, monthly": "Hugging Face downloads, monthly", "hugging face likes": "Hugging Face likes"}  # a figure's name in the opening sentence
-
-
-def alternatives_page(name, alt, cat, info=None):
-    """The subjects like this one, nearest in size first: one sentence answering "alternatives to X" from the data, a table
-    of the figures most of them share (each value opening its number), and each pair's comparison page. alt: one entry of
-    main._alternatives(); cat: main._catalog(), for each value as shown."""
-    import main
-    t = alt["type"]
-    title_t, desc_t, who = ALT_TEXT[t]
-    heads = {k: i18n.term("Market value" if k == "value" and t == "listed" else main.ALT_COLS[k][0]) for k in alt["cols"]}
-
-    def shown(n, k):
-        """(value as shown, address it opens, the figure's name) for a cell, or None."""
-        c = alt["cells"].get(n, {}).get(k)
-        if not c:
-            return None
-        mid, v = c
-        if mid is None:  # a model maker's sum over its models: its own page lists them
-            return fmt(v, "")[0], subject_path(n), main.ALT_COLS[k][1][0]
-        r = cat.get(mid)
-        return (r[2] if r and r[2] else fmt(v, "")[0]), number_path({"id": mid}), (r[1] if r else main.ALT_COLS[k][1][0])
-
-    def said(n):
-        got = shown(n, alt["by"].get(n)) if alt["by"].get(n) else None
-        if not got:
-            return esc(n)
-        txt, _, what_ = got
-        v, _, u = txt.partition(" ")
-        if u and u.lower().rstrip("s") in what_.lower():  # "33,341 GitHub stars", not "33,341 stars GitHub stars"
-            txt = v
-        return f"{esc(n)} ({esc(txt)} {esc(i18n.term(ALT_SAY.get(what_.lower(), what_)))})"
-    sized = [b for b in alt["alts"] if alt["by"].get(b)][:3]
-    lead = ""
-    if sized:
-        items = [said(b) for b in sized]
-        joined = items[0] if len(items) == 1 else tr(", ").join(items[:-1]) + tr(" and ") + items[-1]
-        lead = (tr("The closest alternative to {name} by size is {list}.", name=esc(name), list=joined) if len(items) == 1
-                else tr("The closest alternatives to {name} by size are {list}.", name=esc(name), list=joined))
-    rows = ""
-    for n in [name] + alt["alts"]:
-        tds = ""
-        for k in alt["cols"]:
-            got = shown(n, k)
-            tds += f'<td class="v"><a href="{esc(got[1])}" title="{esc(i18n.term(got[2]))}">{esc(got[0])}</a></td>' if got else '<td class="v"><span style="color:#98a2b3">–</span></td>'
-        vs = f'<a href="{versus_path(*sorted((name, n), key=slug))}">{esc(tr("{a} vs {b}", a=name, b=n))}</a>' if n != name else ""
-        rows += (f'<tr{" class=me" if n == name else ""}><td>{logo_img(n, 20)}<a href="{subject_path(n)}">{esc(n)}</a></td>{tds}<td>{vs}</td></tr>')
-    head = f'<th>{esc(tr(who))}</th>' + "".join(f'<th class="v">{esc(heads[k])}</th>' for k in alt["cols"]) + f'<th>{esc(tr("Compare"))}</th>'
-    css = ("<style>.alt-t{border-collapse:collapse;width:100%;font-size:15px}.alt-t td,.alt-t th{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:middle}"
-           ".alt-t th{font:12px var(--mono);color:var(--mute);font-weight:400;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}"
-           ".alt-t td.v,.alt-t th.v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.alt-t td a{text-decoration:none}.alt-t td a:hover{text-decoration:underline}"
-           ".alt-t tr.me td{background:#eef2ff;font-weight:600}</style>")
-    n = len(alt["alts"])
-    body = (f'<div class="crumb"><a href="/numbers">{esc(tr("Numbers"))}</a> / <a href="{subject_path(name)}">{esc(name)}</a> / {esc(tr("Alternatives"))}</div>'
-            f'<h1 style="display:flex;align-items:center;gap:14px">{logo_img(name, 40)}{esc(tr("Alternatives to {name}", name=name))}</h1>{type_header(name, info)}'
-            + (f'<p style="font-size:17px;margin:10px 0 6px">{lead}</p>' if lead else "")
-            + f'<p class="q">{esc(tr("Nearest in size first, on the figures most of them have. Each value opens its number, with its history and its source."))}</p>'
-            f'<div style="overflow-x:auto;margin-top:14px"><table class="alt-t"><tr>{head}</tr>{rows}</table></div>'
-            f'<div class="cta"><a class="btn ghost" href="{subject_path(name)}">{esc(tr("{name} in numbers", name=name))}</a><a class="btn ghost" href="/{HUB_OF.get(t, "companies")}">{esc(tr(dict(HUB_NAV).get(HUB_OF.get(t, "companies"), "Companies")))}</a></div>')
-    low = lambda h: h[:1].lower() + h[1:] if i18n.lang() == i18n.DEFAULT and not h[1:2].isupper() and not h.startswith("npm") else h  # "revenue", but "GitHub stars", "PyPI weekly"
-    figures = tr("; ").join(low(heads[k]) for k in alt["cols"])
-    title = tr(title_t, name=name, n=n)
-    desc = tr(desc_t, name=name, list=tr(", ").join(alt["alts"][:6]), figures=figures or tr("their figures"))
-    path = f"{subject_path(name)}/alternatives"
-    ld = ld_json(item_list(tr("Alternatives to {name}", name=name), [(b, subject_path(b)) for b in alt["alts"]]),
-                 crumbs((tr("Numbers"), "/numbers"), (name, subject_path(name)), (tr("Alternatives"), path)))
-    return shell(title[:120], desc[:300], path, css + body, ld, image=f"/c/{slug(name)}/card.png")
 
 
 # What each hub page is called and how its figures read: (heading, title, description, the noun for one row, money columns, percent columns)

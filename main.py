@@ -1209,8 +1209,7 @@ def public_subject(slug: str):
             ms = {i: core.metric(i) for i in ids}
             tk = db.one("SELECT alias FROM aliases WHERE subject=? AND kind='ticker'", (name,))
             return HTMLResponse(pp.subject_page(name, [tile(ms[i], None) for i in ids], ms, {i: core.series(i) for i in ids}, _rivals(name, ms), tk["alias"].upper() if tk else None,
-                                                industry=_industry(name) or _country_block(name) or _state_block(name), info=taxonomy.of(name),
-                                                alternatives=(_alternatives().get(name) or {}).get("ok", False)))
+                                                industry=_industry(name) or _country_block(name) or _state_block(name), info=taxonomy.of(name)))
     al = db.one("SELECT subject FROM aliases WHERE alias=?", (slug.replace("-", " "),))  # a company's former or shorter name
     if al and pp.slug(al["subject"]) != slug and al["subject"] in pp.groups():
         return RedirectResponse(f'/c/{pp.slug(al["subject"])}', status_code=301)
@@ -1288,21 +1287,6 @@ def subject_card(slug: str):
             rows = [(t["title"].split(" · ")[-1], " ".join(x for x in pp.fmt(t["value"], t["unit"]) if x)) for t in ts]
             return RawResponse(_card(("c", slug), lambda: cards.board(name, rows)), media_type="image/png", headers={"Cache-Control": "public, max-age=3600"})
     raise HTTPException(404, "nothing tracked under that name yet")
-
-
-@app.get("/c/{slug}/alternatives")
-def public_alternatives(slug: str, request: Request, range: str = "all", period: str = ""):
-    """The companies (projects, model makers) like this one, nearest in size first, side by side: /c/databricks/alternatives.
-    Offered to search engines when it has ALT_MIN alternatives on ALT_SHARED shared figures; otherwise served, marked noindex."""
-    if pp.paths()["by_path"].get(f"/c/{slug}/alternatives"):  # a number that measures "alternatives" keeps its address
-        return public_number_page(slug, "alternatives", request, range, period)
-    for name in pp.groups():
-        if pp.slug(name) == slug:
-            got = _alternatives().get(name)
-            if not got:
-                break
-            return HTMLResponse(pp.alternatives_page(name, got, _catalog(), taxonomy.of(name)), headers={} if got["ok"] else {"X-Robots-Tag": "noindex, follow"})
-    raise HTTPException(404, "no alternatives tracked for that name yet")
 
 
 @app.get("/c/{slug}/{name}/{year}")
@@ -2092,145 +2076,6 @@ def _peer_pairs0():
     return dict(sorted(out.items()))
 
 
-# The alternatives pages (/c/<subject>/alternatives): the subjects nearest one in kind and size, on one table of the figures
-# most of them share. Searched for by name ("alternatives to databricks": 571 impressions at position 5 in November 2026, met
-# by a thin page). Worked out by prebuild.py: picking them reads every subject's figures.
-ALT_MIN, ALT_MAX, ALT_SHARED, ALT_GAP, ALT_COLS_MAX = 6, 12, 3, 1.5, 4  # an indexed page: ALT_MIN alternatives on ALT_SHARED figures; at most ALT_GAP powers of ten apart
-VALUE_LISTED = ("market capitalization", "valuation at ipo", "latest valuation", "valuation at acquisition")  # what a company is worth: the market's figure once listed
-VALUE_PRIVATE = ("latest valuation", "valuation at ipo", "valuation at acquisition", "market capitalization")
-# column -> (heading, the figures it shows, how a subject with several is summed up). "value" shows VALUE_LISTED or VALUE_PRIVATE by each row's type.
-ALT_COLS = {"value": ("Valuation", VALUE_PRIVATE, "first"), "funding": ("Funding raised", ("total funding raised",), "first"),
-            "round": ("Latest round", ("latest round size",), "first"), "revenue": ("Revenue", ("annual revenue",), "first"),
-            "income": ("Net income", ("annual net income",), "first"), "assets": ("Total assets", ("total assets",), "first"),
-            "headcount": ("Headcount", ("headcount", "employee count"), "first"), "stars": ("GitHub stars", ("github stars",), "first"),
-            "npm": ("npm weekly", ("npm downloads, weekly",), "first"), "pypi": ("PyPI weekly", ("pypi downloads, weekly",), "first"),
-            "crates": ("crates.io weekly", ("crates.io downloads, weekly",), "first"), "docker": ("Docker pulls", ("docker hub pulls",), "first"),
-            "downloads": ("Downloads, 30 days", ("hugging face downloads, monthly",), "sum"), "likes": ("Likes", ("hugging face likes",), "sum"),
-            "models": ("Models", ("hugging face downloads, monthly",), "count")}
-# subject type -> (types its alternatives may be, columns in the order offered, figures that measure size in the order tried)
-ALT_FAMILY = {"private": (("private", "listed"), ("value", "funding", "round", "revenue", "headcount"), ("value", "funding", "revenue")),
-              "listed": (("listed", "private"), ("revenue", "income", "value", "assets"), ("revenue", "value", "assets")),
-              "project": (("project",), ("stars", "npm", "pypi", "crates", "docker"), ("stars", "npm", "pypi", "crates", "docker")),
-              "model": (("model",), ("downloads", "likes", "models"), ("downloads", "likes"))}
-_alt_cache = {"at": 0.0, "rows": {}}
-
-
-def _alternatives():
-    """{subject: {"type", "alts": [names, nearest first], "by": {alt: the size column it was measured on}, "cols": [columns
-    shared], "cells": {name: {column: (number id or None, value)}}, "ok": offered for the index}} for every company, project
-    and model maker with at least one alternative. Who is an alternative: those people search it against by name (CLASSIC);
-    then, for a listed company, its industry's companies nearest in size (sectors, _peer_pairs) and, short of ALT_MIN, the
-    most alike (_alike); for anyone else the most alike and the nearest in size on the same kind of number. Each within
-    ALT_GAP powers of ten on the first size figure both have, nearest first. Read from the catalog's values, never the points."""
-    return _kept(_alt_cache, "rows", 3600, _alternatives0, "alternatives")
-
-
-def _alternatives0():
-    import bisect
-    import math
-    cat, tax = _catalog(), taxonomy.get()
-    types = {n: s["type"] for n, s in tax["subjects"].items() if s["type"] in ALT_FAMILY}
-    have = {}  # subject -> {figure, lower case: [(number id, value)]}
-    for mid, r in sorted(cat.items()):
-        if r[5] is not None and r[0] in types:
-            have.setdefault(r[0], {}).setdefault(r[1].lower(), []).append((mid, r[5]))
-
-    def cell(n, key):
-        _, whats, how = ALT_COLS[key]
-        if key == "value":
-            whats = VALUE_LISTED if types[n] == "listed" else VALUE_PRIVATE
-        got = next((have[n][w] for w in whats if w in have.get(n, {})), None)
-        if not got:
-            return None
-        return (None, float(sum(v for _, v in got))) if how == "sum" else (None, float(len(got))) if how == "count" else got[0]
-
-    size = {}
-    for n, t in types.items():
-        for key in ALT_FAMILY[t][2]:
-            c = cell(n, key)
-            if c and c[1] > 0:
-                size.setdefault(n, {})[key] = math.log10(c[1])
-
-    def gap(a, b):
-        """(how far apart in powers of ten, on which column), on the first size figure both have; (None, None) when none."""
-        for key in ALT_FAMILY[types[a]][2]:
-            if key in size.get(a, {}) and key in size.get(b, {}):
-                return abs(size[a][key] - size[b][key]), key
-        return None, None
-
-    sic, office = {}, {}  # a listed company's industry code and the SEC office that reviews it ("06 Technology")
-    for r in db.q("SELECT subject, sic, office FROM sectors"):
-        sic[r["subject"]], office[r["subject"]] = r["sic"], r["office"]
-    group = lambda n, t: (t, "sic", sic.get(n), "office", office.get(n)) if t == "listed" else (t,)
-    ladder = {}  # (group, size column) -> [(log size, subject)]: each type's, each industry code's and each office's, by size
-    for n, t in types.items():
-        g = group(n, t)
-        for key, v in size.get(n, {}).items():
-            for part in ([("sic", g[2]), ("office", g[4])] if t == "listed" else [(t,)]):
-                if part[-1]:
-                    ladder.setdefault((part, key), []).append((v, n))
-    for rows in ladder.values():
-        rows.sort()
-
-    def neighbours(a, part):
-        """The ALT_MAX subjects either side of a in size, in its ladders for part, on each of its size figures."""
-        got = set()
-        for key in ALT_FAMILY[types[a]][2]:
-            rows = ladder.get((part, key)) if key in size.get(a, {}) else None
-            if rows:
-                i = bisect.bisect_left(rows, (size[a][key], a))
-                got.update(n for _, n in rows[max(0, i - ALT_MAX):i + ALT_MAX + 1])
-        return got
-    names = _names_by_lower(pp.groups())
-    classic = {}
-    for x, y in CLASSIC + [(b, a) for a, b in CLASSIC]:
-        if x.lower() in names and y.lower() in names:
-            classic.setdefault(names[x.lower()], []).append(names[y.lower()])
-    partners = {}
-    for a, b in _peer_pairs():
-        partners.setdefault(a, set()).add(b)
-        partners.setdefault(b, set()).add(a)
-    alike = _alike()
-    out = {}
-    for a, t in types.items():
-        if a not in have:
-            continue
-        kinds, order, _ = ALT_FAMILY[t]
-        fits = lambda b: b != a and types.get(b) in kinds and b in have
-
-        def near(pool):
-            got = [(g, b) for b in set(pool) if fits(b) for g, _ in [gap(a, b)] if g is not None and g <= ALT_GAP]
-            return [b for _, b in sorted(got)]
-        first = list(dict.fromkeys(b for b in classic.get(a, []) if fits(b)))
-        if t == "listed":  # its industry first, then its industry code, then the SEC office's other companies: never a drug wholesaler beside Apple
-            ind = _industry(a, 2 * ALT_MAX)
-            picked = near(set(ind["peers"] if ind else ()) | partners.get(a, set()) | (neighbours(a, ("sic", sic[a])) if sic.get(a) else set()))
-            for wider in (lambda: neighbours(a, ("office", office[a])) if office.get(a) else set(), lambda: set() if office.get(a) else set(alike.get(a, {}))):
-                if len(first) + len(picked) < ALT_MIN:
-                    picked += [b for b in near(wider()) if b not in picked]
-        else:
-            picked = near(set(alike.get(a, {})) | neighbours(a, (t,)))
-        alts = (first + [b for b in picked if b not in first])[:ALT_MAX]
-        if not alts:
-            continue
-        g = {b: gap(a, b) for b in alts}
-        alts.sort(key=lambda b: (g[b][0] is None, g[b][0] or 0, b))  # nearest first; a rival people name with no size to compare goes last
-        cols = [k for k in order if cell(a, k) and 2 * sum(1 for b in alts if cell(b, k)) >= len(alts)][:ALT_COLS_MAX]
-        by = {b: g[b][1] for b in alts if g[b][1]}
-        cells = {}
-        for n in [a] + alts:
-            for k in set(cols) | ({by[n]} if n in by else set()):
-                c = cell(n, k)
-                if c:
-                    cells.setdefault(n, {})[k] = c
-        out[a] = {"type": t, "alts": alts, "by": by, "cols": cols, "cells": cells, "ok": len(alts) >= ALT_MIN and len(cols) >= ALT_SHARED}
-    return out
-
-
-def alternatives_path(name):
-    return f"{pp.subject_path(name)}/alternatives"
-
-
 def _changed():
     """{number id: the day it last took a new value}: what the site map tells crawlers, so a re-read that found nothing new is not news."""
     out = {r["id"]: (r["created_at"] or "")[:10] for r in db.q("SELECT id, created_at FROM metrics")}
@@ -2387,8 +2232,7 @@ def _sitemap_parts():
                   f"WHERE o.seeded=0 AND o.value IS NOT NULL AND m.kind='direct' AND NOT ({core.FOLDED}) GROUP BY o.metric_id, y"):
         if not publication.pending(r["id"]) and many.get(r["id"], 0) >= 2 and (r["y"] or "").isdigit() and (r["id"], int(r["y"])) in indexed:  # each year of a number with a past is a page people look for ("langchain github stars 2024")
             years.append((f'{pp.number_path(r)}/{r["y"]}', changed.get(r["id"], "") if r["y"] == today[:4] else ""))
-    alts = [(alternatives_path(n), max([of(n)] + [of(b) for b in d["alts"]])) for n, d in sorted(_alternatives().items()) if d["ok"] and n in groups]
-    out = {"pages": urls, "subjects": subjects, "compare": vs, "alternatives": alts, "numbers": numbers, "years": years}
+    out = {"pages": urls, "subjects": subjects, "compare": vs, "numbers": numbers, "years": years}
     ids, slugs = top_set()
     by_path = pp.paths()["by_path"]
     for code in i18n.OTHER:  # each language's pages in files of their own (pages-zh, subjects-zh, numbers-zh), so Search Console reports each
