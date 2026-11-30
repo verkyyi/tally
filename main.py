@@ -1070,41 +1070,56 @@ def public_csv(mid: int):
                        headers={"Content-Disposition": f'attachment; filename="{pp.slug(m["title"])}.csv"'})
 
 
-_bulk = {"at": 0.0}
-
-
-def bulk():
-    """The whole public record as two tables, rebuilt at most once an hour: one row per number, and one row per dated value."""
+def bulk_write(folder):
+    """Write the whole public record as two CSV files into folder (prebuild.py): one row per number, and one row per dated
+    value. Built here in the web process it held two million rows in memory each hour (2026-11-30); now the app only serves
+    the files."""
     import csv
-    import io
-    if time.time() - _bulk["at"] < 3600:
-        return _bulk
-    nums, hist = io.StringIO(), io.StringIO()
-    a, b = csv.writer(nums, lineterminator="\n"), csv.writer(hist, lineterminator="\n")
-    a.writerow(["id", "title", "subject", "unit", "value", "as_of", "source", "history_points", "first_date", "page"])
-    b.writerow(["number_id", "title", "date", "value", "unit", "kind", "source"])
-    for m in db.q(f"SELECT * FROM metrics WHERE NOT ({core.FOLDED}) ORDER BY id"):
-        t = tile(m, None)
-        d = pp.number_data(m, *_open(m, t, _public_series(m, t)))
-        if d["value"] is None:
-            continue
-        a.writerow([d["id"], d["title"], pp.subject(m), d["unit"], f'{d["value"]:.12g}', d["as_of"] or "", d["source"] or "", len(d["history"]), d["history"][0]["date"] if d["history"] else "", d["page"]])
-        for h in d["history"]:
-            b.writerow([d["id"], d["title"], h["date"], f'{h["value"]:.12g}', d["unit"], h["kind"], h["source"] or ""])
-    _bulk.update(at=time.time(), numbers=nums.getvalue(), history=hist.getvalue())
-    return _bulk
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, "numbers.csv.tmp"), "w", newline="") as nf, open(os.path.join(folder, "history.csv.tmp"), "w", newline="") as hf:
+        a, b = csv.writer(nf, lineterminator="\n"), csv.writer(hf, lineterminator="\n")
+        a.writerow(["id", "title", "subject", "unit", "value", "as_of", "source", "history_points", "first_date", "page"])
+        b.writerow(["number_id", "title", "date", "value", "unit", "kind", "source"])
+        for m in db.q(f"SELECT * FROM metrics WHERE NOT ({core.FOLDED}) ORDER BY id"):
+            t = tile(m, None)
+            d = pp.number_data(m, *_open(m, t, _public_series(m, t)))
+            if d["value"] is None:
+                continue
+            a.writerow([d["id"], d["title"], pp.subject(m), d["unit"], f'{d["value"]:.12g}', d["as_of"] or "", d["source"] or "", len(d["history"]), d["history"][0]["date"] if d["history"] else "", d["page"]])
+            for h in d["history"]:
+                b.writerow([d["id"], d["title"], h["date"], f'{h["value"]:.12g}', d["unit"], h["kind"], h["source"] or ""])
+    for name in ("numbers.csv", "history.csv"):
+        os.replace(os.path.join(folder, name + ".tmp"), os.path.join(folder, name))
+
+
+_bulk = {"at": 0.0}  # without a prebuilt folder (a laptop, the tests): when the files were last written here, at most hourly
+
+
+def _bulk_file(name):
+    from fastapi.responses import FileResponse
+    folder = os.environ.get("TALLY_PREBUILT_DIR", "")
+    if not folder:
+        import tempfile
+        folder = os.path.join(tempfile.gettempdir(), "tally-bulk-" + str(abs(hash(db.DB_PATH))))
+        if time.time() - _bulk["at"] > 3600 or not os.path.exists(os.path.join(folder, name)):
+            bulk_write(folder)
+            _bulk["at"] = time.time()
+    path = os.path.join(folder, name)
+    if not os.path.exists(path):
+        raise HTTPException(503, "the bulk files are being prepared; try again in a few minutes")
+    return FileResponse(path, media_type="text/csv; charset=utf-8", headers=OPEN)
 
 
 @app.get("/data/numbers.csv")
 def data_numbers():
     fetched("bulk")
-    return RawResponse(bulk()["numbers"], media_type="text/csv; charset=utf-8", headers=OPEN)
+    return _bulk_file("numbers.csv")
 
 
 @app.get("/data/history.csv")
 def data_history():
     fetched("bulk")
-    return RawResponse(bulk()["history"], media_type="text/csv; charset=utf-8", headers=OPEN)
+    return _bulk_file("history.csv")
 
 
 @app.get("/n/{mid}")
@@ -2597,19 +2612,21 @@ def search(request: Request, q: str = ""):
     ids = live_ids(u)
     text = " ".join(q.split())[:120]
     words = [w for w in text.lower().split() if w]
-    found = []
-    if words:
-        for m in db.q("SELECT * FROM metrics ORDER BY id"):
-            hay = " ".join([m["title"] or "", m["question"] or "", m.get("company") or "", m.get("unit") or ""]).lower()
-            if _matches(words, hay):
-                t = tile(m, u, ids)
-                found.append({k: t[k] for k in ("id", "title", "question", "kind", "unit", "value", "followers", "live", "on_board", "curated")} | publication.status(m["id"]))
-    found.sort(key=lambda t: -t["followers"])
+    found, total = [], 0
+    if words:  # matched on the search index; tiles only for the few shown (a tile for each of 10,000 matches was the cost)
+        need = _matcher(words)
+        hits = [mid for mid, _, hay in _search_index()["rows"] if all(any(f in hay for f in forms) for forms in need)]
+        total = len(hits)
+        follows = {r["metric_id"]: r["n"] for r in db.q("SELECT metric_id, COUNT(*) n FROM board_items GROUP BY metric_id")}
+        for mid in sorted(hits, key=lambda i: -follows.get(i, 0))[:8]:
+            m = core.metric(mid)
+            t = tile(m, u, ids)
+            found.append({k: t[k] for k in ("id", "title", "question", "kind", "unit", "value", "followers", "live", "on_board", "curated")} | publication.status(m["id"]))
     pack = None
     if text and looks_like_company(text):
         have = db.one("SELECT COUNT(*) n FROM metrics WHERE lower(company)=? AND template_id IS NOT NULL", (text.lower(),))["n"]
         pack = {"company": text, "metrics": len([t for t in TEMPLATES if t.get("pack", "company") == "company"]), "in_catalog": have}
-    return {"q": text, "catalog": found[:8], "catalog_total": len(found), "pack": pack, "create": {"text": text} if text else None}
+    return {"q": text, "catalog": found[:8], "catalog_total": total, "pack": pack, "create": {"text": text} if text else None}
 
 
 TEMPLATES = json.load(open(os.path.join(HERE, "templates.json")))
@@ -2657,22 +2674,41 @@ def templates():
                            "pack": t.get("pack", "company"), "view": t.get("view"), "question": t["question"]} for t in TEMPLATES]}
 
 
+CATALOG_TOP, CATALOG_HITS = 2000, 200
+_api_catalog = {"at": 0.0, "rows": []}
+_api_catalog_lock = threading.Lock()
+
+
+def _catalog_row(m, t, board):
+    return ({k: t[k] for k in ("id", "title", "question", "kind", "unit", "value", "followers", "last_checked", "monitor", "live", "curated")}
+            | {"on_board": m["id"] in board} | publication.status(m["id"]))
+
+
 @app.get("/api/catalog")
 def catalog(request: Request, q: str = "", sort: str = ""):
-    """Every metric anyone tracks: the shared catalog. Open to everyone, searchable."""
+    """The shared catalog for the app: with words, the first CATALOG_HITS numbers matching them; without, the CATALOG_TOP most
+    followed and curated, kept for ten minutes. It used to build a tile for every number on each call: at 73,000 numbers the
+    app's page load asked for it, and a few at once took the server past its memory (2026-11-30)."""
     u = viewer(request)
-    ids = live_ids(u)
+    board = {r["metric_id"] for r in db.q("SELECT metric_id FROM board_items WHERE user=?", (u["id"],))} if u else set()
     words = [w for w in q.lower().split() if w]
-    out = []
-    for m in db.q("SELECT * FROM metrics ORDER BY id"):
-        hay = (m["title"] + " " + m["question"]).lower()
-        if all(w in hay for w in words):
-            t = tile(m, u, ids)
-            out.append({k: t[k] for k in ("id", "title", "question", "kind", "unit", "value", "followers", "last_checked", "monitor", "live", "on_board", "curated")} | publication.status(m["id"]))
+    if words:
+        need = _matcher(words)
+        ids = [mid for mid, title, hay in _search_index()["rows"] if all(any(f in hay for f in forms) for forms in need)][:CATALOG_HITS]
+        out = []
+        for mid in ids:
+            m = core.metric(mid)
+            if m:
+                out.append(_catalog_row(m, tile(m, None), board))
+    else:
+        with _api_catalog_lock:
+            if time.time() - _api_catalog["at"] > 600 or not _api_catalog["rows"]:
+                rows = db.q("SELECT m.* FROM metrics m LEFT JOIN (SELECT metric_id, COUNT(*) n FROM board_items GROUP BY metric_id) f ON f.metric_id=m.id "
+                            "ORDER BY COALESCE(f.n,0) DESC, m.curated DESC, m.id LIMIT ?", (CATALOG_TOP,))
+                _api_catalog.update(at=time.time(), rows=[(m, tile(m, None)) for m in rows])
+        out = [_catalog_row(m, t, board) for m, t in _api_catalog["rows"]]
     if sort == "popular":
-        last = {r["metric_id"]: r["at"] for r in db.q("SELECT metric_id, MAX(at) at FROM changes WHERE COALESCE(status,'accepted')='accepted' GROUP BY metric_id")}
-        out.sort(key=lambda t: (-t["followers"], last.get(t["id"]) or ""), reverse=False)
-        out.sort(key=lambda t: (t["followers"], last.get(t["id"]) or ""), reverse=True)
+        out.sort(key=lambda t: -t["followers"])
     return {"metrics": out, "total": db.one("SELECT COUNT(*) n FROM metrics")["n"]}
 
 
