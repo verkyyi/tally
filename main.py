@@ -423,7 +423,7 @@ def landing():
     html = pp.landing_template(open(os.path.join(HERE, "static", "landing.html")).read())
     return HTMLResponse(pp.landing_finish(html.replace("<!--CARDS-->", "".join(pp.landing_card(c["m"], c["t"], c["pts"], c["rising"]) for c in f["cards"]))
                         .replace("<!--COMPARE-->", pp.landing_compare(*f["compare"]) if f["compare"] else "")
-                        .replace("<!--RANKS-->", "".join(f'<a href="/top/{sl}">{pp.esc(i18n.term(n))} <span>{pp.esc(pp.tr("{name} leads", name=pp.subject(ts[0])))}</span></a>' for n, sl, ts in _rankings()[:6]))))
+                        .replace("<!--RANKS-->", "".join(f'<a href="/top/{sl}">{pp.esc(i18n.term(n))} <span>{pp.esc(pp.tr("{name} leads", name=pp.shown(ts[0])))}</span></a>' for n, sl, ts in _rankings()[:6]))))
 
 
 FILLER = {"the", "of", "a", "an", "how", "many", "much", "does", "do", "have", "has", "what", "is", "are", "for", "in", "at", "s", "count", "counts", "number", "numbers"}
@@ -605,8 +605,14 @@ def _search_index():
 
 
 @app.get("/api/suggest")
-def suggest(q: str = ""):
-    """Numbers matching what was typed, for the search box on every public page: each with its current value and its page."""
+def suggest(q: str = "", lang: str = ""):
+    """Numbers matching what was typed, for the search box on every public page: each with its current value and its page.
+    A country or a state may be typed in Chinese or Spanish (德国, Alemania: i18n.search_words). lang: the page's language,
+    whose names and addresses the answer then uses (pub.js sends it from a /zh/ or /es/ page)."""
+    if lang in i18n.OTHER:
+        with i18n.use(lang):
+            return _in_language(suggest(q))
+    q = i18n.search_words(q)
     raw = " ".join(q.split())[:80].split()
     day, day_label, raw = _when(raw)  # "anthropic valuation 2025": the number, as it stood then
     words = [w.lower() for w in raw if w]
@@ -654,6 +660,18 @@ def suggest(q: str = ""):
         wanted = f"asked {n} times · Tally looks up what people keep asking for" if n >= 2 else "Tally looks up what people keep asking for"
     return {"numbers": out, "total": len(hits), "wanted": wanted, "boards": versus + [{"name": n + (f" ({tick[n]})" if n in tick else ""), "subject": n, "count": c, "path": pp.subject_path(n),
                                                                            "type": (kinds.get(n) or {}).get("type"), "chips": taxonomy.chips(kinds.get(n))} for n, c in boards]}
+
+
+def _in_language(r):
+    """A search answer in the language being written: place names and number titles as its pages say them, and each address
+    its version in the language where it has one."""
+    here = lambda p: i18n.prefixed(p) if i18n.translated(p) else p
+    for n in r["numbers"]:
+        n.update(title=i18n.title(n["title"]), value=i18n.value_text(n["value"]), path=here(n["path"]))
+    for b in r["boards"]:
+        if not b.get("vs"):
+            b.update(subject=i18n.place(b.get("subject") or b["name"]), path=here(b["path"]))
+    return r
 
 
 @app.get("/track")
@@ -1807,7 +1825,7 @@ def _rankings0():
 
 @app.get("/top")
 def public_top():
-    return HTMLResponse(pp.top_index([(n, sl, len(ts), pp.subject(ts[0])) for n, sl, ts in _rankings()]))
+    return HTMLResponse(pp.top_index([(n, sl, len(ts), pp.shown(ts[0])) for n, sl, ts in _rankings()]))
 
 
 _replays = {}
@@ -2331,8 +2349,8 @@ _i18n_top = {"at": 0.0, "set": None, "db": None}
 
 def top_set():
     """(number ids, subject slugs) whose pages have translations (i18n.py): the I18N_NUMBERS numbers people read most here
-    (views) and Google shows most (gsc_rows), over ninety days, the subjects of those numbers, and any subject page Google
-    shows. Site-wide: prebuilt (prebuild.py), else worked out here at most every half hour, off the request."""
+    (views) and Google shows most (gsc_rows), over ninety days, the subjects of those numbers, any subject page Google
+    shows, and every country and US state with all of its numbers. Site-wide: prebuilt (prebuild.py), else worked out here at most every half hour, off the request."""
     got = _prebuilt("i18n")
     if got is not None:
         return got
@@ -2358,8 +2376,13 @@ def _top_set0():
             score[mid] = score.get(mid, 0) + (r["i"] or 0) + 10 * (r["c"] or 0)
         elif p.count("/") == 2 and p.startswith("/c/"):
             shown.add(p[3:])
-    ids = frozenset(sorted(score, key=lambda i: (-score[i], i))[:I18N_NUMBERS])
-    slugs = frozenset({pp.slug(whose[i]) for i in ids} | (shown & {pp.slug(n) for n in groups}))
+    ids = sorted(score, key=lambda i: (-score[i], i))[:I18N_NUMBERS]
+    # every country and state, with every number of its own: their local names are what people search for (德国 GDP, PIB de
+    # Alemania), and the pages name them so (i18n.place)
+    kinds = taxonomy.get()["subjects"]
+    geo = {n for n in groups if (kinds.get(n) or {}).get("type") in taxonomy.GEOGRAPHIC}
+    ids = frozenset(ids) | {i for i, n in whose.items() if n in geo}
+    slugs = frozenset({pp.slug(whose[i]) for i in ids} | (shown & {pp.slug(n) for n in groups}) | {pp.slug(n) for n in geo})
     return ids, slugs
 
 
