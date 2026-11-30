@@ -1,0 +1,10 @@
+{"request": "Notion ARR / annual revenue history (one definition)",
+ "metric": "Notion annual recurring revenue (ARR) / annualized revenue run-rate, USD",
+ "unit": "USD",
+ "points": [
+  {"date": "2025-09-18", "date_precision": "day", "value": 500000000, "source_url": "https://www.cnbc.com/2025/09/18/notion-launches-ai-agent-as-it-crosses-500-million-in-annual-revenue.html", "quote": "has reached $500 million in annualized revenue"},
+  {"date": "2025-12-15", "date_precision": "day", "value": 600000000, "source_url": "https://www.aicerts.ai/news/notion-share-sale-signals-11b-valuation-and-ai-growth/", "quote": "Forbes reported Notion recently surpassed $600 million in ARR"},
+  {"date": "2026-03-31", "date_precision": "quarter", "value": 750000000, "source_url": "https://inc-1-smart-business-story.beehiiv.com/p/notion-s-ivan-zhao-takes-pride-in-his-product-and-is-betting-11-billion-that-good-design-matters", "quote": "Early this year, the company passed $750 million in annual recurring revenue"}
+ ],
+ "notes": "One definition: ARR / annualized run-rate (Notion's Sept 2025 figure was given to CNBC as 'annualized revenue'; CNBC's 2026 Disruptor 50 profile restates the same $500M as 'annual recurring revenue', so the two are treated as the same metric). $600M ARR was reported by Forbes (2025-12-15, citing people familiar; not confirmed by Notion); the Forbes page could not be fetched, so the point cites aicerts.ai's report of it. $750M is from Inc. (Nov 2026, page not fetchable; quote from Inc.'s own beehiiv newsletter repost) saying 'early this year' (2026), dated to end of Q1 2026 with quarter precision. Left out: 2019-2024 ARR figures ($3M/$13M/$31M/$67M/$250M/$400M) that appear only in commentary and aggregators without a primary source; third-party estimates (Sacra ~$865M Jul 2026, Specter $830M-$1.2B).",
+ "failed_reason": "", "searches": 7, "pages_read": 7, "minutes": 8}

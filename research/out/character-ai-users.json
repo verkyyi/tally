@@ -1,0 +1,33 @@
+{
+ "request": "Character.AI users history (monthly active users preferred; unit count)",
+ "metric": "Character.AI monthly active users (global, all services), as stated by the company or its sworn court filing",
+ "unit": "count",
+ "points": [
+  {
+   "date": "2024-10-31",
+   "date_precision": "month",
+   "value": 20000000,
+   "source_url": "https://techcrunch.com/2026/10/13/just-5-years-in-interactive-chatbot-platform-character-ai-files-for-bankruptcy/",
+   "quote": "its platform recording 20 million monthly active users by October of that year"
+  },
+  {
+   "date": "2025-02-07",
+   "date_precision": "day",
+   "value": 20000000,
+   "source_url": "https://blog.character.ai/harnessing-data-at-scale-character-ais-transition-to-warpstream/",
+   "quote": "supporting over 20 million monthly active users across our services"
+  },
+  {
+   "date": "2026-10-13",
+   "date_precision": "day",
+   "value": 12000000,
+   "source_url": "https://ppc.land/character-ai-loses-8m-a-month-despite-2-5m-in-monthly-ad-sales/",
+   "quote": "approximately 12 million active monthly users located around the world"
+  }
+ ],
+ "notes": "MAU only. Oct 2024 value per TechCrunch (context: the year of the Aug 2024 Google deal); Feb 7 2025 from Character.AI's own engineering blog ('over 20 million'); Oct 13 2026 from CEO Colin Adams' first-day declaration in the Chapter 11 case (quoted by PPC Land). The 20M figure was repeated through 2025 (CEO Karandeep Anand, TechCrunch Disrupt 2025 materials). Left out: Contrary Research '30 million MAUs globally in October 2023' (research compilation, conflicts with TechCrunch), third-party estimates (Similarweb 4.2M US app MAU Sep 2023, Business of Apps 28M peak mid-2024), DAU figures (3.5M daily visitors Jan 2024; 6M+ DAU Jul 2024), the WarpStream repost's undated '60 million active users' (different definition), and 163 million current and past users (cumulative, from the bankruptcy motions). Only two distinct values are company-sourced; history before Oct 2024 not published by the company.",
+ "failed_reason": "metric not published: only two distinct company-sourced MAU values (20M Oct 2024 / Feb 2025, 12M Oct 2026); the importer counts 2 dates, below its 3-date minimum",
+ "searches": 7,
+ "pages_read": 6,
+ "minutes": 10
+}

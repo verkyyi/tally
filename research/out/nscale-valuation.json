@@ -1,0 +1,14 @@
+{
+ "request": "Nscale valuation",
+ "metric": "Nscale (UK AI hyperscaler) post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {"date": "2025-09-25", "date_precision": "day", "value": 3000000000, "source_url": "https://btw.media/en/nvidia-backed-nscale-secures-1-1b-in-europes-biggest-series-b", "quote": "the funding values Nscale at about $3 billion"},
+  {"date": "2026-03-09", "date_precision": "day", "value": 14600000000, "source_url": "https://www.nscale.com/press-releases/nscale-series-c", "quote": "This round values Nscale at $14.6 billion"}
+ ],
+ "notes": "Post-money valuation at announced rounds. Seed (Dec 2023, $30M) and Series A (Dec 2024, $155M) valuations were not disclosed. Series B (Sep 2025, $1.1B) valuation not given by Nscale; press reported ~$3B (Aker $285M for 9.3%). The Oct 2025 $433M pre-Series C SAFE had no separately announced valuation. Sep 2026 pre-IPO financing ($3.36B convertible notes led by Third Point, plus Nvidia) converts at a discount to the IPO price with a $30B cap - not a valuation, excluded. S-1 filed 18 Sep 2026 (NYSE: NSCL); IPO not priced as of late Oct 2026; reported targets of $25B-$35B excluded as targets.",
+ "failed_reason": "no dated sources: only 2 announced valuations exist (Series B ~$3B, Series C $14.6B); earlier round valuations undisclosed and the IPO has not priced",
+ "searches": 6,
+ "pages_read": 7,
+ "minutes": 6
+}

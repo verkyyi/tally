@@ -1,0 +1,10 @@
+{"request": "Figma annual revenue, pre-IPO years (from S-1 / company statements; fiscal-year totals; may include post-IPO annual totals if same definition)",
+ "metric": "Figma annual GAAP revenue, fiscal year ended December 31, USD",
+ "unit": "USD",
+ "points": [
+  {"date": "2023-12-31", "date_precision": "year", "value": 504900000, "source_url": "https://www.sec.gov/Archives/edgar/data/1579878/000162828025033742/figma-sx1.htm", "quote": "Our revenue was $504.9 million and $749.0 million for the years ended December 31, 2023 and 2024"},
+  {"date": "2024-12-31", "date_precision": "year", "value": 749000000, "source_url": "https://www.sec.gov/Archives/edgar/data/1579878/000162828025033742/figma-sx1.htm", "quote": "Our revenue was $749.0 million for the year ended December 31, 2024"},
+  {"date": "2025-12-31", "date_precision": "year", "value": 1056000000, "source_url": "https://www.sec.gov/Archives/edgar/data/1579878/000162828026009024/fy25pressrelease.htm", "quote": "Revenue was $1.056 billion, an increase of 41% year-over-year"}
+ ],
+ "notes": "GAAP revenue for fiscal years (calendar years). The S-1 (July 2025) audited statements cover only 2023 and 2024 ($504,874K and $749,011K); FY2025 ($1,055,788K) is from Figma's Q4/FY2025 results press release (8-K exhibit, 2026-02-18). Figma never published audited revenue for 2022 or earlier; figures circulating for 2020-2022 are third-party estimates or ARR (e.g. Adobe's Sept 2022 deal announcement cited ~$400M ARR), a different definition, and were left out.",
+ "failed_reason": "", "searches": 3, "pages_read": 4, "minutes": 5}

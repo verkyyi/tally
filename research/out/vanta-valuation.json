@@ -1,0 +1,16 @@
+{
+ "request": "Vanta · latest valuation",
+ "metric": "Vanta post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {"date": "2021-05-04", "date_precision": "day", "value": 500000000, "source_url": "https://en.wikipedia.org/wiki/Vanta_(company)", "quote": "Vanta Goes From Low-Profile Startup To $500 Million Valuation With $50 Million Sequoia Series A"},
+  {"date": "2022-06-30", "date_precision": "month", "value": 1600000000, "source_url": "https://techcrunch.com/2022/10/12/vanta-lands-40m-to-automate-cybersecurity-compliance/", "quote": "Series B funding round that closed in June, which valued the company at $1.6 billion"},
+  {"date": "2024-07-24", "date_precision": "day", "value": 2450000000, "source_url": "https://techcrunch.com/2024/07/24/trust-management-platform-vanta-raises-150m-series-c-now-valued-at-2-45b/", "quote": "The company is now valued at $2.45 billion"},
+  {"date": "2025-07-23", "date_precision": "day", "value": 4150000000, "source_url": "https://finance.yahoo.com/news/vanta-raises-150m-series-d-115700995.html", "quote": "announced its $150 million Series D funding round at a $4.15 billion valuation"}
+ ],
+ "notes": "Announced round valuations: Series A (May 2021, $50M led by Sequoia, ~$500M per a Forbes source; the parties declined to comment, quoted via the Forbes headline cited on Wikipedia because forbes.com does not open here), Series B (June 2022, $110M, $1.6B; the Oct 2022 $40M extension was at the same round), Series C (July 2024, $150M led by Sequoia, $2.45B), Series D (July 2025, $150M led by Wellington Management, $4.15B, company press release). No newer priced round found as of 2026-11-29; model estimates by tracker sites are excluded.",
+ "failed_reason": "",
+ "searches": 4,
+ "pages_read": 6,
+ "minutes": 0
+}

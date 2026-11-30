@@ -1,0 +1,16 @@
+{
+ "request": "Crusoe valuation",
+ "metric": "Crusoe (Crusoe Energy Systems / Crusoe AI cloud) post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {"date": "2022-04-21", "date_precision": "day", "value": 1750000000, "source_url": "https://www.ipo.club/blog/crusoe-initiation-of-coverage", "quote": "valuing the company at $1.75 billion"},
+  {"date": "2024-12-12", "date_precision": "day", "value": 2800000000, "source_url": "https://www.finsmes.com/2024/12/crusoe-closes-600m-in-series-d-funding-at-2-8-billion-valuation.html", "quote": "raised $600M in Series D funding, at $2.8 Billion valuation"},
+  {"date": "2025-10-27", "date_precision": "day", "value": 10000000000, "source_url": "https://www.finsmes.com/2025/10/crusoe-raises-1-375-billion-in-series-e-funding-at-above-10-billion-valuation.html", "quote": "bringing the expected valuation to over $10 billion"},
+  {"date": "2026-09-17", "date_precision": "day", "value": 30900000000, "source_url": "https://siliconangle.com/2026/09/17/ai-data-center-builder-crusoe-valued-at-30-9b-in-3-9b-round/", "quote": "closed a $3.9 billion late-stage funding round at a $30.9 billion valuation"}
+ ],
+ "notes": "Valuation at each announced round: Series C Apr 2022 ($350M, valuation reported by press, not by Crusoe; date from the Apr 21 2022 announcement), Series D Dec 2024 ($600M), Series E Oct 2025 ($1.375B initial close, 'over $10 billion' recorded as $10B floor), Series F Sep 2026 ($3.9B; Axios reported $27B pre-money). Series A/B valuations were not disclosed. A Nov 2025 employee share sale at ~$13B was reported by The Information as 'nearing' and is excluded (not confirmed closed).",
+ "failed_reason": "",
+ "searches": 5,
+ "pages_read": 6,
+ "minutes": 6
+}

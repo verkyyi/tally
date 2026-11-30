@@ -1,0 +1,26 @@
+{
+ "request": "Reka valuation",
+ "metric": "Reka AI post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2023-06-28",
+   "date_precision": "day",
+   "value": 300000000,
+   "source_url": "https://dunyanews.tv/en/Technology/735524-AI-model-startup-Reka-raises-50m-dollars-led-by-DST-Global-Partners",
+   "quote": "at about $300 million"
+  },
+  {
+   "date": "2025-07-22",
+   "date_precision": "day",
+   "value": 1000000000,
+   "source_url": "https://siliconangle.com/2025/07/22/multimodal-ai-startup-reka-ai-raises-110m-1b-valuation/",
+   "quote": "Reka AI raises $110M at $1B valuation"
+  }
+ ],
+ "notes": "2023-06-28: $50M round (DST Global Partners, Snowflake) at about $300M per a Reuters source (Reuters copy on Dunya News; DealStreetAsia 28 June 2023). 2025-07-22: $110M round (Nvidia, Snowflake) at about/over $1B (Bloomberg-reported; SiliconANGLE, PYMNTS). Left out: 2024 Snowflake acquisition talks (>$1B, never consummated). No 2026 round found.",
+ "failed_reason": "only 2 announced-round valuations exist in the public record (metric not published for other rounds)",
+ "searches": 2,
+ "pages_read": 5,
+ "minutes": 4
+}

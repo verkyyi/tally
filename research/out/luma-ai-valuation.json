@@ -1,0 +1,6 @@
+{"request": "Luma AI valuation", "metric": "Luma AI (AI video / world models) post-money valuation in USD at each announced funding round", "unit": "USD",
+ "points": [
+  {"date": "2025-11-19", "date_precision": "day", "value": 4000000000, "source_url": "https://www.cnbc.com/2025/11/19/luma-ai-raises-900-million-in-funding-led-by-saudi-ai-firm-humain.html", "quote": "now valued upwards of $4 billion, CNBC has confirmed"}
+ ],
+ "notes": "2025-11-19: $900M Series C led by Humain at 'upwards of $4 billion' (CNBC; recorded as $4B). Left out: Jan 2024 $43M Series B, valued 'between $200 million and $300 million' per a source (TechCrunch) - a range, not a single value; Dec 2024 $90M round (no valuation disclosed); Aug 2025 reports of talks at $3.2B (talks); a March 2026 round at $9B reported only by Forbes (2026-08-25, page not fetchable here, unconfirmed by the company; later Forbes 2026-11-09 still says nearly $4B).",
+ "failed_reason": "metric not published: only one announced round has a single stated valuation on a fetchable page; the reported $9B March 2026 round's only source (Forbes) could not be opened", "searches": 4, "pages_read": 4, "minutes": 7}

@@ -1,0 +1,12 @@
+{"request": "ElevenLabs ARR history",
+ "metric": "ElevenLabs annual recurring revenue (ARR), USD, as stated by the company",
+ "unit": "USD",
+ "points": [
+  {"date": "2025-09-08", "date_precision": "day", "value": 200000000, "source_url": "https://elevenlabs.io/blog/announcing-an-employee-tender", "quote": "Earlier this year, we surpassed $200 million in ARR"},
+  {"date": "2025-12-31", "date_precision": "day", "value": 330000000, "source_url": "https://elevenlabs.io/blog/series-d", "quote": "ElevenLabs closed 2025 with over $330 million in ARR"},
+  {"date": "2026-03-31", "date_precision": "quarter", "value": 450000000, "source_url": "https://techcrunch.com/2026/05/05/elevenlabs-lists-blackrock-jamie-foxx-and-eva-longoria-as-new-investors/", "quote": "ending the quarter at roughly $450 million in ARR"},
+  {"date": "2026-05-05", "date_precision": "day", "value": 500000000, "source_url": "https://elevenlabs.io/blog/500m-arr-and-new-investors", "quote": "we have already surpassed $500 million ARR"},
+  {"date": "2026-09-24", "date_precision": "day", "value": 600000000, "source_url": "https://techcrunch.com/2026/09/24/twenty-minutes-with-the-ceo-of-elevenlabs-now-reportedly-valued-at-22-billion/", "quote": "We are now $600 million in ARR."}
+ ],
+ "notes": "One definition: company-stated ARR (all points from ElevenLabs blog posts or CEO Mati Staniszewski interviews). Conflict: the end-2025 figure is 'over $330 million' in the Feb 2026 Series D post (and CEO to Bloomberg, Jan 2026) but '$350 million' in the May 2026 post; the earlier $330M is used. The $200M point is dated to the Sept 8 2025 tender post ('earlier this year'; exact crossing date not given). Left out: $100M ARR (CEO: reached 20 months after the 2023 launch, no stated date), the 'expect to top $300M by year end' forecast, and ElevenAgents' product-level ARR growth (different scope). No figure newer than $600M (2026-09-24) found; the Sept 30 2026 $22B tender post gives no total ARR. Web search budget ran out before this request, so pages were found via TechCrunch's ElevenLabs tag page and the ElevenLabs blog index.",
+ "failed_reason": "", "searches": 0, "pages_read": 12, "minutes": 7}

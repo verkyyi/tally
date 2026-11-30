@@ -1,0 +1,26 @@
+{
+ "request": "Sakana AI valuation",
+ "metric": "Sakana AI (Tokyo AI lab) post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2024-09-17",
+   "date_precision": "day",
+   "value": 1500000000,
+   "source_url": "https://finance.yahoo.com/news/nvidia-corporation-nvda-sakana-ai-072820030.html",
+   "quote": "values the startup at more than $1.5 billion"
+  },
+  {
+   "date": "2025-11-17",
+   "date_precision": "day",
+   "value": 2635000000,
+   "source_url": "https://aibusiness.com/foundation-models/japan-ai-model-maker-ups-valuation-latest-funding-round",
+   "quote": "values the company at 400 billion yen ($2.635 billion)"
+  }
+ ],
+ "notes": "Primary rounds only. 2024-09-17: Series A (~$200-214M, MUFG/SMBC/Mizuho/Nvidia etc.) at $1.5B, first reported by Bloomberg (paywalled); quote from a Yahoo/Insider Monkey write-up ('more than $1.5 billion'); AI Business also says 'valued at $1.5 billion'. 2025-11-17: Series B ¥20B (~$135M) at ¥400B ($2.635B; Japan Times says $2.6B, TechCrunch/TechBuzz $2.65B post-money). The Series B was extended to ¥32B ($200M) through early 2026 (Google, Citi, Salesforce Ventures, Mitsubishi Electric; sakana.ai/series-b); Contrary Research gives $2.7B after the extension and a note.com blog cites ~¥432B, but no primary source states a new post-money for the extension, so it is left out. Jan 2024 $30M seed: valuation not stated on any fetchable page (Bloomberg reportedly ~$200M, not opened). Nov 2026 IPO talk (Nikkei: could exceed ¥680B) is not a round. Secondary-market estimates left out.",
+ "failed_reason": "only 2 announced-round valuations found: seed valuation not published on a fetchable page and the 2026 Series B extension has no stated new post-money (metric not published)",
+ "searches": 4,
+ "pages_read": 11,
+ "minutes": 8
+}

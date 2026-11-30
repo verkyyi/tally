@@ -1,0 +1,13 @@
+{
+ "request": "StackBlitz · latest valuation",
+ "metric": "StackBlitz (maker of Bolt.new) post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {"date": "2025-01-31", "date_precision": "month", "value": 700000000, "source_url": "https://www.forbes.com/companies/stackblitz/", "quote": "boosted it to a $700 million valuation"}
+ ],
+ "notes": "Only one disclosed valuation: the January 2025 Series B (~$105.5M, led by Emergence Capital and GV), reported by Bloomberg on 2025-01-21 as talks at a $700M valuation and stated as done by Forbes's company profile. The seed (Apr 2022, $7.9M) and Series A (Nov 2024, $22M) had no disclosed valuations. No newer priced round was found as of 2026-11-29. Month precision because the Forbes page does not date the round.",
+ "failed_reason": "metric not published: only one announced valuation (Jan 2025 Series B); earlier rounds have no disclosed valuation and no later round has been announced",
+ "searches": 3,
+ "pages_read": 2,
+ "minutes": 0
+}

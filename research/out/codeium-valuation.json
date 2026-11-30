@@ -1,0 +1,14 @@
+{
+ "request": "Codeium · latest valuation",
+ "metric": "Codeium (later Windsurf) post-money valuation in USD at each announced funding round, before the 2025 breakup",
+ "unit": "USD",
+ "points": [
+  {"date": "2024-01-30", "date_precision": "day", "value": 500000000, "source_url": "https://venturebeat.com/business/codeium-nabs-65m-for-developer-ai-toolkit", "quote": "announced a $65 million series B funding round at a valuation of $500 million"},
+  {"date": "2024-08-29", "date_precision": "day", "value": 1250000000, "source_url": "https://www.maginative.com/article/codeium-raises-150-million-in-series-c-round-hits-1-25-billion-valuation/", "quote": "The investment values the startup at $1.25 billion"}
+ ],
+ "notes": "Announced round valuations only: Series B (Jan 2024, $500M, Kleiner Perkins) and Series C (Aug 2024, $1.25B, General Catalyst). The Series A (2023) had no disclosed valuation. A Feb 2025 round at a reported $2.85B valuation (TechCrunch, Kleiner Perkins) was reported as in talks and never confirmed as closed, so excluded. Deal prices are not valuations and are excluded: OpenAI's ~$3B acquisition talks (Apr-Jul 2025) collapsed; Google paid ~$2.4B in July 2025 to license technology and hire the CEO and some staff; Cognition then acquired the remaining Windsurf company (July 2025, reported ~$250M), ending Codeium as an independent company.",
+ "failed_reason": "only 2 announced round valuations exist in the public record (Series B and Series C); the 2025 $2.85B round was only reported in talks and the company was then split up/acquired",
+ "searches": 3,
+ "pages_read": 4,
+ "minutes": 0
+}

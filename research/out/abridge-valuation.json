@@ -1,0 +1,14 @@
+{
+ "request": "Abridge valuation",
+ "metric": "Abridge (clinical AI) post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {"date": "2024-02-29", "date_precision": "month", "value": 850000000, "source_url": "https://techcrunch.com/2024/06/18/how-abridge-became-one-of-the-most-talked-about-healthcare-ai-startups/", "quote": "at a valuation of $850 million"},
+  {"date": "2025-02-17", "date_precision": "day", "value": 2750000000, "source_url": "https://fortune.com/2025/02/17/exclusive-abridge-raises-250-million-series-d-led-by-elad-gil-and-ivp/", "quote": "valuing the startup at $2.75 billion post-money"},
+  {"date": "2025-06-24", "date_precision": "day", "value": 5300000000, "source_url": "https://techcrunch.com/2025/06/24/in-just-4-months-ai-medical-scribe-abridge-doubles-valuation-to-5-3b/", "quote": "has secured a $300 million Series E at a $5.3 billion valuation"},
+  {"date": "2026-04-30", "date_precision": "month", "value": 5300000000, "source_url": "https://fortune.com/2026/06/11/abridge-operating-system-medicine-nvidia-eli-lilly-artsight/", "quote": "most recently closing a $316 million Series E extension in April 2026 at a $5.3 billion valuation"}
+ ],
+ "notes": "Post-money valuation at announced rounds: Series C (Feb 2024, $150M, ~$850M reported; page gives month only), Series D (Feb 2025, $2.75B post-money disclosed by Abridge), Series E (June 2025, $5.3B per WSJ via TechCrunch), Series E extension (April 2026, $316M at the same $5.3B, per Fortune; month only). Earlier seed/Series A/B valuations not disclosed. Eli Lilly strategic investment (June 2026) had no disclosed valuation. Secondary-market implied valuations (e.g. stockanalysis/Clarity ~$6.7B) excluded as not a round.",
+ "failed_reason": "",
+ "searches": 2, "pages_read": 6, "minutes": 0
+}

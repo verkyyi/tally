@@ -1,0 +1,26 @@
+{
+ "request": "Replit ARR history",
+ "metric": "Replit ARR / annualized revenue run rate, USD, as stated by the company",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2025-06-30",
+   "date_precision": "month",
+   "value": 100000000,
+   "source_url": "https://techcrunch.com/2025/09/10/replit-hits-3b-valuation-on-150m-annualized-revenue/",
+   "quote": "That compares to $100 million ARR in June"
+  },
+  {
+   "date": "2025-09-10",
+   "date_precision": "day",
+   "value": 150000000,
+   "source_url": "https://replit.com/news/funding-announcement-series-c",
+   "quote": "growing annualized revenue from $2.8 million to $150 million in less than a year"
+  }
+ ],
+ "notes": "One definition: company-stated ARR / annualized revenue. $150M is Replit's own Series C release (2025-09-10); $100M (June 2025) is Masad's X post as reported by TechCrunch; ~$10M at end-2024 is the company figure (originally Forbes) as reported by a secondary blog (Taskade), the weakest source here. Replit has published no ARR since Sept 2025: the March 2026 $9B round gave only a target ($1B ARR by end of 2026), and the CEO said in Oct 2026 it was not sharing ARR. Left out: $2.8M (Masad: ARR level 'back in '21, maybe'; TechCrunch 2026: $2.8M of revenue in all of 2024 - conflicting dates and a different definition); ~$240M 'annual sales' (Oct 2025, Masad to Business Insider, only third-hand and ambiguous definition); Sacra estimates ($252.8M Oct 2025, $300M end-2025, $525M Apr 2026) and Specter's unconfirmed $500M Sept 2026 (estimates/aggregators); CNBC's '$1 billion by 2027' projection. Top-up pass (2026-11-29): the session web-search budget ran out again before a Replit search ran, so the Forbes original for the end-2024 ~$10M figure was not located and the Taskade point stays. TechCrunch's Replit tag page was checked for post-Sept-2025 stories: Oct 2 2025 (no new figure; repeats $150M), May 1 2026 Masad interview ('tracking toward' a billion-dollar run rate - a trajectory, not a value; '$2.8 million in revenue in all of 2024' - annual revenue, different definition), Mar 2026 $9B round (target only). No post-Sept-2025 ARR point found. Reviewer: dropped the end-2024 $10M point (only source a competitor blog, taskade.com). Same definition as the existing production series \"Replit · annualized revenue\"; import there.",
+ "failed_reason": "",
+ "searches": 3,
+ "pages_read": 13,
+ "minutes": 11
+}

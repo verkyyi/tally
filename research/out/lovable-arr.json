@@ -1,0 +1,15 @@
+{"request": "Lovable ARR history",
+ "metric": "Lovable annual recurring revenue (ARR) / annualized revenue run rate, USD, as stated by the company",
+ "unit": "USD",
+ "points": [
+  {"date": "2025-02-25", "date_precision": "day", "value": 17000000, "source_url": "https://lovable.dev/blog/fundraise-series-a-announcement", "quote": "$17M in annual recurring revenue (ARR)"},
+  {"date": "2025-06-30", "date_precision": "month", "value": 75000000, "source_url": "https://techcrunch.com/2025/07/23/eight-months-in-swedish-unicorn-lovable-crosses-the-100m-arr-milestone/", "quote": "Lovable said it had reached ARR of $75 million in June"},
+  {"date": "2025-07-23", "date_precision": "day", "value": 100000000, "source_url": "https://lovable.dev/blog/agent", "quote": "Today, Lovable officially passed $100m in ARR"},
+  {"date": "2025-11-18", "date_precision": "day", "value": 200000000, "source_url": "https://lovable.dev/blog/one-year-of-lovable", "quote": "The numbers tell one story: $200M ARR."},
+  {"date": "2026-01-31", "date_precision": "month", "value": 300000000, "source_url": "https://techcrunch.com/2026/03/11/lovable-says-it-added-100m-in-revenue-last-month-alone-with-just-146-employees/", "quote": "and $300 million in January"},
+  {"date": "2026-02-28", "date_precision": "month", "value": 400000000, "source_url": "https://techcrunch.com/2026/03/11/lovable-says-it-added-100m-in-revenue-last-month-alone-with-just-146-employees/", "quote": "Lovable crossed $400 million in annual recurring revenue in February"},
+  {"date": "2026-06-09", "date_precision": "day", "value": 500000000, "source_url": "https://techcrunch.com/2026/06/09/lovable-says-it-has-hit-500m-in-annualized-revenue-with-1-million-new-projects-a-week/", "quote": "it has surpassed $500 million in annualized revenue run rate"},
+  {"date": "2026-09-24", "date_precision": "day", "value": 600000000, "source_url": "https://techcrunch.com/2026/09/24/lovables-annualized-revenue-crosses-600m-as-vibe-coding-takes-off/", "quote": "Lovable has crossed annual run-rate revenue of $600 million"}
+ ],
+ "notes": "One definition: company-stated ARR / annualized revenue run rate (Lovable uses both terms for the same headline figure from 2026). All values are company statements (blog posts, or confirmed to TechCrunch / said onstage). Left out: ~$4M (Dec 2024) and ~$10M (Jan 2025) ARR, found only on secondary blogs; Osika's Aug 2025 projections ($250M by end-2025, $1B within 12 months) and the '+$8M ARR per month' rate (forecast/growth rate, not a level). Some outlets have questioned Lovable's self-reported ARR. No figure newer than $600M (2026-09-24) found as of 2026-11-29.",
+ "failed_reason": "", "searches": 5, "pages_read": 13, "minutes": 9}

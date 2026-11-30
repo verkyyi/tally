@@ -1,0 +1,13 @@
+{"request": "Stripe total payment volume (TPV) per calendar year, from Stripe annual letters",
+ "metric": "Stripe total payment volume processed by businesses on Stripe, per calendar year (as disclosed in Stripe's annual letters), USD",
+ "unit": "USD",
+ "points": [
+  {"date": "2020-12-31", "date_precision": "year", "value": 400000000000, "source_url": "https://techcrunch.com/2022/04/12/is-stripe-cheap-at-95-billion/", "quote": "2020: $400 billion [2021 Stripe update]"},
+  {"date": "2021-12-31", "date_precision": "year", "value": 640000000000, "source_url": "https://techcrunch.com/2022/04/12/is-stripe-cheap-at-95-billion/", "quote": "Collectively, businesses on Stripe processed more than $640 billion in payments in 2021, up 60% from the prior year."},
+  {"date": "2022-12-31", "date_precision": "year", "value": 817000000000, "source_url": "https://www.techloy.com/stripes-processed-payments-grew-26-percent-yoy-in-2022/", "quote": "Stripe processed more than $817 billion in total volume in 2022, up 26% from the prior year"},
+  {"date": "2023-12-31", "date_precision": "year", "value": 1000000000000, "source_url": "https://www.cnbc.com/2024/03/13/stripe-reveals-it-passed-1-trillion-in-total-payment-volume-in-2023.html", "quote": "it surpassed $1 trillion in total payment volume in 2023, up 25% from 2022"},
+  {"date": "2024-12-31", "date_precision": "year", "value": 1400000000000, "source_url": "https://stripe.com/newsroom/news/stripe-2024-update", "quote": "it processed $1.4 trillion in total payment volume in 2024, up 38% from the prior year"},
+  {"date": "2025-12-31", "date_precision": "year", "value": 1900000000000, "source_url": "https://stripe.com/newsroom/news/stripe-2025-update", "quote": "Businesses running on Stripe generated $1.9 trillion in total volume, up 34% from 2024"}
+ ],
+ "notes": "Calendar-year volume from Stripe's annual letters (2021 letter published Apr 2022; 2022 letter Apr 2023; 2023 letter Mar 13 2024; 2024 letter Feb 2025; 2025 letter Feb 24 2026). Stripe's wording varies: 'payments' (2021), 'total volume' (2022, 2025), 'total payment volume' (2023, 2024); treated as one series. 2021/2022/2023 values are floors ('more than', 'surpassed'). 2020 $400B is TechCrunch's reading of the 2021 Stripe update (consistent with $640B up 60%). 2022 and 2023 backed by press reports of the letters because the stripe.com letter pages for those years did not render the figure in fetchable HTML.",
+ "failed_reason": "", "searches": 4, "pages_read": 12, "minutes": 10}

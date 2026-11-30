@@ -1,0 +1,11 @@
+{
+ "request": "Jasper valuation",
+ "metric": "Jasper (Jasper AI, AI content platform) post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {"date": "2022-10-18", "date_precision": "day", "value": 1500000000, "source_url": "https://www.prnewswire.com/news-releases/jasper-announces-125m-series-a-funding-round-bringing-total-valuation-to-1-5b-and-launches-new-browser-extension-301651733.html", "quote": "raised a $125 million Series A funding round at a $1.5 billion valuation"}
+ ],
+ "notes": "Only one announced priced round with a disclosed valuation: 2022-10-18 Series A $125M led by Insight Partners at $1.5B (company press release). The 2021 seed (~$6M) had no disclosed valuation. Left out: a reported ~20% internal (409A) valuation cut in Sept 2023 to ~$1.2B - not a funding round and only reported secondhand; secondary-market prints and tracker estimates ($1.6B-$1.8B) from aggregators; an unsupported 'Series C early 2024' claim on a blog. No 2024-2026 priced round, tender or acquisition found as of 2026-11-29.",
+ "failed_reason": "metric not published: Jasper has announced only one priced round with a valuation (Series A, Oct 2022); no later rounds",
+ "searches": 2, "pages_read": 1, "minutes": 3
+}

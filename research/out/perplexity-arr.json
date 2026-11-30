@@ -1,0 +1,15 @@
+{"request": "Perplexity ARR history",
+ "metric": "Perplexity annual recurring revenue / annualized revenue run rate, USD (as reported; the company and press use ARR and annualized revenue run rate interchangeably)",
+ "unit": "USD",
+ "points": [
+  {"date": "2024-10-31", "date_precision": "month", "value": 50000000, "source_url": "https://americanbazaaronline.com/2025/03/27/perplexity-ai-crosses-100-million-in-annualized-revenue-says-aravind-srinivas-461224/", "quote": "had previously been around $50 million as of October 2024"},
+  {"date": "2025-03-26", "date_precision": "day", "value": 100000000, "source_url": "https://x.com/AravSrinivas/status/1904912486035579176", "quote": "Perplexity has crossed $100m in annualized revenue"},
+  {"date": "2025-08-31", "date_precision": "month", "value": 150000000, "source_url": "https://techcrunch.com/2025/09/10/perplexity-reportedly-raised-200m-at-20b-valuation/", "quote": "ARR was more than $150 million"},
+  {"date": "2025-09-10", "date_precision": "day", "value": 200000000, "source_url": "https://techcrunch.com/2025/09/10/perplexity-reportedly-raised-200m-at-20b-valuation/", "quote": "annual recurring revenue (ARR) is approaching $200 million"},
+  {"date": "2026-03-31", "date_precision": "month", "value": 450000000, "source_url": "https://finance.yahoo.com/sectors/technology/articles/perplexity-arr-tops-450m-pricing-132500539.html", "quote": "surged to more than $450 million as of March"},
+  {"date": "2026-04-15", "date_precision": "day", "value": 500000000, "source_url": "https://www.businesstoday.in/markets/story/perplexity-had-4-people-and-no-revenue-ceo-aravind-srinivas-on-100m-to-500m-revenue-525681-2026-04-15", "quote": "from no revenue to $100 million and further to $500 million"},
+  {"date": "2026-08-23", "date_precision": "day", "value": 750000000, "source_url": "https://finance.yahoo.com/technology/ai/articles/nvidia-talks-back-jeff-bezos-203137388.html", "quote": "Perplexity's annualized revenue has climbed above $750 million"},
+  {"date": "2026-11-16", "date_precision": "day", "value": 1000000000, "source_url": "https://www.cryptopolitan.com/perplexity-ceo-jabs-at-anthropic-in-ipo-week/", "quote": "reached an annualized revenue run rate of $1 billion that same day"}
+ ],
+ "notes": "One definition: ARR / annualized revenue run rate as stated by Perplexity's CEO or reported by press. Company-stated: $100M (CEO X post, 2025-03-26, excludes free trials), ~$150M (head of comms to Business Insider, Aug 2025), $500M (CEO X post, ~2026-04-14, reported by BusinessToday 2026-04-15), $1B (CEO at Semafor event Monday 2026-11-16). Press-sourced: ~$50M Oct 2024, 'approaching $200M' Sep 2025 (source familiar), >$450M March 2026 (FT via Proactive), >$750M Aug 2026 (The Information via Benzinga/Reuters 2026-08-23). Left out: 'about $305 million' before the early-2026 pricing overhaul (undated) and 'less than $250 million at the start of the year' (an upper bound); Sacra estimates (aggregator).",
+ "failed_reason": "", "searches": 7, "pages_read": 11, "minutes": 10}

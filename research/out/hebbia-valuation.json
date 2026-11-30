@@ -1,0 +1,11 @@
+{
+ "request": "Hebbia valuation",
+ "metric": "Hebbia (AI document-search / knowledge-work platform) post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {"date": "2024-07-08", "date_precision": "day", "value": 700000000, "source_url": "https://techcrunch.com/2024/07/09/ai-startup-hebbia-rased-130m-at-a-700m-valuation-on-13-million-of-profitable-revenue/", "quote": "has raised a $130 million Series B at a roughly $700 million valuation led by Andreessen Horowitz"}
+ ],
+ "notes": "Only one disclosed valuation: Series B $130M led by Andreessen Horowitz at roughly $700M (reported by Bloomberg July 8, 2024 and TechCrunch July 9, 2024; round closed July 8). Pre-seed ($1.1M, 2020) and Series A ($30M led by Index Ventures, Sept 2022) had no disclosed valuation. Left out: a Feb 2026 later-stage/strategic deal listed by PitchBook with no amount or valuation; secondary-market estimates (~$643M-$652M) from aggregators. No priced 2025-2026 round with a valuation found as of 2026-11-29.",
+ "failed_reason": "metric not published: only the July 2024 Series B has a reported valuation; earlier and later rounds disclosed no valuation",
+ "searches": 4, "pages_read": 5, "minutes": 4
+}

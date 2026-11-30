@@ -1,0 +1,17 @@
+{
+ "request": "Wiz · latest valuation",
+ "metric": "Wiz post-money valuation in USD at each announced funding round or employee tender, before its acquisition by Google",
+ "unit": "USD",
+ "points": [
+  {"date": "2021-03-22", "date_precision": "day", "value": 1700000000, "source_url": "https://www.wiz.io/blog/wiz-fastest-growing-security-startup-ever-with-new-valuation", "quote": "Wiz becomes fastest growing security startup ever with new $1.7B valuation"},
+  {"date": "2021-10-12", "date_precision": "day", "value": 6000000000, "source_url": "https://www.wiz.io/blog/celebrating-our-series-c-zero-to-6-billion-in-18-months", "quote": "$250 million in Series C funding at a $6 billion valuation"},
+  {"date": "2023-02-27", "date_precision": "day", "value": 10000000000, "source_url": "https://www.wiz.io/blog/wiz-becomes-the-world-s-largest-cybersecurity-unicorn", "quote": "Wiz has raised $300 million at a $10 billion valuation"},
+  {"date": "2024-05-07", "date_precision": "day", "value": 12000000000, "source_url": "https://www.wiz.io/blog/celebrating-our-1-billion-funding-round-and-12-billion-valuation", "quote": "Wiz has raised $1 billion at a $12 billion valuation"},
+  {"date": "2024-12-31", "date_precision": "year", "value": 16000000000, "source_url": "https://www.calcalistech.com/ctechnews/article/bkqqcd93kg", "quote": "a $16 billion employee tender offer late last year"}
+ ],
+ "notes": "Valuations at announced rounds from Wiz's own blog: Series B (Mar 2021, $1.7B; extended in Jun 2021 with Salesforce Ventures and Blackstone), Series C (Oct 2021, $6B; blog post timestamped late on 2021-10-11 ET, announced 2021-10-12), Series D (Feb 2023, $10B), Series E (May 2024, $12B). The last point is an employee tender/secondary sale at a reported $16B valuation in late 2024 (Calcalist, written March 2025, says 'late last year'; TechCrunch also reports the $16B secondary sale), dated to the year because no exact date is published. The Dec 2020 $100M Series A had no disclosed valuation. Acquisition prices are excluded as points: Google's reported $23B offer in July 2024 was rejected; Google agreed on 2025-03-18 to acquire Wiz for $32B in cash, with completion reported in March 2026 (not verified on a primary page here).",
+ "failed_reason": "",
+ "searches": 3,
+ "pages_read": 6,
+ "minutes": 0
+}

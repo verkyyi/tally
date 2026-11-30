@@ -1,0 +1,33 @@
+{
+ "request": "Poolside valuation",
+ "metric": "Poolside (AI coding model company) post-money valuation in USD at each announced funding round",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2023-08-24",
+   "date_precision": "day",
+   "value": 526000000,
+   "source_url": "https://research.contrary.com/company/poolside",
+   "quote": "raised a $126 million seed round in August 2023 at a $526 million valuation"
+  },
+  {
+   "date": "2024-10-02",
+   "date_precision": "day",
+   "value": 3000000000,
+   "source_url": "https://americanbazaaronline.com/2024/10/02/ai-software-startup-poolside-secures-500-million-series-b-456473/",
+   "quote": "funding boosts Poolside valuation to $3 billion"
+  },
+  {
+   "date": "2026-08-20",
+   "date_precision": "day",
+   "value": 13000000000,
+   "source_url": "https://www.nasdaq.com/press-release/nvidia-deal-highlights-value-tinys-early-poolside-investment-2026-10-19",
+   "quote": "The financing terms imply a US$13 billion post-money valuation"
+  }
+ ],
+ "notes": "2023-08-24: $126M seed (incl. $26M May tranche led by Redpoint, extension led by Felicis/Xavier Niel) at $526M (Contrary Research; date of the Paris-move announcement). 2024-10-02: $500M Series B led by Bain Capital Ventures at $3B (Bloomberg-reported; Contrary says $2B, most sources $3B). 2026-08-20: Nvidia $1B investment at a $12B pre-money / $13B post-money (alongside a $6B licence; per Tiny Ltd. press release citing reporting of Aug 20, 2026; Newcomer first reported). Left out: Oct 2025 reports that Nvidia would invest up to $1B in a $2B raise at $12B - that round reportedly fell apart (Forbes) and was never closed.",
+ "searches": 3,
+ "pages_read": 7,
+ "minutes": 6,
+ "failed_reason": ""
+}

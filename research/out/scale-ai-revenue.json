@@ -1,0 +1,19 @@
+{
+ "request": "Scale AI revenue history (annual revenue preferred; state definition)",
+ "metric": "Scale AI annual revenue (calendar-year revenue as reported), USD",
+ "unit": "USD",
+ "points": [
+  {
+   "date": "2024-12-31",
+   "date_precision": "year",
+   "value": 870000000,
+   "source_url": "https://www.cnbc.com/make-it/2025/09/18/scale-ai-co-founder-what-successful-ceos-do-that-most-people-dont.html",
+   "quote": "brought in $870 million in 2024 revenue"
+  }
+ ],
+ "notes": "Definition: annual (calendar-year) revenue. Only 2024 ($870M, Bloomberg via CNBC) is backed by a fetchable reputable page. Left out: 2022 ~$250M (Forbes, April 2023, page could not be fetched by the checker); 2023 $760M (Sacra estimate, ARR not revenue, aggregator); 2025 ~$2B (Bloomberg projection, not a reported result; a May 2026 Wang post saying Scale passed $1 billion revenue was deleted and its report page could not be fetched); a CNBC-attributed 'close to $1 billion in revenue in 2024' (conflicts with $870M; appears only on a wiki); run-rate figures ($1.5B annualised run rate target for end 2025) are a different definition. Scale AI is private and publishes no revenue. Top-up pass (2026-11-29): 2025 actual found only as an approximation - Scale told Forbes (2026-05-14) it took in 'just under/shy of $1 billion' in 2025 - but the Forbes page returns 403 to automated readers and the value is not an exact figure; the secondary pages repeating it are SEO/aggregator sites, so it is left out. Scale's own Jan 2026 blog (Droege) gives only '$1B in new business' (bookings, not revenue); CNBC Jan 2026 'doubling annual revenue' has no figure; Sacra's $2B 2025 is an estimate; '>$1 billion in 2026' is guidance.",
+ "failed_reason": "metric not published: Scale AI does not disclose revenue; only 2024 ($870M) is on a fetchable reputable page. 2025 is only stated approximately ('just under $1 billion') on an unfetchable Forbes page; 2022/2023 figures are estimates or unfetchable.",
+ "searches": 8,
+ "pages_read": 9,
+ "minutes": 10
+}

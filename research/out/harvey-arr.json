@@ -1,0 +1,9 @@
+{"request": "Harvey (legal AI) ARR history", "metric": "Harvey annual recurring revenue (ARR), USD", "unit": "USD",
+ "points": [
+  {"date": "2025-08-04", "date_precision": "day", "value": 100000000, "source_url": "https://www.cnbc.com/2025/08/04/legal-ai-startup-harvey-revenue.html", "quote": "it has reached $100 million in annual recurring revenue, or ARR"},
+  {"date": "2025-12-31", "date_precision": "month", "value": 190000000, "source_url": "https://techstartups.com/2026/08/07/legal-ai-startup-harvey-in-talks-to-raise-500-million-at-15-5-billion-valuation-after-revenue-surge/", "quote": "up from roughly $190 million ARR at the end of 2025"},
+  {"date": "2026-08-07", "date_precision": "day", "value": 300000000, "source_url": "https://techstartups.com/2026/08/07/legal-ai-startup-harvey-in-talks-to-raise-500-million-at-15-5-billion-valuation-after-revenue-surge/", "quote": "About $300 million of that is annual recurring revenue"},
+  {"date": "2026-09-09", "date_precision": "day", "value": 400000000, "source_url": "https://www.nonbillable.co.uk/news/harvey-15-billion-valuation-funding-round", "quote": "Harvey has now crossed $400 million in annual recurring revenue"}
+ ],
+ "notes": "Definition: ARR (annual recurring revenue) as stated by the company or reported press. Excluded as different definitions: annualized run-rate revenue of $50M (early 2025) and $75M (April 2025) per Reuters via TechCrunch; 'more than $350 million in annualized revenue' (Aug 2026, The Information via TechStartups), of which ~$300M is ARR (the ARR figure is used). The Aug 2026 $300M is from a person familiar cited by The Information (secondary). The $400M figure was stated by co-founder Winston Weinberg at the Sept 2026 $550M raise; Harvey's own Oct 2026 Q3 recap (on X) was not fetchable. HBS case 'estimated $300 million' by summer 2026 not used.",
+ "failed_reason": "", "searches": 6, "pages_read": 12, "minutes": 8}

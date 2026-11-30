@@ -1,0 +1,13 @@
+{"request": "Ramp revenue history (pick ARR or annualized revenue, one definition)",
+ "metric": "Ramp annualized revenue (current revenue rate projected over a year; run-rate), USD",
+ "unit": "USD",
+ "points": [
+  {"date": "2022-03-31", "date_precision": "month", "value": 100000000, "source_url": "https://techcrunch.com/2025/03/03/ramp-has-more-than-doubled-its-annualized-revenue-to-700-million", "quote": "The company had crossed $100 million in annualized revenue before its third birthday in March 2022"},
+  {"date": "2023-08-31", "date_precision": "month", "value": 300000000, "source_url": "https://techcrunch.com/2025/03/03/ramp-has-more-than-doubled-its-annualized-revenue-to-700-million", "quote": "passed $300 million by August 2023"},
+  {"date": "2025-01-31", "date_precision": "month", "value": 700000000, "source_url": "https://techcrunch.com/2025/03/03/ramp-has-more-than-doubled-its-annualized-revenue-to-700-million", "quote": "Ramp has crossed $700 million in annualized revenue as of January of this year"},
+  {"date": "2025-08-31", "date_precision": "day", "value": 1000000000, "source_url": "https://www.prnewswire.com/news-releases/ramp-reaches-1-billion-in-annualized-revenue-302550637.html", "quote": "Surpassed $1 billion in annualized revenue and generating operating cash flow"},
+  {"date": "2026-06-04", "date_precision": "day", "value": 1500000000, "source_url": "https://www.citybiz.co/article/855582/ramp-notches-44-billion-valuation-in-750m-funding-round/", "quote": "Ramp’s annualized revenue run rate has surpassed $1.5 billion"},
+  {"date": "2026-10-01", "date_precision": "day", "value": 2000000000, "source_url": "https://banking40.ro/ramp-reaches-60-billion-valuation-as-annualized-revenue-tops-2-billion/", "quote": "Over $2 billion in annualized revenue, with positive cash flow"}
+ ],
+ "notes": "Definition: annualized revenue (run-rate) as Ramp reports it; per Ramp it includes interchange, subscription, interest and other revenue, excluding incentives to customers. Pre-2025 points and the $700M (Jan 2025) figure come from a TechCrunch source familiar with internal operations, not a Ramp release. The 2026-06-04 $1.5B figure is attributed to a person familiar with the company (Bloomberg) at the $44B round. The Oct 2026 point is the Ramp announcement text (Key Company Stats as of October 1, 2026) as republished by banking40.ro. Left out: '~$10 million' annualized revenue in April 2021 (approximate, Not Boring); 'approached half-a-billion' by mid-2024 (no exact figure); $1.4B April 2026 (only on aggregators).",
+ "failed_reason": "", "searches": 5, "pages_read": 9, "minutes": 8}

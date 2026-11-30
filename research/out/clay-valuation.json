@@ -1,0 +1,16 @@
+{
+ "request": "Clay valuation",
+ "metric": "Clay (Clay Labs, GTM data platform) post-money valuation in USD at each announced funding round, plus employee tender offers at their stated valuation",
+ "unit": "USD",
+ "points": [
+  {"date": "2024-06-27", "date_precision": "day", "value": 500000000, "source_url": "https://www.cooley.com/news/coverage/2024/2024-06-27-clay-announces-46-million-series-b", "quote": "valuing Clay at $500 million"},
+  {"date": "2025-01-24", "date_precision": "day", "value": 1250000000, "source_url": "https://ecommercenews.co.nz/story/clay-secures-usd-40-million-valued-at-usd-1-25-billion", "quote": "bringing the company's valuation to USD $1.25 billion"},
+  {"date": "2025-05-08", "date_precision": "day", "value": 1500000000, "source_url": "https://www.clay.com/blog/tender-offer", "quote": "This tender offer, valued at $1.5 billion"},
+  {"date": "2025-08-05", "date_precision": "day", "value": 3100000000, "source_url": "https://techcrunch.com/2025/08/05/clay-confirms-it-closed-100m-round-at-3-1b-valuation/", "quote": "a $100 million Series C at a $3.1 billion valuation"},
+  {"date": "2026-01-28", "date_precision": "day", "value": 5000000000, "source_url": "https://finance.yahoo.com/news/clay-announces-second-employee-tender-210500731.html", "quote": "The tender offer values Clay at $5 billion"},
+  {"date": "2026-09-09", "date_precision": "day", "value": 7100000000, "source_url": "https://www.clay.com/dossier/clay-funding", "quote": "raised $115M in Series D funding at a $7.1B valuation"}
+ ],
+ "notes": "Primary rounds: 2024-06-27 Series B $46M led by Meritech at $500M (Cooley release); Jan 2025 pre-emptive Series B expansion $40M led by Meritech at $1.25B (announced ~Jan 22, 2025; dated by the eCommerceNews article of Jan 24); 2025-08-05 Series C $100M led by CapitalG at $3.1B (TechCrunch); 2026-09-09 Series D $115M led by Wellington at $7.1B (Clay funding page lists latest funding date 2026-09-09; TNW covered it Sept 10). Employee tenders (secondary, stated valuation): 2025-05-08 Sequoia-led ~$20M at $1.5B (Clay blog); 2026-01-28 DST-led up to $55M at $5B (Business Wire release via Yahoo Finance). 2023 Sequoia Series A ($13.5M) had no disclosed valuation.",
+ "failed_reason": "",
+ "searches": 5, "pages_read": 8, "minutes": 7
+}
