@@ -301,7 +301,24 @@
   "{a} vs {b}": "{a} 对比 {b}",
   "Follow these on your board": "在你的看板上关注这些数字",
   "The whole catalog": "完整目录",
-  "The 50 states and the District of Columbia, from the agencies that publish them: population (Census), real GDP and per capita income (BEA), median household income (Census) and unemployment (BLS), and house prices (FHFA). Sort by any column.": "美国 50 个州和哥伦比亚特区的数据，均来自发布它们的政府机构：人口（人口普查局）、实际 GDP 和人均收入（经济分析局）、家庭收入中位数（人口普查局）、失业率（劳工统计局）以及房价（联邦住房金融局）。可按任意一列排序。"
+  "The 50 states and the District of Columbia, from the agencies that publish them: population (Census), real GDP and per capita income (BEA), median household income (Census) and unemployment (BLS), and house prices (FHFA). Sort by any column.": "美国 50 个州和哥伦比亚特区的数据，均来自发布它们的政府机构：人口（人口普查局）、实际 GDP 和人均收入（经济分析局）、家庭收入中位数（人口普查局）、失业率（劳工统计局）以及房价（联邦住房金融局）。可按任意一列排序。",
+  "Alternatives to {name}": "{name}的替代者",
+  "Alternatives": "替代者",
+  "Compare": "对比",
+  " and ": "和",
+  "their figures": "各项数字",
+  "Company": "公司",
+  "Project": "项目",
+  "Model maker": "模型发布方",
+  "The closest alternative to {name} by size is {list}.": "按规模，与{name}最接近的替代者是{list}。",
+  "The closest alternatives to {name} by size are {list}.": "按规模，与{name}最接近的替代者是{list}。",
+  "Nearest in size first, on the figures most of them have. Each value opens its number, with its history and its source.": "按规模由近到远排列，比较其中多数都有的数字。每个数值都可打开对应的数字页，查看其历史和来源。",
+  "{name} alternatives: {n} companies like {name}, compared | Tally": "{name}的替代者：{n} 家类似{name}的公司对比 | Tally",
+  "{name} alternatives: {n} projects like {name}, compared | Tally": "{name}的替代者：{n} 个类似{name}的项目对比 | Tally",
+  "{name} alternatives: {n} model makers like {name}, compared | Tally": "{name}的替代者：{n} 家类似{name}的模型发布方对比 | Tally",
+  "Companies like {name}, nearest in size first: {list}. Compared on {figures}, each with its history and source.": "类似{name}的公司，按规模由近到远：{list}。比较{figures}，每项都附历史和来源。",
+  "Open-source projects like {name}, nearest in size first: {list}. Compared on {figures}, each with its history and source.": "类似{name}的开源项目，按规模由近到远：{list}。比较{figures}，每项都附历史和来源。",
+  "AI model makers like {name}, nearest in size first: {list}. Compared on {figures}, each with its history and source.": "类似{name}的 AI 模型发布方，按规模由近到远：{list}。比较{figures}，每项都附历史和来源。"
  },
  "terms": {
   "10-year treasury yield": "10年期美国国债收益率",
@@ -579,7 +596,9 @@
   "crates.io weekly": "crates.io 周下载量",
   "docker pulls": "Docker 拉取量",
   "downloads, 30 days": "30 天下载量",
-  "likes": "点赞数"
+  "likes": "点赞数",
+  "Market value": "市值",
+  "Latest round": "最近一轮融资"
  },
  "units": {
   "shares": "股",
