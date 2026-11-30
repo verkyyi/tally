@@ -40,7 +40,9 @@ def seed():
         ids[name] = add(f"{name} · annual revenue", name, sec.format("Revenues"), rev)
         add(f"{name} · total assets", name, sec.format("Assets"), rev * 1.5)
     for c, iso, gdp in (("Germany", "DEU", 5.0e12), ("France", "FRA", 3.1e12), ("Japan", "JPN", 4.2e12)):
-        add(f"{c} · GDP", c, f"free|wb|NY.GDP.MKTP.CD|{iso}", gdp, "2025-12-31T00:00:00Z")
+        ids[c] = add(f"{c} · GDP", c, f"free|wb|NY.GDP.MKTP.CD|{iso}", gdp, "2025-12-31T00:00:00Z")
+    for st, code, rate in (("California", "CA", 5.5), ("Texas", "TX", 4.1)):
+        ids[st] = add(f"{st} · unemployment rate", st, f"free|fred|{code}UR", rate, unit="percent")
     today = db.now()[:10]
     db.run("INSERT INTO views(day, metric_id, n) VALUES(?,?,?)", (today, ids["Apple"], 50))
     db.run("INSERT INTO gsc_rows(day, query, path, clicks, impressions, position) VALUES(?,?,?,?,?,?)", (today, "microsoft revenue", "/c/microsoft/annual-revenue", 2, 40, 8.0))
@@ -63,8 +65,9 @@ class Pages(unittest.TestCase):
 
     def test_top_set_is_the_most_read_and_google_shown_numbers_and_their_subjects(self):
         ids, slugs = main.top_set()
-        self.assertEqual(ids, {self.ids["Apple"], self.ids["Microsoft"]})
-        self.assertEqual(slugs, {"apple", "microsoft"})
+        places = {self.ids[n] for n in ("Germany", "France", "Japan", "California", "Texas")}  # every country and state, with all its numbers
+        self.assertEqual(ids, {self.ids["Apple"], self.ids["Microsoft"]} | places)
+        self.assertEqual(slugs, {"apple", "microsoft", "germany", "france", "japan", "california", "texas"})
 
     def test_translated_page_is_served_under_its_prefix_in_its_language(self):
         r = self.c.get("/zh/top", headers=H)
@@ -180,6 +183,65 @@ class Pages(unittest.TestCase):
         self.assertIn("Apple annual revenue was $328B in June 2024 and $410B in June 2025, up 25%.", t)
         self.assertNotIn("inLanguage", t)
 
+    def test_place_names_in_each_language(self):
+        t = self.c.get("/zh/c/germany/gdp", headers=H).text
+        self.assertIn("<h1>德国 · GDP</h1>", t)
+        self.assertIn("<title>德国 GDP历史", t)
+        self.assertIn('<a href="/zh/c/germany">德国</a>', t)  # breadcrumb: the name localized, the address English
+        self.assertIn('"name": ' + json.dumps("德国"), t)  # breadcrumb structured data
+        self.assertIn("德国 最新的GDP是多少？", t)
+        self.assertNotIn(">Germany<", t)
+        t = self.c.get("/es/c/germany/gdp", headers=H).text
+        self.assertIn("Alemania", t)
+        self.assertNotIn("de Germany", t)
+        t = self.c.get("/zh/c/germany", headers=H).text
+        self.assertIn("德国 · GDP", t)
+        self.assertIn("德国的数字</h1>", t)
+        self.assertIn('href="/zh/top/gdp"', t)  # the country block: its place in the rankings
+        t = self.c.get("/zh/c/california/unemployment-rate", headers=H).text
+        self.assertIn("<h1>加利福尼亚州 · 失业率</h1>", t)
+        t = self.c.get("/es/c/texas", headers=H).text
+        self.assertIn("Texas", t)
+        t = self.c.get("/zh/countries", headers=H).text
+        for name in ("德国", "法国", "日本"):
+            self.assertIn(f">{name}</a>", t)
+        self.assertIn('href="/zh/c/germany"', t)
+        t = self.c.get("/es/states", headers=H).text
+        self.assertIn(">California</a>", t)
+        t = self.c.get("/zh/top/gdp", headers=H).text
+        self.assertIn(">德国</a>", t)
+        self.assertIn("德国", t.split("<title>")[1].split("</head>")[0])  # the description names the leader
+        t = self.c.get("/es/top/gdp", headers=H).text
+        self.assertIn(">Alemania</a>", t)
+        self.assertIn(">Japón</a>", t)
+        t = self.c.get("/zh/numbers?type=country", headers=H).text
+        self.assertIn(">德国</a>", t)
+        t = self.c.get("/es/c/apple", headers=H).text  # a company keeps its name
+        self.assertIn("Apple en cifras", t)
+        # never on an English page, never in an address, never in the data
+        for path in ("/c/germany/gdp", "/c/germany", "/countries", "/top/gdp", "/states", "/c/california/unemployment-rate", "/numbers?type=country", "/"):
+            t = self.c.get(path, headers=H).text
+            for name in ("德国", "Alemania", "加利福尼亚州", "日本", "Japón"):
+                self.assertNotIn(name, t, (path, name))
+        for path in ("/zh/c/germany/gdp", "/zh/countries"):
+            hrefs = re.findall(r'href="([^"]*)"', self.c.get(path, headers=H).text)
+            self.assertFalse([h for h in hrefs if re.search(r"[\u4e00-\u9fff]", h)], path)
+        self.assertNotIn("德国", self.c.get(f"/n/{self.ids['Germany']}.json").text)
+
+    def test_search_finds_places_by_their_local_names(self):
+        for q in ("德国", "德国GDP", "Alemania", "PIB de Alemania"):
+            r = main.suggest(q)
+            self.assertEqual([n["title"] for n in r["numbers"]], ["Germany · GDP"], q)
+        self.assertEqual([n["title"] for n in main.suggest("加利福尼亚州失业率")["numbers"]], ["California · unemployment rate"])
+        self.assertEqual([n["title"] for n in main.suggest("加州失业率")["numbers"]], ["California · unemployment rate"])
+        self.assertEqual([n["title"] for n in main.suggest("desempleo en California")["numbers"]], ["California · unemployment rate"])
+        self.assertEqual(main.suggest("apple revenue")["numbers"][0]["title"], "Apple · annual revenue")  # an English search as it was
+        r = self.c.get("/api/suggest", params={"q": "德国", "lang": "zh"}).json()
+        self.assertEqual((r["numbers"][0]["title"], r["numbers"][0]["path"]), ("德国 · GDP", "/zh/c/germany/gdp"))
+        r = self.c.get("/api/suggest", params={"q": "germany", "lang": "es"}).json()
+        self.assertEqual(r["numbers"][0]["title"], "Alemania · PIB")
+        self.assertEqual(self.c.get("/api/suggest", params={"q": "德国"}).json()["numbers"][0]["title"], "Germany · GDP")
+
     def test_language_site_maps(self):
         index = self.c.get("/sitemap.xml").text
         for name in ("pages-zh-1", "pages-es-1", "numbers-zh-1", "subjects-es-1"):
@@ -187,6 +249,9 @@ class Pages(unittest.TestCase):
         zh = self.c.get("/sitemaps/numbers-zh-1.xml").text
         self.assertIn("<loc>https://tallycatalog.com/zh/c/apple/annual-revenue</loc>", zh)
         self.assertNotIn("intel", zh)
+        self.assertIn("<loc>https://tallycatalog.com/zh/c/germany/gdp</loc>", zh)  # every country's and state's numbers
+        self.assertIn("<loc>https://tallycatalog.com/zh/c/california/unemployment-rate</loc>", zh)
+        self.assertIn("<loc>https://tallycatalog.com/es/c/texas</loc>", self.c.get("/sitemaps/subjects-es-1.xml").text)
         self.assertIn('<xhtml:link rel="alternate" hreflang="es" href="https://tallycatalog.com/es/c/apple/annual-revenue"/>', zh)
         pages = self.c.get("/sitemaps/pages-es-1.xml").text
         self.assertIn("<loc>https://tallycatalog.com/es/</loc>", pages)
@@ -196,6 +261,48 @@ class Pages(unittest.TestCase):
         self.assertIn('<url><loc>https://tallycatalog.com/top</loc>', en)
         self.assertIn('hreflang="zh" href="https://tallycatalog.com/zh/top"/>', en)
         self.assertIn('xmlns:xhtml="http://www.w3.org/1999/xhtml"', en)
+
+
+class Places(unittest.TestCase):
+    """i18n/places.json: every country and state has its name in every language."""
+
+    def setUp(self):
+        with open(os.path.join(HERE, "i18n", "places.json"), encoding="utf-8") as f:
+            self.raw = json.load(f)
+
+    def test_every_place_has_every_language(self):
+        countries, states = self.raw["countries"], self.raw["states"]
+        self.assertEqual(len(countries), 217)  # the World Bank's countries and economies (free_sources.countries())
+        self.assertEqual(set(states), {code for _, code in free_sources.STATES})
+        self.assertEqual({states[c]["en"] for c in states}, {n for n, _ in free_sources.STATES})
+        self.assertTrue(set(taxonomy.REGIONS) <= set(countries))
+        for rows in (countries, states):
+            for code, row in rows.items():
+                self.assertTrue(re.fullmatch(r"[A-Z]{3}" if rows is countries else r"[A-Z]{2}", code), code)
+                for lang in i18n.OTHER:
+                    self.assertTrue((row.get(lang) or "").strip(), (code, lang))
+        for lang in i18n.OTHER:  # no two places share a name in one language
+            names = [r[lang] for r in list(countries.values()) + list(states.values())]
+            self.assertEqual(len(names), len(set(names)), lang)
+        self.assertNotIn("places", i18n.LANGS)
+
+    def test_reviewed_names(self):
+        with i18n.use("zh"):
+            got = [i18n.place(n) for n in ("Germany", "United States", "South Korea", "California", "Georgia", "Georgia (US state)", "Hong Kong", "Apple")]
+            self.assertEqual(got, ["德国", "美国", "韩国", "加利福尼亚州", "格鲁吉亚", "佐治亚州", "中国香港", "Apple"])
+            self.assertEqual(i18n.title("Germany · population"), "德国 · 人口")
+        with i18n.use("es"):
+            got = [i18n.place(n) for n in ("Germany", "United States", "South Korea", "California", "Georgia", "Georgia (US state)", "New York", "Ivory Coast")]
+            self.assertEqual(got, ["Alemania", "Estados Unidos", "Corea del Sur", "California", "Georgia", "Georgia (EE. UU.)", "Nueva York", "Costa de Marfil"])
+        self.assertEqual(i18n.place("Germany"), "Germany")  # English pages: unchanged
+        self.assertEqual(i18n.title("Germany · GDP"), "Germany · GDP")
+
+    def test_search_words(self):
+        self.assertEqual(i18n.search_words("德国GDP"), "germany gdp")
+        self.assertEqual(i18n.search_words("PIB de Alemania"), "gdp germany")
+        self.assertEqual(i18n.search_words("Nuevo México población"), "new mexico population")
+        self.assertEqual(i18n.search_words("anthropic valuation"), "anthropic valuation")
+        self.assertEqual(i18n.search_words("la de en"), "la de en")  # nothing is changed without a place
 
 
 class Catalogs(unittest.TestCase):

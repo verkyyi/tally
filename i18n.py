@@ -8,7 +8,8 @@ main.py, prebuilt like every other site-wide list). Everything else stays Englis
 to the English page, and an address under a prefix that has no translation leads to the English page.
 
 What is translated: the interface, headings and the sentences the pages generate, figure names ("annual revenue"), units,
-subject types and categories, and dates. What never is: values, company and place names, sources and quotes. Values keep
+subject types and categories, and dates. What never is: values, company, project and model names, sources and quotes (countries and states
+are named in the page's language, from the reviewed table i18n/places.json). Values keep
 their language-neutral short form ($1.2T, 3.4B, 1,234) in every language, explained once per page; see doc/i18n.md.
 
 Nothing here is translated by a machine at request time: every string comes from the catalogs in the repository, and
@@ -29,7 +30,7 @@ SITE = "https://tallycatalog.com"
 def _load():
     out = {}
     for name in sorted(os.listdir(DIR)) if os.path.isdir(DIR) else []:
-        if name.endswith(".json"):
+        if name.endswith(".json") and name != "places.json":  # places.json holds place names, not a language
             with open(os.path.join(DIR, name), encoding="utf-8") as f:
                 out[name[:-5]] = json.load(f)
     for c in out.values():  # figure names and units are looked up as written first, then whatever their case
@@ -86,6 +87,115 @@ def term(s):
     return s if got is None else got
 
 
+def _load_places():
+    """i18n/places.json: {'by_en': {English subject name: code}, lang: {code: name}} for the World Bank's countries (ISO3) and
+    the states (USPS code). The names a page shows; never its URLs, data or quotes."""
+    path = os.path.join(DIR, "places.json")
+    if not os.path.exists(path):
+        return {"by_en": {}}
+    with open(path, encoding="utf-8") as f:
+        raw = json.load(f)
+    out = {"by_en": {}, "en": {}, "search": raw.get("search", {})}
+    for part in ("countries", "states"):
+        for code, row in raw[part].items():
+            for en in [row["en"]] + row.get("also", []):
+                out["by_en"].setdefault(en, code)
+            for k, v in row.items():
+                if k != "also":
+                    out.setdefault(k, {})[code] = v
+    return out
+
+
+PLACES = _load_places()
+
+
+def place_code(name):
+    """The ISO3 code of a country or the USPS code of a state named so on Tally ('Germany' -> 'DEU', 'California' -> 'CA');
+    None for anything else. A country the table knows by another English name is found by its ISO code (taxonomy)."""
+    code = PLACES["by_en"].get(name)
+    if code is None and name:
+        import taxonomy
+        info = taxonomy.of(name) or {}
+        if info.get("type") in taxonomy.GEOGRAPHIC:
+            code = info.get("iso") or info.get("code")
+    return code
+
+
+def place(name):
+    """A country's or a state's name in the page's language ('Germany' -> '德国', 'Alemania'); any other subject (a company,
+    a project, a model) and every name on an English page unchanged."""
+    code = _lang.get()
+    if code == DEFAULT or not name:
+        return name
+    got = PLACES.get(code, {}).get(place_code(name))
+    return got or name
+
+
+def _fold(s):
+    """Lower case without accents, for matching what was typed: 'México' and 'mexico' alike."""
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", s.lower()) if not unicodedata.combining(c))
+
+
+_HAN = re.compile(r"[\u4e00-\u9fff]")
+_FIND = {}
+
+
+def _finders():
+    """Two patterns over folded text, built once: names in Chinese characters (matched anywhere: Chinese has no spaces) and
+    names in Latin letters (matched as whole words), longest first, each to its English words. Places and figure words apart;
+    a place spelt as in English (California, Chile) is kept, so that it still counts as a place named."""
+    if _FIND:
+        return _FIND
+    places, words = {}, {}
+    for code in OTHER:
+        for c, name in PLACES.get(code, {}).items():
+            en = PLACES["en"][c]
+            places[_fold(name)] = en
+            if code == "zh" and name.endswith("州") and len(name) > 2:
+                places.setdefault(name[:-1], en)  # 加利福尼亚 as well as 加利福尼亚州
+        extra = PLACES["search"].get(code, {})
+        for k, c in extra.get("places", {}).items():
+            places[_fold(k)] = PLACES["en"][c]
+        for en, there in CATALOGS.get(code, {}).get("terms_exact", {}).items():  # the catalog's figure names, read back
+            if isinstance(there, str) and there.strip() and _fold(there) != _fold(en):
+                words.setdefault(_fold(there), en.lower())
+        for k, en in extra.get("words", {}).items():
+            words[_fold(k)] = en
+    for part, table in (("places", places), ("words", words)):
+        for script in ("han", "latin"):
+            keys = sorted((k for k in table if bool(_HAN.search(k)) == (script == "han") and (part == "places" or _fold(table[k]) != k)), key=len, reverse=True)
+            alt = "|".join(re.escape(k) for k in keys) or "(?!)"
+            _FIND[(part, script)] = (re.compile(alt if script == "han" else rf"(?<![\w.])(?:{alt})(?![\w])"), table)
+    return _FIND
+
+
+def search_words(q):
+    """What was typed in the search box with the names of countries and states in Chinese or Spanish read as their English
+    names ('德国' -> 'germany', 'Alemania' -> 'germany', '加州' -> 'california'), and, once a place is found, the figure words
+    and little words around it too ('PIB de Alemania' -> 'gdp germany', '德国GDP' -> 'germany gdp'). Unchanged when no place
+    is named. Two regular expressions over a short string: microseconds."""
+    if not q or not PLACES["by_en"]:
+        return q
+    f = _finders()
+    low, hit = _fold(q), False
+
+    def sub(part, script, text):
+        nonlocal hit
+        rx, table = f[(part, script)]
+
+        def one(mt):
+            nonlocal hit
+            hit = hit or part == "places"
+            return " " + table[mt.group(0)].lower() + " "
+        return rx.sub(one, text)
+    out = sub("places", "latin", sub("places", "han", low))
+    if not hit:
+        return q
+    out = sub("words", "latin", sub("words", "han", out))
+    return " ".join(out.split())
+
+
 def unit(u):
     """A unit as shown after a value ('employees', 'mn (chained 2017)', '/share')."""
     code = _lang.get()
@@ -104,11 +214,12 @@ def value_text(s):
 
 
 def title(s):
-    """A number's title, 'Microsoft · annual revenue', with the figure's name translated (the subject never is)."""
+    """A number's title, 'Microsoft · annual revenue', with the figure's name translated, and the subject's too when it is a
+    country or a state ('德国 · GDP'); a company's name never is."""
     if _lang.get() == DEFAULT or " · " not in (s or ""):
         return s
     who, what = s.rsplit(" · ", 1)
-    return f"{who} · {term(what)}"
+    return f"{place(who)} · {term(what)}"
 
 
 def cap(s):

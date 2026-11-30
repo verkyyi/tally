@@ -34,7 +34,7 @@
     e.children[2].firstChild.style.background = r.c || PAL[k % PAL.length];
     var badge = e.children[2].children[1];  // the company's logo at the head of its bar; its initial when there is none
     badge.insertBefore(document.createTextNode((r.n || '?').charAt(0).toUpperCase()), badge.firstChild);
-    badge.firstElementChild.src = '/logo/' + r.n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png';
+    badge.firstElementChild.src = '/logo/' + (r.l || r.n).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png';
     holder.appendChild(e);
     return e;
   });

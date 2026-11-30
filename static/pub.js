@@ -71,7 +71,7 @@
       const mine = ++seq;
       if (inflight) inflight.abort();  // a newer keystroke: the server need not finish the older search
       inflight = new AbortController();
-      const j = await fetch("/api/suggest?q=" + encodeURIComponent(q), { signal: inflight.signal }).then(r => r.json()).catch(() => ({ numbers: [], aborted: true }));
+      const j = await fetch("/api/suggest?q=" + encodeURIComponent(q) + (window.TALLY_LANG ? "&lang=" + window.TALLY_LANG : ""), { signal: inflight.signal }).then(r => r.json()).catch(() => ({ numbers: [], aborted: true }));
       if (j.aborted && mine !== seq) return;
       if (mine !== seq) return;  // a later keystroke already answered
       // Subjects come grouped by type, each with the words that place it (Listed · AAPL · Electronic Computers); a heading
