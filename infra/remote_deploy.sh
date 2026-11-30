@@ -120,6 +120,14 @@ port=$(cat /etc/tally/live-port 2>/dev/null || echo 8000)
 ok() { curl -fsS -m 10 -o /dev/null "http://127.0.0.1:$port/robots.txt"; }
 since=$(systemctl show "tally@$port" -p ActiveEnterTimestampMonotonic --value); now=$(awk '{print int($1*1000000)}' /proc/uptime)
 [ -n "$since" ] && [ $(( (now - since) / 1000000 )) -lt 120 ] && exit 0
+# Under a heavy crawl the app grows ~0.5 GB an hour (2026-11-30) toward MemoryMax, where systemd would kill it mid-request.
+# Before that, switch to a fresh copy the zero-downtime way: the deploy's blue/green switch, on the code already live.
+mem=$(systemctl show "tally@$port" -p MemoryCurrent --value)
+if [ "${mem:-0}" -gt 2400000000 ] 2>/dev/null; then
+  echo "tally-watchdog: tally@$port at $((mem / 1000000)) MB, switching to a fresh copy" | systemd-cat -t tally-watchdog -p warning
+  exec 9>&-  # the deploy takes the same lock
+  exec bash /opt/tally/app/infra/remote_deploy.sh
+fi
 ok && exit 0
 sleep 15
 ok && exit 0
@@ -133,6 +141,7 @@ Description=Restart Tally when it stops answering
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/tally-watchdog.sh
+TimeoutStartSec=900
 UNIT
 cat > /etc/systemd/system/tally-watchdog.timer <<UNIT
 [Unit]
