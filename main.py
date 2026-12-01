@@ -2551,9 +2551,12 @@ _KEEP_OUT = "Disallow: /api/\nDisallow: /embed/\nDisallow: /track\nDisallow: /re
 
 @app.get("/robots.txt")
 def robots():
-    # Googlebot only crawls a few thousand pages a day here (2026-11-30: 8.7k, half of the catalog still unknown to it), so it is kept to pages
+    # Googlebot only crawls so many pages a day here (2026-11-30: 40k, half of the catalog still unknown to it), so it is kept to pages
     # that can be found in search: the .json/.md copies of each number stay open to every other reader (assistants read them), not to it.
-    return PlainTextResponse(f"User-agent: Googlebot\nAllow: /\n{_KEEP_OUT}Disallow: /*.json$\nDisallow: /*.md$\n\n"
+    # 11-29..12-01 it spent 19k fetches on chart.svg, 12.7k on badges (both only previews in a page's "embed this" box) and 4k on
+    # ?range= views of a page, against 25.5k on the pages themselves.
+    return PlainTextResponse(f"User-agent: Googlebot\nAllow: /\n{_KEEP_OUT}Disallow: /*.json$\nDisallow: /*.md$\n"
+                             "Disallow: /badge/\nDisallow: /n/*/chart.svg\nDisallow: /n/*/history.csv\nDisallow: /*?range=\n\n"
                              f"User-agent: *\nAllow: /\n{_KEEP_OUT}Sitemap: {pp.SITE}/sitemap.xml\n# Agents: see {pp.SITE}/llms.txt\n")
 
 

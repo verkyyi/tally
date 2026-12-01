@@ -204,6 +204,9 @@ class GrowthTests(unittest.TestCase):
         google, everyone = text.split("\n\n")
         self.assertIn("Disallow: /*.json$", google)
         self.assertNotIn(".json", everyone)
+        for rule in ("Disallow: /badge/", "Disallow: /n/*/chart.svg", "Disallow: /*?range="):  # previews and views that cost crawl
+            self.assertIn(rule, google)
+            self.assertNotIn(rule, everyone)
         for part in (google, everyone):
             self.assertIn("Disallow: /app?", part)
             self.assertIn("Disallow: /api/", part)
