@@ -22,5 +22,11 @@ class RevenueFinding(unittest.TestCase):
         self.assertIn("2 years earlier", s)
 
 
+    def test_agents_page_links_to_the_glama_listing_and_the_server(self):
+        h = pp.agents_page()
+        self.assertIn('href="https://glama.ai/mcp/connectors/io.github.verkyyi/tally"', h)
+        self.assertIn("/mcp", h)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -306,6 +306,34 @@ def revenue_page(rows, cards):
     desc = ("Reported ARR and run-rate revenue of private AI companies, first and latest on record, each with its source. " + _revenue_lede(rows[:2]))[:300]
     return shell("AI company revenue run-rates: ARR history with sources | Tally", desc, "/findings/ai-revenue", body)
 
+
+GLAMA = "https://glama.ai/mcp/connectors/io.github.verkyyi/tally"
+MCP_REGISTRY = "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.verkyyi/tally"
+
+
+def agents_page():
+    """How an assistant or a script reads the record: the MCP server, the JSON and CSV addresses, and where the server is listed."""
+    body = ('<h1 style="margin-top:22px">Tally for AI agents</h1>'
+            '<p class="lede">The whole record is open to assistants and scripts: an MCP server with no key, and a JSON and CSV address for every number. '
+            'Every value comes with its date and the page it was read from, so an answer can cite it.</p>'
+            '<h2>Connect over MCP</h2>'
+            f'<p class="q">Server: <code>{SITE}/mcp</code> (streamable HTTP, read-only, no key). Tools: <code>search_numbers</code>, <code>get_number</code>, '
+            '<code>get_history</code>, <code>get_value_on</code>, <code>get_company</code>, <code>what_moved_this_week</code>.</p>'
+            f'<pre>claude mcp add --transport http tally {SITE}/mcp</pre>'
+            '<p class="q">Any client that speaks streamable HTTP can use the same address: Claude Desktop, Cursor, VS Code, ChatGPT connectors.</p>'
+            '<h2>Where the server is listed</h2>'
+            f'<p class="q"><a href="{GLAMA}" rel="noopener"><img src="{GLAMA}/badges/score.svg" alt="Tally MCP connector on Glama" height="20" style="vertical-align:middle"></a> '
+            f'<a href="{GLAMA}" rel="noopener">Tally on Glama</a> (tools, quality score, try it in the MCP Inspector) · '
+            f'<a href="{MCP_REGISTRY}" rel="noopener">official MCP Registry</a> (<code>io.github.verkyyi/tally</code>)</p>'
+            '<h2>Without MCP</h2><ul>'
+            f'<li>Search: <code>{SITE}/search.json?q=anthropic+valuation</code></li>'
+            f'<li>One number: <code>{SITE}/n/&lt;id&gt;.json</code>, its history as CSV at <code>/n/&lt;id&gt;/history.csv</code>, a past value with <code>?on=YYYY-MM-DD</code></li>'
+            f'<li>A company: <code>{SITE}/c/anthropic.json</code></li>'
+            f'<li>The whole record: <a href="/data/numbers.csv">numbers.csv</a> and <a href="/data/history.csv">history.csv</a>; the guide for models is <a href="/llms.txt">llms.txt</a></li></ul>'
+            '<p class="q">Free to use with a link back (CC BY 4.0). When you quote a value, cite the number\'s page.</p>')
+    return shell("Tally for AI agents: MCP server and data addresses | Tally",
+                 "Connect an assistant to Tally's record of company and open-source numbers over MCP (no key), or read any number as JSON or CSV, with its source.", "/agents", body)
+
 REQUEST_STATES = {"received": "Received. Research starts in a moment.", "researching": "Being researched now.",
                   "delivered": "Delivered. Every point below is on record with its source.", "unverified": "Not delivered: the figures could not be verified."}
 
@@ -583,7 +611,7 @@ def footer():
     links = " · ".join(f'<a href="{h}">{esc(tr(label))}</a>' for h, label in (
         ("/numbers", "All numbers"), ("/companies", "Companies"), ("/countries", "Countries"), ("/states", "US states"), ("/projects", "Projects"), ("/models", "AI models"),
         ("/top", "Rankings"), ("/this-week", "This week"), ("/changes", "What changed"), ("/findings", "Findings"), ("/coverage", "Coverage"), ("/corrections", "Corrections"),
-        ("/growth", "Growth"), ("/privacy", "Privacy"), ("/terms", "Terms")))
+        ("/agents", "For AI agents"), ("/growth", "Growth"), ("/privacy", "Privacy"), ("/terms", "Terms")))
     said = tr('The record is free to use with a link back ({cc}, for the compilation Tally makes: {covers}); every number has a JSON and a CSV address, see {llms}, or take the whole record from the {dataset}. '
               'Tally keeps a running tally of the outside world. Every number shows its evidence; when a value is not on the page, Tally says "no value yet".',
               cc='<a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>', covers=f'<a href="/terms#data">{esc(tr("what that covers"))}</a>',
