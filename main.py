@@ -2433,7 +2433,7 @@ def _sitemap_parts():
     groups = pp.groups()
     of = lambda name: max((changed.get(i, "") for i in groups.get(name, [])), default="")
     today = db.now()[:10]
-    urls = [("/", today), ("/numbers", today), ("/companies", today), ("/countries", today), ("/states", today), ("/projects", today), ("/models", today), ("/changes", today), ("/this-week", today), ("/corrections", today), ("/growth", today), ("/findings", today), ("/coverage", today), ("/findings/ai-hiring", today), ("/findings/open-source-stars", today), ("/findings/ai-valuations", today), ("/findings/ai-revenue", today), ("/top", today)] + [(f"/top/{sl}", max((changed.get(t["id"], "") for t in ts), default="")) for _, sl, ts in _rankings()] \
+    urls = [("/", today), ("/numbers", today), ("/companies", today), ("/countries", today), ("/states", today), ("/projects", today), ("/models", today), ("/changes", today), ("/this-week", today), ("/corrections", today), ("/growth", today), ("/findings", today), ("/coverage", today), ("/findings/ai-hiring", today), ("/findings/open-source-stars", today), ("/findings/ai-valuations", today), ("/findings/ai-revenue", today), ("/agents", today), ("/top", today)] + [(f"/top/{sl}", max((changed.get(t["id"], "") for t in ts), default="")) for _, sl, ts in _rankings()] \
         + [(f"/top/{sl}/{gs}", max((changed.get(t["id"], "") for t in rows), default="")) for _, gs, _, sl, rows in _sector_rankings()]
     counts, views = taxonomy.get()["counts"], {}
     for (t, c), n in counts.items():  # the catalog's filtered views people search for ("countries GDP data"): each type, each category, and the two together
@@ -2850,6 +2850,11 @@ def _mem(request: Request):
 @app.get("/growth")
 def public_growth():
     return HTMLResponse(pp.growth_page([(m, core.series(m["id"])) for m in db.q("SELECT * FROM metrics WHERE skill LIKE 'free|tally|%' ORDER BY id")]))
+
+
+@app.get("/agents")
+def public_agents():
+    return HTMLResponse(pp.agents_page())
 
 
 @app.get("/corrections")
