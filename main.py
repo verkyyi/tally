@@ -2605,17 +2605,34 @@ def _stars_rows():
 
 
 _valuations = {"at": 0, "rows": []}
+
+
+def _stale_ok(cache, build, ttl=3600):
+    """Rows from an hourly cache without making a visitor wait for the rebuild: a stale copy is served while one
+    background thread rebuilds it. Only the very first call (nothing cached yet) builds inline."""
+    if cache["rows"] and time.time() - cache["at"] >= ttl and not cache.get("busy"):
+        cache["busy"] = True
+
+        def run():
+            try:
+                build()
+            finally:
+                cache["busy"] = False
+        threading.Thread(target=run, daemon=True).start()
+    return cache["rows"] if cache["rows"] else build()
 # Left out of the valuation finding until the record has every round: a missing round overstates the change.
 # Names in lower case. Harvey was held on 2026-11-23 until its $5B and $8B rounds were on record.
 _VALUATION_HOLD = set()
 
 
 def _valuation_rows(today=None):
+    return _stale_ok(_valuations, _build_valuations) if today is None else _build_valuations(today)
+
+
+def _build_valuations(today=None):
     """Private companies whose valuation was set again in the past twelve months, with the valuation that stood a year ago:
     [(metric, then, now, times)], biggest multiple first. "Then" is the last valuation on record dated a year or more
     before today; a company with no valuation that old is left out, and so is one with nothing new in the year. Kept an hour."""
-    if today is None and time.time() - _valuations["at"] < 3600 and _valuations["rows"]:
-        return _valuations["rows"]
     day = today or datetime.now(timezone.utc).strftime("%Y-%m-%d")
     ago = (datetime.strptime(day, "%Y-%m-%d") - timedelta(days=365)).strftime("%Y-%m-%d")
     out = []
@@ -2641,10 +2658,12 @@ _revenues = {"at": 0.0, "rows": []}
 
 
 def _revenue_rows():
+    return _stale_ok(_revenues, _build_revenues)
+
+
+def _build_revenues():
     """Private companies' reported revenue run-rates: [(metric, first, latest, times)], the largest latest figure first. A company
     needs two different values on record. Kept an hour."""
-    if time.time() - _revenues["at"] < 3600 and _revenues["rows"]:
-        return _revenues["rows"]
     out = []
     for m in db.q("SELECT * FROM metrics WHERE title LIKE '% · %' AND (lower(title) LIKE '%revenue%' OR lower(title) LIKE '% · arr')"):
         if m["title"].split(" · ", 1)[1].strip().lower() not in _REVENUE or publication.pending(m["id"]):
