@@ -1,3 +1,4 @@
+import time
 import unittest
 
 import public_pages as pp
@@ -30,3 +31,30 @@ class RevenueFinding(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StaleCacheTest(unittest.TestCase):
+    def test_stale_rows_served_while_rebuilding(self):
+        import threading
+        import main
+        gate, calls = threading.Event(), []
+
+        def build():
+            calls.append(1)
+            gate.wait(5)
+            cache.update(at=time.time(), rows=["new"])
+            return cache["rows"]
+        cache = {"at": 0.0, "rows": ["old"]}
+        self.assertEqual(main._stale_ok(cache, build), ["old"])   # stale copy returned at once
+        self.assertEqual(main._stale_ok(cache, build), ["old"])   # second visitor doesn't start a second rebuild
+        gate.set()
+        for _ in range(50):
+            if cache["rows"] == ["new"] and not cache.get("busy"):
+                break
+            time.sleep(0.05)
+        self.assertEqual((cache["rows"], len(calls)), (["new"], 1))
+
+    def test_first_call_builds_inline(self):
+        import main
+        cache = {"at": 0.0, "rows": []}
+        self.assertEqual(main._stale_ok(cache, lambda: cache.update(rows=["x"]) or cache["rows"]), ["x"])
