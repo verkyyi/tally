@@ -2433,7 +2433,7 @@ def _sitemap_parts():
     groups = pp.groups()
     of = lambda name: max((changed.get(i, "") for i in groups.get(name, [])), default="")
     today = db.now()[:10]
-    urls = [("/", today), ("/numbers", today), ("/companies", today), ("/countries", today), ("/states", today), ("/projects", today), ("/models", today), ("/changes", today), ("/this-week", today), ("/corrections", today), ("/growth", today), ("/findings", today), ("/coverage", today), ("/findings/ai-hiring", today), ("/findings/open-source-stars", today), ("/findings/ai-valuations", today), ("/top", today)] + [(f"/top/{sl}", max((changed.get(t["id"], "") for t in ts), default="")) for _, sl, ts in _rankings()] \
+    urls = [("/", today), ("/numbers", today), ("/companies", today), ("/countries", today), ("/states", today), ("/projects", today), ("/models", today), ("/changes", today), ("/this-week", today), ("/corrections", today), ("/growth", today), ("/findings", today), ("/coverage", today), ("/findings/ai-hiring", today), ("/findings/open-source-stars", today), ("/findings/ai-valuations", today), ("/findings/ai-revenue", today), ("/top", today)] + [(f"/top/{sl}", max((changed.get(t["id"], "") for t in ts), default="")) for _, sl, ts in _rankings()] \
         + [(f"/top/{sl}/{gs}", max((changed.get(t["id"], "") for t in rows), default="")) for _, gs, _, sl, rows in _sector_rankings()]
     counts, views = taxonomy.get()["counts"], {}
     for (t, c), n in counts.items():  # the catalog's filtered views people search for ("countries GDP data"): each type, each category, and the two together
@@ -2633,6 +2633,32 @@ def _valuation_rows(today=None):
     return rows
 
 
+
+# How private companies' revenue is reported: each source's own name for it is kept (ARR, run-rate and annualized are not one thing).
+_REVENUE = ("arr", "annual recurring revenue", "annual recurring revenue (arr)", "annual recurring revenue (run rate)", "run-rate revenue",
+            "annual run-rate revenue", "annualized revenue", "annualized revenue run rate")
+_revenues = {"at": 0.0, "rows": []}
+
+
+def _revenue_rows():
+    """Private companies' reported revenue run-rates: [(metric, first, latest, times)], the largest latest figure first. A company
+    needs two different values on record. Kept an hour."""
+    if time.time() - _revenues["at"] < 3600 and _revenues["rows"]:
+        return _revenues["rows"]
+    out = []
+    for m in db.q("SELECT * FROM metrics WHERE title LIKE '% · %' AND (lower(title) LIKE '%revenue%' OR lower(title) LIKE '% · arr')"):
+        if m["title"].split(" · ", 1)[1].strip().lower() not in _REVENUE or publication.pending(m["id"]):
+            continue
+        steps = []
+        for p in core.series(m["id"]):
+            if p["value"] and (not steps or steps[-1]["value"] != p["value"]):
+                steps.append(p)
+        if len(steps) >= 2:
+            out.append((m, steps[0], steps[-1], steps[-1]["value"] / steps[0]["value"]))
+    rows = sorted(out, key=lambda r: -r[2]["value"])
+    _revenues.update(at=time.time(), rows=rows)
+    return rows
+
 _cover = {"at": 0.0, "sets": []}
 
 
@@ -2763,13 +2789,33 @@ def public_coverage():
 
 @app.get("/findings")
 def public_findings():
-    return HTMLResponse(pp.findings_page(_hiring_rows(), _stars_rows(), _valuation_rows()))
+    return HTMLResponse(pp.findings_page(_hiring_rows(), _stars_rows(), _valuation_rows(), _revenue_rows()))
 
 
 @app.get("/findings/ai-valuations")
 def public_finding_valuations():
     rows = _valuation_rows()
     return HTMLResponse(pp.valuations_page(rows, [(m, tile(m, None), core.series(m["id"])) for m, _, _, _ in rows[:6]]))
+
+
+@app.get("/findings/ai-revenue")
+def public_finding_revenue():
+    rows = _revenue_rows()
+    return HTMLResponse(pp.revenue_page(rows, [(m, tile(m, None), core.series(m["id"])) for m, _, _, _ in rows[:6]]))
+
+
+@app.get("/findings/ai-revenue.csv")
+def public_finding_revenue_csv():
+    """Every point behind the finding, with the page it was read from: one file to chart or cite."""
+    import csv
+    import io
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(["company", "figure", "date", "value", "unit", "source", "tally_page"])
+    for m, _, _, _ in _revenue_rows():
+        for p in core.series(m["id"]):
+            w.writerow([pp.subject(m), m["title"].split(" · ", 1)[1], p["at"][:10], p["value"], m["unit"], p.get("url") or "", pp.SITE + pp.number_path(m)])
+    return RawResponse(out.getvalue(), media_type="text/csv", headers={**OPEN, "Content-Disposition": "attachment; filename=ai-revenue-run-rates.csv"})
 
 
 @app.get("/findings/open-source-stars")

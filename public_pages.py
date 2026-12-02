@@ -268,6 +268,44 @@ def valuations_page(rows, cards):
     return shell("Private AI valuations now vs a year ago: who multiplied fastest | Tally", desc, "/findings/ai-valuations", body)
 
 
+
+def _span(a, b):
+    """'17 months' between two points, or '2 years' once it is longer than two."""
+    n = (_utc(b["at"]).year - _utc(a["at"]).year) * 12 + _utc(b["at"]).month - _utc(a["at"]).month
+    return f"{n} month{'s' if n != 1 else ''}" if n <= 24 else f"{n // 12} years"
+
+
+def _revenue_lede(rows):
+    say = lambda m, a, b, x: (f'{subject(m)} reported {_money(m, b["value"])} ({m["title"].split(" · ", 1)[1]}, {_utc(b["at"]).strftime("%B %Y")}), '
+                              f'up from {_money(m, a["value"])} {_span(a, b)} earlier')
+    return "; ".join(say(*r) for r in rows[:3]) + "." if rows else ""
+
+
+def revenue_page(rows, cards):
+    """A finding from the record: private AI and software companies' reported revenue run-rates, first and latest on record."""
+    line = lambda m, a, b, x: (f'<tr><td><a href="{number_path(m)}"><b>{esc(subject(m))}</b></a> <span style="color:#667085">{esc(m["title"].split(" · ", 1)[1])}</span></td>'
+                               f'<td>{esc(_money(m, a["value"]))} <span style="color:#667085">({_utc(a["at"]).strftime("%b %Y")})</span></td>'
+                               f'<td>{esc(_money(m, b["value"]))} <span style="color:#667085">({_utc(b["at"]).strftime("%b %Y")})</span></td>'
+                               f'<td style="white-space:nowrap;font-weight:600;color:{"#0a8f5b" if x > 1.005 else ("#c0392b" if x < 0.995 else "inherit")}">{"×%.1f" % x if x >= 1.5 else "%+.0f%%" % ((x - 1) * 100)}</td>'
+                               f'<td style="color:#667085;white-space:nowrap">{esc(_span(a, b))}</td></tr>')
+    body = ('<div class="crumb"><a href="/findings">Findings</a> / Revenue</div>'
+            '<h1 style="margin-top:8px">AI companies\' revenue run-rates: first and latest on record</h1>'
+            f'<p class="lede">{esc(_revenue_lede(rows))}</p>'
+            f'<p class="q">{len(rows)} private (or newly listed) AI and software companies with at least two reported revenue figures, largest first. '
+            'Each figure keeps the name its source gave it: ARR, run-rate and annualized revenue are not the same measure and are not merged. Rebuilt from the record every day.</p>'
+            + share_bar("/findings/ai-revenue", "AI companies' revenue run-rates, every figure sourced: " + _revenue_lede(rows[:2]))
+            + '<div style="overflow-x:auto;margin-top:14px"><table class="pts"><tr><th>Company · figure</th><th>First on record</th><th>Latest</th><th>Change</th><th>Over</th></tr>' + "".join(line(*r) for r in rows) + '</table></div>'
+            + '<p class="q" style="margin-top:10px"><a href="/findings/ai-revenue.csv">Download every point with its source (CSV)</a></p>'
+            + (f'<h2 style="margin:28px 0 10px">The six largest, over their whole history</h2><div class="cards">{"".join(landing_card(m, t, pts) for m, t, pts in cards)}</div>' if cards else "")
+            + '<h2 style="margin:28px 0 8px">How this is counted</h2><p class="q">Private companies do not publish audited revenue. Each figure here is what a company, its filing, '
+            'or a report citing people familiar with it stated, read from that page; nothing is estimated by Tally. A run-rate is usually a recent month or quarter multiplied out to a year, '
+            'and ARR counts subscriptions only, so neither is the same as a year\'s revenue. A figure missing from the record makes growth look faster or slower than it was: '
+            '<a href="/corrections">tell us</a> if you see one.</p>'
+            '<p class="q">Free to quote and chart with a link to this page (CC BY 4.0). Every row opens the full history, with a source for each point.</p>'
+            '<div class="cta"><a class="btn" href="/findings/ai-valuations">Valuations in a year</a><a class="btn ghost" href="/findings">More findings</a></div>')
+    desc = ("Reported ARR and run-rate revenue of private AI companies, first and latest on record, each with its source. " + _revenue_lede(rows[:2]))[:300]
+    return shell("AI company revenue run-rates: ARR history with sources | Tally", desc, "/findings/ai-revenue", body)
+
 REQUEST_STATES = {"received": "Received. Research starts in a moment.", "researching": "Being researched now.",
                   "delivered": "Delivered. Every point below is on record with its source.", "unverified": "Not delivered: the figures could not be verified."}
 
@@ -394,7 +432,7 @@ def coverage_page(sets):
                  ld_json(crumbs(("Coverage", "/coverage"))))
 
 
-def findings_page(rows, stars=(), valuations=()):
+def findings_page(rows, stars=(), valuations=(), revenue=()):
     """Findings: short pages built from the record, each one a question the history answers."""
     body = ('<h1 style="margin-top:22px">Findings</h1><p class="q">What the record shows when its numbers are put side by side. Each finding is rebuilt from the data every day, and every figure opens to its history and source.</p>'
             f'<a class="card" style="display:block;text-decoration:none;margin:14px 0" href="/findings/ai-hiring"><b style="font-size:18px">Who is hiring fastest in AI: open roles now and a year ago</b>'
@@ -402,7 +440,9 @@ def findings_page(rows, stars=(), valuations=()):
             f'<a class="card" style="display:block;text-decoration:none;margin:14px 0" href="/findings/open-source-stars"><b style="font-size:18px">The fastest-growing open-source AI and developer projects, by GitHub stars</b>'
             f'<p class="q" style="margin:6px 0 0">{esc(_stars_lede(stars))}</p></a>'
             f'<a class="card" style="display:block;text-decoration:none;margin:14px 0" href="/findings/ai-valuations"><b style="font-size:18px">How far private AI and software valuations moved in a year</b>'
-            f'<p class="q" style="margin:6px 0 0">{esc(_valuations_lede(valuations))}</p></a>')
+            f'<p class="q" style="margin:6px 0 0">{esc(_valuations_lede(valuations))}</p></a>'
+            f'<a class="card" style="display:block;text-decoration:none;margin:14px 0" href="/findings/ai-revenue"><b style="font-size:18px">AI companies\' revenue run-rates: first and latest on record</b>'
+            f'<p class="q" style="margin:6px 0 0">{esc(_revenue_lede(revenue))}</p></a>')
     return shell("Findings from the record | Tally", "Short, sourced findings built from Tally's history of company numbers: hiring, funding, prices and open-source traction.", "/findings", body)
 
 
