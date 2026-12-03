@@ -222,6 +222,14 @@ def daily(found, record_totals=None):
 
 # ---------- the snapshot ----------
 
+def sources(since):
+    """Where people came from, and how many of them opened a second page: [{ref, visitors, read_on, share}], most visitors
+    first, "" being no referring site (typed, bookmarked, or a referrer withheld). Counts only."""
+    rows = db.q("SELECT ref, SUM(CASE WHEN path='*visitors' THEN n ELSE 0 END) visitors, SUM(CASE WHEN path='*read-on' THEN n ELSE 0 END) read_on "
+                "FROM visits WHERE path IN ('*visitors','*read-on') AND ref NOT LIKE 'bot:%' AND day>=? GROUP BY ref ORDER BY visitors DESC LIMIT 15", (since,))
+    return [dict(r, share=round(r["read_on"] / r["visitors"], 2) if r["visitors"] else None) for r in rows]
+
+
 def snapshot(days=7):
     """Everything above for the last `days` whole days, as one dict. Counts only: no visitor details exist to include."""
     since = _ago(days)
@@ -248,6 +256,7 @@ def snapshot(days=7):
             "views_by_day": q(f"SELECT day, SUM(n) n FROM visits WHERE {people} AND day>=? GROUP BY day ORDER BY day", (since,)),
             "referrers": q(f"SELECT ref, SUM(n) n FROM visits WHERE {people} AND ref!='' AND day>=? GROUP BY ref ORDER BY n DESC LIMIT 25", (since,)),
             "landings": q("SELECT path, ref, SUM(n) n FROM landings WHERE ref NOT LIKE 'bot:%' AND day>=? GROUP BY path, ref ORDER BY n DESC LIMIT 40", (since,)),
+            "sources": sources(since),
         },
         "assistants": {
             "by_day": q("SELECT day, substr(ref,5) who, SUM(n) n FROM landings WHERE ref LIKE 'bot:%' AND day>=? GROUP BY day, who ORDER BY day", (since,)),
