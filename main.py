@@ -1258,15 +1258,27 @@ def _rivals(name, ms, limit=4):
     return _closest(name, limit)
 
 
+_subject_slugs = {"key": object(), "m": {}}
+
+
 def _subject_rows(name):
-    for n, ids in pp.groups().items():
-        if pp.slug(n) == name:
-            out = []
-            for i in ids:
-                m = core.metric(i)
-                out.append((m, tile(m, None), db.one("SELECT COUNT(*) n FROM observations WHERE metric_id=? AND seeded=0 AND value IS NOT NULL", (i,))["n"]))
-            return n, out
-    return None, []
+    """A subject's numbers, found by its address. The address -> subject index is built once per build of pp.groups():
+    looking it up by slugging every subject on every call took a third of the CPU of a crawl (2026-12-03)."""
+    key = pp._groups["key"]  # read before the build it names, so a rebuild in between only costs another index
+    g = pp.groups()
+    if _subject_slugs["key"] != key:
+        m = {}
+        for n in g:
+            m.setdefault(pp.slug(n), n)  # the first subject with this address, as the old scan found it
+        _subject_slugs.update(key=key, m=m)
+    n = _subject_slugs["m"].get(name)
+    if n is None or n not in g:
+        return None, []
+    out = []
+    for i in g[n]:
+        m = core.metric(i)
+        out.append((m, tile(m, None), db.one("SELECT COUNT(*) n FROM observations WHERE metric_id=? AND seeded=0 AND value IS NOT NULL", (i,))["n"]))
+    return n, out
 
 
 def _pair_key(a, b):

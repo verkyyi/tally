@@ -39,7 +39,7 @@ def _frame():
 
 def _png(img):
     buf = io.BytesIO()
-    img.save(buf, "PNG", optimize=True)
+    img.save(buf, "PNG", compress_level=6)  # optimize=True cost 70 ms more a card for 5% fewer bytes (2026-12-03)
     return buf.getvalue()
 
 
