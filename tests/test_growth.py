@@ -46,6 +46,15 @@ class GrowthTests(unittest.TestCase):
         self.assertEqual(people, {"www.google.com": 1})
         self.assertEqual(self.landings(), {("/privacy", "www.google.com"): 1})
 
+    def test_a_second_page_counts_once_under_the_site_the_visitor_came_from(self):
+        main._seen.update(day="", ids={})
+        self.c.get("/privacy", headers={**BROWSER, "referer": "https://news.ycombinator.com/"})
+        self.c.get("/terms", headers={**BROWSER, "referer": "https://tallycatalog.com/privacy"})
+        self.c.get("/terms", headers={**BROWSER, "referer": "https://tallycatalog.com/privacy"})
+        self.c.get("/privacy", headers={**BROWSER, "user-agent": "Mozilla/5.0 (Windows) Firefox/120", "referer": "https://news.ycombinator.com/"})
+        got = {r["ref"]: (r["visitors"], r["read_on"], r["share"]) for r in growth.sources("2000-01-01")}
+        self.assertEqual(got, {"news.ycombinator.com": (2, 1, 0.5)})
+
     def test_inspections_sample_every_kind_and_stop_at_the_day_limit(self):
         import random
         kinds = {"numbers": [f"/c/x/n{i}" for i in range(30)], "years": ["/c/x/n1/2024", "/c/x/n2/2025"], "pages": []}

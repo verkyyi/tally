@@ -96,7 +96,7 @@ _GROUPS = ("/n/", "/c/", "/b/", "/top/")
 # Distinct visitors per day: a salted fingerprint kept only in memory, so one person reloading is not ten people.
 # The salt is random per process and the fingerprints are never written anywhere; only the day's count is stored.
 import hashlib as _hashlib
-_SALT, _seen = secrets.token_bytes(16), {"day": "", "ids": set()}
+_SALT, _seen = secrets.token_bytes(16), {"day": "", "ids": {}}  # today's visitors (a keyed hash) -> the site they came from, None once counted as reading on
 
 
 @app.on_event("startup")
@@ -151,10 +151,13 @@ def _count_visit(request, status):
                 ip = request.headers.get("x-forwarded-for", request.client.host if request.client else "").split(",")[0].strip()
                 fp = _hashlib.blake2b((ip + "|" + ua).encode(), key=_SALT, digest_size=8).digest()
                 if _seen["day"] != day:
-                    _seen["day"], _seen["ids"] = day, set()
+                    _seen["day"], _seen["ids"] = day, {}
                 if fp not in _seen["ids"]:
-                    _seen["ids"].add(fp)
+                    _seen["ids"][fp] = ref
                     db.count("INSERT INTO visits(day,path,ref,n) VALUES(?,?,?,1) ON CONFLICT(day,path,ref) DO UPDATE SET n=n+1", (day, "*visitors", ref))
+                elif _seen["ids"][fp] is not None:  # a second page: counted once, under the site the visitor first came from
+                    db.count("INSERT INTO visits(day,path,ref,n) VALUES(?,?,?,1) ON CONFLICT(day,path,ref) DO UPDATE SET n=n+1", (day, "*read-on", _seen["ids"][fp]))
+                    _seen["ids"][fp] = None
     except Exception as e:  # counting must never break a page
         print("visit count failed:", str(e)[:100])
 
