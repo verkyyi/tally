@@ -44,6 +44,19 @@ cp .env.example .env            # TELEM_API_KEY, ANTHROPIC_API_KEY, LLM_MODEL
 
 Stack: Python 3.11, FastAPI, SQLite, httpx, one static `index.html`. LLM: Anthropic API (`LLM_MODEL`, default `claude-sonnet-5-5`).
 
+### Who answers the model's questions
+
+Work a visitor starts (a new number, a recipe trial) is answered at once through the API key. Tally's own batch work, the
+daily reads of searched numbers and their evidence reviews, can instead be answered by a worker that runs headless
+Claude Code on the operator's own subscription:
+
+- `TALLY_LLM_QUEUE=1` on the server (`infra/server.env`) keeps that work's questions in a queue (`llm.py`) and stops the
+  two-reads-every-five-minutes round. Set it to `0` and deploy to go back to the API key for everything.
+- `python3 infra/llm_worker.py` on the operator's machine starts one pass over every read that is due (`batchread.py`),
+  answers the questions with `claude -p` and no tools, and prints `MORE …` (run it again) or `DONE …` on its last line.
+  A scheduled agent session runs it a few times a day. It needs `TALLY_OPS_TOKEN` (read from the parameter store).
+- With the queue on and no worker, the daily reads wait: numbers stay due and nothing is counted as a failed read.
+
 ## License
 
 MIT. See `LICENSE`.

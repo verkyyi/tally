@@ -1,7 +1,16 @@
-"""The three small LLM prompts: define a metric, extract a value or entries, match a question."""
+"""The three small LLM prompts: define a metric, extract a value or entries, match a question.
+
+Two ways to the model. Work a visitor started (a new number, a recipe trial) is answered at once through the API key.
+Tally's own batch work (the daily reads and their evidence reviews) can instead wait in a queue for a worker that answers
+with headless Claude Code on the operator's subscription (infra/llm_worker.py): TALLY_LLM_QUEUE=1 turns that on, and
+only calls made inside `with llm.batch():` take it."""
+import contextlib
+import itertools
 import json
 import os
 import re
+import threading
+import time
 from datetime import date
 
 import anthropic
@@ -34,8 +43,98 @@ def _parse(text):
     return None
 
 
+# ---------- the queue: batch work, answered by a worker ----------
+
+QUEUE = os.environ.get("TALLY_LLM_QUEUE", "0") == "1"
+WAIT = int(os.environ.get("TALLY_LLM_QUEUE_WAIT", "600"))  # seconds one question may wait for its answer
+POLL = 5    # seconds between looks at whether the worker is still there
+GONE = 150  # seconds without a word from the worker before it counts as gone (its runs pause for up to a minute between rounds)
+_local = threading.local()
+_jobs, _jobs_lock, _ids = {}, threading.Lock(), itertools.count(1)
+_worker = {"seen": 0.0, "answered": 0, "failed": 0, "last_error": None}
+
+
+class Unavailable(Exception):
+    """No worker answered. The batch work that asked waits for the next run: it is not a failed read."""
+
+
+@contextlib.contextmanager
+def batch():
+    """Calls made inside go to the queue when it is on (TALLY_LLM_QUEUE=1). Per thread: a pool sets it in each of its threads."""
+    was, _local.batch = getattr(_local, "batch", False), True
+    try:
+        yield
+    finally:
+        _local.batch = was
+
+
+def worker_alive():
+    return time.time() - _worker["seen"] < GONE
+
+
+def take(n):
+    """Up to n questions nobody has taken yet, for the worker. Asking is also how the worker says it is there."""
+    _worker["seen"] = time.time()
+    out = []
+    with _jobs_lock:
+        for jid, j in _jobs.items():
+            if len(out) >= n:
+                break
+            if not j["taken"]:
+                j["taken"] = time.time()
+                out.append({"id": jid, "model": j["model"], "system": j["system"], "user": j["user"], "max_tokens": j["max_tokens"]})
+    return out
+
+
+def done(jid, text=None, error=None):
+    """The worker's answer to one question, or why it has none. False when nobody waits for it any more."""
+    _worker["seen"] = time.time()
+    with _jobs_lock:
+        j = _jobs.get(jid)
+    if not j:
+        return False
+    if error or text is None:
+        _worker["failed"] += 1
+        _worker["last_error"] = str(error or "no text")[:300]
+    else:
+        _worker["answered"] += 1
+    j["text"], j["error"] = text, error or (None if text is not None else "no text")
+    j["event"].set()
+    return True
+
+
+def queue_state():
+    with _jobs_lock:
+        waiting, taken = sum(1 for j in _jobs.values() if not j["taken"]), sum(1 for j in _jobs.values() if j["taken"])
+    return {"on": QUEUE, "waiting": waiting, "taken": taken, "answered": _worker["answered"], "failed": _worker["failed"],
+            "last_error": _worker["last_error"], "worker_seen_s": round(time.time() - _worker["seen"]) if _worker["seen"] else None}
+
+
+def _ask_worker(system, user, max_tokens):
+    if not worker_alive():
+        raise Unavailable("no worker is attached")
+    jid = next(_ids)
+    j = {"model": MODEL, "system": system, "user": user, "max_tokens": max_tokens, "taken": 0, "text": None, "error": None, "event": threading.Event()}
+    with _jobs_lock:
+        _jobs[jid] = j
+    try:
+        end = time.time() + WAIT
+        while not j["event"].wait(POLL):
+            if time.time() > end or not worker_alive():
+                raise Unavailable("the worker left before answering" if not worker_alive() else "no answer in time")
+        if j["error"]:
+            raise Unavailable("the worker could not answer: " + str(j["error"])[:200])
+        return j["text"]
+    finally:
+        with _jobs_lock:
+            _jobs.pop(jid, None)
+
+
 def ask_json(system, user, max_tokens=8000):
-    kw = dict(model=MODEL, max_tokens=max_tokens, system=system + "\nReturn only one JSON object, no prose.",
+    system = system + "\nReturn only one JSON object, no prose."
+    if QUEUE and getattr(_local, "batch", False):
+        return _parse(_ask_worker(system, user, max_tokens))
+    kw = dict(model=MODEL, max_tokens=max_tokens, system=system,
               messages=[{"role": "user", "content": user}], output_config={"effort": "low"})
     try:
         # Server-side refusal fallback: a declined request is re-run on a fallback model in the same call.

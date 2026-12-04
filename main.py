@@ -40,6 +40,8 @@ import demand
 import alerts
 import growth
 import i18n
+import llm
+import batchread
 from starlette.concurrency import run_in_threadpool
 
 HERE = os.path.dirname(__file__)
@@ -2569,14 +2571,51 @@ def _sitemaps():
     return _sitemap["files"]
 
 
-@app.get("/ops/traffic.json")
-def ops_traffic(request: Request, days: int = 7):
-    """growth.snapshot() for the operator or a scheduled agent. Only with TALLY_OPS_TOKEN set, and only to a request carrying it."""
+def _ops(request):
+    """The operator or a scheduled agent: only with TALLY_OPS_TOKEN set, and only a request carrying it. Anything else is told the page does not exist."""
     want = os.environ.get("TALLY_OPS_TOKEN", "")
     got = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
     if not want or not secrets.compare_digest(want, got):
         raise HTTPException(404, "not found")
-    return JSONResponse(growth.snapshot(max(1, min(days, 90))), headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+
+
+_OPS = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
+
+
+@app.get("/ops/traffic.json")
+def ops_traffic(request: Request, days: int = 7):
+    """growth.snapshot() for the operator or a scheduled agent."""
+    _ops(request)
+    return JSONResponse(growth.snapshot(max(1, min(days, 90))), headers=_OPS)
+
+
+# The daily reads' questions, answered by a worker on the operator's subscription (llm.py, batchread.py, infra/llm_worker.py).
+# The worker starts a pass, then takes questions and hands back answers until the pass has ended. These three keep no
+# request thread busy: they only touch the queue in memory.
+
+class LlmAnswer(BaseModel):
+    id: int
+    text: str | None = None
+    error: str | None = None
+
+
+@app.post("/ops/llm/start")
+async def ops_llm_start(request: Request):
+    _ops(request)
+    llm.take(0)  # the worker is here
+    return JSONResponse({"started": batchread.start()} | batchread.state(), headers=_OPS)
+
+
+@app.post("/ops/llm/take")
+async def ops_llm_take(request: Request, n: int = 1):
+    _ops(request)
+    return JSONResponse({"jobs": llm.take(max(0, min(n, 8)))} | batchread.state(), headers=_OPS)
+
+
+@app.post("/ops/llm/done")
+async def ops_llm_done(request: Request, body: LlmAnswer):
+    _ops(request)
+    return JSONResponse({"ok": llm.done(body.id, body.text, body.error)}, headers=_OPS)
 
 
 @app.get("/indexnow.txt")
@@ -3343,7 +3382,7 @@ def _autosync():
                 except Exception as e:  # Google being slow or a revoked key must not hold up the round
                     print("inspection failed:", str(e)[:120])
                 core.roll_periods()
-                if os.environ.get("TALLY_DAILY_READ", "1") != "0":
+                if os.environ.get("TALLY_DAILY_READ", "1") != "0" and not llm.QUEUE:  # with the queue on they are read in one pass when the worker comes (batchread.py)
                     core.refresh_searched()
                 lifecycle.retire_stale()
                 lifecycle.repair_due()
