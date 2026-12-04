@@ -1,5 +1,6 @@
 """Tally flows: create, run now, sync from Telem monitors, feedback."""
 import json
+import math
 import os
 import re
 from datetime import datetime, timedelta, timezone
@@ -522,8 +523,43 @@ def route_skill(question):
     return {}
 
 
+MATCH_AMONG = 150  # numbers the model is asked to compare a question with
+_WORD = re.compile(r"[a-z0-9]+")
+_COMMON = {"the", "of", "a", "an", "and", "or", "for", "in", "on", "at", "to", "by", "per", "is", "are", "was", "does", "do", "did", "has", "have", "how", "many", "much",
+           "what", "which", "its", "it", "s", "as", "with", "from", "this", "that", "most", "recent", "latest", "current", "total", "number", "count"}
+
+
+def _words(text):
+    """The words of a question that say whose number it is and what kind, with each neighbouring pair also joined
+    ("open ai" also counts as "openai", and the other way round is covered by the record's own titles)."""
+    w = [x for x in _WORD.findall((text or "").lower()) if x not in _COMMON and (len(x) > 1 or x.isdigit())]
+    return set(w) | {a + b for a, b in zip(w, w[1:])}
+
+
+def match_candidates(question, limit=MATCH_AMONG):
+    """The numbers in the record that share the question's words, the most telling words first: [{id, question}].
+    A word few numbers carry (a company's name) counts for more than one most of them carry ("revenue")."""
+    asked = _words(question)
+    if not asked:
+        return []
+    rows = db.q("SELECT id, question, title FROM metrics")
+    seen, shared = {}, []
+    for r in rows:
+        own = _words((r["title"] or "") + " " + (r["question"] or "")) & asked
+        if own:
+            shared.append((r, own))
+            for w in own:
+                seen[w] = seen.get(w, 0) + 1
+    weight = {w: math.log(1 + len(rows) / n) for w, n in seen.items()}
+    shared.sort(key=lambda x: (-sum(weight[w] for w in x[1]), x[0]["id"]))
+    return [{"id": r["id"], "question": r["question"]} for r, _ in shared[:limit]]
+
+
 def match_metric(question):
-    return llm.match(question, db.q("SELECT id, question FROM metrics"))
+    """The number already in the record that answers this question, if there is one. The model compares the question
+    with the numbers that share its words, not with the whole record: at 73,000 numbers the full list was 2.3 million
+    tokens, the API refused every call, and nothing new could be created (2026-11-30 to 2026-12-04)."""
+    return llm.match(question, match_candidates(question))
 
 
 def create_metric(user, question, overrides=None, skip_match=False):
