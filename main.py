@@ -107,9 +107,33 @@ async def _limit_threads():
     anyio.to_thread.current_default_thread_limiter().total_tokens = int(os.environ.get("TALLY_WORKERS", "20"))
 
 
+SHED_AT = int(os.environ.get("TALLY_SHED_AT", "60"))  # requests in hand at once, past which a stray deep page is turned away
+_inflight = {"n": 0}
+_KEEP = _re.compile(r"googlebot|google-inspectiontool|bingbot|applebot|duckduckbot", _re.I)
+
+
+def _sheddable(request):
+    """A request that may wait for a quieter minute: a deep page asked for with no referring page, by anyone but a search engine.
+    On 2026-12-04 a crawl from 13,000 addresses in ten minutes (a browser's user agent, no referrer, one or two pages each) queued
+    requests faster than one process builds them, until the watchdog's own check timed out and it restarted the app (03:38 UTC,
+    and 12-03 18:20). People arriving from a link, search engines, the front page, the findings, robots and sitemaps always get through."""
+    p = request.url.path
+    if p in ("/", "/robots.txt", "/agents") or p.startswith(("/static/", "/sitemap", "/findings", "/api/", "/logo/")):
+        return False
+    if request.headers.get("referer") or _KEEP.search(request.headers.get("user-agent", "")):
+        return False
+    return not (request.client and request.client.host == "127.0.0.1" and not request.headers.get("x-forwarded-for"))
+
+
 @app.middleware("http")
 async def count_visit(request: Request, call_next):
-    response = await call_next(request)
+    if _inflight["n"] >= SHED_AT and _sheddable(request):
+        return PlainTextResponse("Busy, please retry in a minute.", status_code=503, headers={"Retry-After": "120", "Cache-Control": "no-store"})
+    _inflight["n"] += 1
+    try:
+        response = await call_next(request)
+    finally:
+        _inflight["n"] -= 1
     # Counting writes to the database. Done here, on the event loop, a write waiting for the lock (a long import, a backup)
     # held up every request on the site (2026-11-29: a minute of timeouts during an import). It runs on a worker thread,
     # and a count that cannot get the lock within a second is dropped: a visit count is not worth a page.
