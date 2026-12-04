@@ -236,3 +236,26 @@ class GrowthTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SheddingTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        p = patch('db.DB_PATH', tmp.name + '/test.db'); p.start(); self.addCleanup(p.stop)
+        db.init()
+        self.c = TestClient(main.app)
+        main._inflight["n"] = main.SHED_AT  # as if the app already had that many requests in hand
+        self.addCleanup(main._inflight.update, n=0)
+
+    def test_when_busy_only_stray_deep_pages_are_turned_away(self):
+        r = self.c.get("/terms", headers=BROWSER)
+        self.assertEqual((r.status_code, r.headers.get("retry-after")), (503, "120"))
+        self.assertEqual(self.c.get("/terms", headers={**BROWSER, "referer": "https://news.ycombinator.com/"}).status_code, 200)
+        self.assertEqual(self.c.get("/terms", headers={"user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"}).status_code, 200)
+        self.assertEqual(self.c.get("/robots.txt", headers=BROWSER).status_code, 200)
+        self.assertEqual(main._inflight["n"], main.SHED_AT)  # every request let through was counted back out
+
+    def test_not_busy_serves_everyone(self):
+        main._inflight["n"] = 0
+        self.assertEqual(self.c.get("/terms", headers=BROWSER).status_code, 200)
