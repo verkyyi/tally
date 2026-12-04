@@ -67,6 +67,8 @@ def assess(m, ex, page):
         before = json.loads((prev or {}).get("evidence_json") or "{}").get("scope")  # what the value on record measures, in the reviewer's words of that day
         review = llm.ask_json(PROMPT, json.dumps({"question": m["question"], "unit": m.get("unit"), "today": db.now()[:10],
                             "candidate": {k: ex.get(k) for k in ("value", "quote", "evidence_url")}, "page": page[:120000]} | ({"previous_scope": before} if before else {})))
+    except llm.Unavailable:  # a batch read with no worker to answer: the read waits, and nothing is held against the number
+        raise
     except Exception:
         review = None
     review = review if isinstance(review, dict) else {}

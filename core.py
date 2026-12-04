@@ -734,14 +734,12 @@ def read_pace(now=None):
     return out
 
 
-def refresh_searched(limit=2, older_than_hours=22):
-    """Read again the numbers that are found by search, each at its own pace (see read_pace): daily at most, weekly at
-    least unless its plan says monthly. Without this they keep one value for ever and never grow a history. A few per
-    round, longest-unread first."""
+def searched_due(older_than_hours=22):
+    """The numbers found by search, longest-unread first, each with whether its next read is due: (metric row, due).
+    It walks every one of them because each number's pace (see read_pace) is kept on it as it goes."""
     now = datetime.now(timezone.utc)
     cutoff = (now - timedelta(hours=older_than_hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    pace_now, n = read_pace(now), 0
-    import sources
+    pace_now = read_pace(now)
     for m in db.q("SELECT id, title, source_url, last_checked_at, check_interval_s FROM metrics WHERE COALESCE(skill,'') NOT LIKE 'free|%' AND (telem_monitor_id IS NULL OR ?) "
                   "ORDER BY last_checked_at", (0 if telem.monitors() else 1,)):  # with no monitoring service every number is read here
         if publication.pending(m["id"]):
@@ -752,16 +750,33 @@ def refresh_searched(limit=2, older_than_hours=22):
         if m["check_interval_s"] != days * 86400:  # kept on the number, so its card can tell a read that is late from one that is on schedule
             db.run("UPDATE metrics SET check_interval_s=? WHERE id=?", (days * 86400, m["id"]))
         waited = _days_since(m["last_checked_at"], now)
-        if n >= limit or (waited is not None and (m["last_checked_at"] >= cutoff or waited < days - 0.1)):
-            continue
-        try:
-            out = run_now(m["id"])
+        yield m, not (waited is not None and (m["last_checked_at"] >= cutoff or waited < days - 0.1))
+
+
+def read_searched(m):
+    """One scheduled read of a searched number: "read", "failed" (its source could not be read; it is not retried every
+    round) or "waiting" (a batch read with no worker to answer it: the number stays due and nothing is held against it)."""
+    try:
+        out = run_now(m["id"])
+        # A read that finds nothing, or finds a jump no second source backs, counts as a failure; enough of them in a row send for the agent.
+        db.run("UPDATE metrics SET read_failures=? WHERE id=?", (0 if out.get("found") else (metric(m["id"]).get("read_failures") or 0) + 1, m["id"]))
+        return "read"
+    except llm.Unavailable:
+        return "waiting"
+    except Exception as e:  # one unreadable source must not stop the round, nor be retried every five minutes
+        print("daily read failed:", m["id"], m["title"], type(e).__name__, str(e)[:120])
+        db.run("UPDATE metrics SET last_checked_at=?, read_failures=COALESCE(read_failures,0)+1 WHERE id=?", (db.now(), m["id"]))
+        return "failed"
+
+
+def refresh_searched(limit=2, older_than_hours=22):
+    """Read again the numbers that are found by search, each at its own pace (see read_pace): daily at most, weekly at
+    least unless its plan says monthly. Without this they keep one value for ever and never grow a history. A few per
+    round, longest-unread first."""
+    n = 0
+    for m, due in searched_due(older_than_hours):
+        if due and n < limit and read_searched(m) == "read":
             n += 1
-            # A read that finds nothing, or finds a jump no second source backs, counts as a failure; enough of them in a row send for the agent.
-            db.run("UPDATE metrics SET read_failures=? WHERE id=?", (0 if out.get("found") else (metric(m["id"]).get("read_failures") or 0) + 1, m["id"]))
-        except Exception as e:  # one unreadable source must not stop the round, nor be retried every five minutes
-            print("daily read failed:", m["id"], m["title"], type(e).__name__, str(e)[:120])
-            db.run("UPDATE metrics SET last_checked_at=?, read_failures=COALESCE(read_failures,0)+1 WHERE id=?", (db.now(), m["id"]))
     return n
 
 
