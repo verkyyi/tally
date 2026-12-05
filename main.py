@@ -55,6 +55,7 @@ async def _few_at_a_time():
     which a crawler's burst turned into more memory than the machine has (2026-11-21). The rest wait their turn, which costs nothing."""
     import anyio
     anyio.to_thread.current_default_thread_limiter().total_tokens = RENDERS
+    db.start_batching()  # visit counts go to memory and are written every two seconds (db.count)
 db.init()
 app.mount("/static", StaticFiles(directory=os.path.join(HERE, "static")), name="static")
 
@@ -175,7 +176,10 @@ async def count_visit(request: Request, call_next):
     # Counting writes to the database. Done here, on the event loop, a write waiting for the lock (a long import, a backup)
     # held up every request on the site (2026-11-29: a minute of timeouts during an import). It runs on a worker thread,
     # and a count that cannot get the lock within a second is dropped: a visit count is not worth a page.
-    await run_in_threadpool(_count_visit, request, response.status_code)
+    if db._batch["on"]:
+        _count_visit(request, response.status_code)  # only memory now (db.count): no need to queue for one of the page threads
+    else:
+        await run_in_threadpool(_count_visit, request, response.status_code)
     return response
 
 

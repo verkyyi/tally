@@ -2,6 +2,7 @@
 import os
 import sqlite3
 import threading
+import time
 from datetime import datetime, timezone
 
 DB_PATH = os.environ.get("TALLY_DB", os.path.join(os.path.dirname(__file__), "tally.db"))
@@ -197,15 +198,57 @@ def bump_catalog():
 
 
 def count(sql, args=()):
-    """A counter's write: given up within about a second if the database is busy (a visit count is not worth holding a request for)."""
-    c = sqlite3.connect(DB_PATH, timeout=0.25)
+    """A counter's write. Once the web process has started batching (start_batching), it is kept in memory and written with
+    the others every two seconds in one transaction; until then (a script, a test) it is written at once. Either way it is given
+    up if the database stays busy: a visit count is not worth holding a request for.
+    Each request used to write two or three counts, each its own transaction and disk flush, on the same six worker threads
+    that build pages; under a 50-a-second crawl they queued behind the write lock and pages waited behind them (2026-12-05)."""
+    if _batch["on"]:
+        with _batch_lock:
+            _batch["rows"].append((sql, args))
+        return
+    _write_counts([(sql, args)])
+
+
+_batch = {"on": False, "rows": []}
+_batch_lock = threading.Lock()
+
+
+def _write_counts(rows):
+    c = sqlite3.connect(DB_PATH, timeout=0.25 if len(rows) == 1 else 5)
     try:
         with c:
-            c.execute(sql, args)
+            for sql, args in rows:
+                c.execute(sql, args)
     except sqlite3.OperationalError:
         pass
     finally:
         c.close()
+
+
+def flush_counts():
+    with _batch_lock:
+        rows, _batch["rows"] = _batch["rows"], []
+    if rows:
+        _write_counts(rows)
+
+
+def start_batching(every=2.0):
+    """Keep counts in memory and write them every `every` seconds from a thread of their own (the web process, at startup)."""
+    if _batch["on"]:
+        return
+    _batch["on"] = True
+    import atexit
+
+    def loop():
+        while True:
+            time.sleep(every)
+            try:
+                flush_counts()
+            except Exception as e:  # counting must never stop
+                print("count flush failed:", str(e)[:100])
+    threading.Thread(target=loop, name="count-flush", daemon=True).start()
+    atexit.register(flush_counts)
 
 
 def run(sql, args=()):

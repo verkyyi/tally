@@ -238,6 +238,27 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class CountBatchingTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        p = patch('db.DB_PATH', tmp.name + '/test.db'); p.start(); self.addCleanup(p.stop)
+        db.init()
+
+    def test_counts_wait_in_memory_and_land_together(self):
+        sql = "INSERT INTO visits(day,path,ref,n) VALUES(?,?,?,1) ON CONFLICT(day,path,ref) DO UPDATE SET n=n+1"
+        with patch.dict(db._batch, on=True, rows=[]):
+            for _ in range(3):
+                db.count(sql, ("2026-12-05", "/top", ""))
+            self.assertIsNone(db.one("SELECT n FROM visits WHERE path='/top'"))  # nothing written yet
+            db.flush_counts()
+        self.assertEqual(db.one("SELECT n FROM visits WHERE path='/top'")["n"], 3)
+
+    def test_unbatched_counts_are_written_at_once(self):
+        db.count("INSERT INTO visits(day,path,ref,n) VALUES(?,?,?,1) ON CONFLICT(day,path,ref) DO UPDATE SET n=n+1", ("2026-12-05", "/x", ""))
+        self.assertEqual(db.one("SELECT n FROM visits WHERE path='/x'")["n"], 1)
+
+
 class SheddingTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
