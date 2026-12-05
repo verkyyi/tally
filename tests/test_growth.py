@@ -275,6 +275,7 @@ class SheddingTests(unittest.TestCase):
         self.assertEqual(self.c.get("/terms", headers={**BROWSER, "referer": "https://news.ycombinator.com/"}).status_code, 200)
         self.assertEqual(self.c.get("/terms", headers={"user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"}).status_code, 200)
         self.assertEqual(self.c.get("/robots.txt", headers=BROWSER).status_code, 200)
+        self.assertEqual(self.c.get("/terms", headers={**BROWSER, "sec-fetch-user": "?1"}).status_code, 200)  # a person opening a bookmark
         self.assertEqual(main._inflight["n"], main.SHED_AT)  # every request let through was counted back out
 
     def test_busy_writes_what_each_thread_is_doing_once(self):
