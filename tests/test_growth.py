@@ -256,6 +256,25 @@ class SheddingTests(unittest.TestCase):
         self.assertEqual(self.c.get("/robots.txt", headers=BROWSER).status_code, 200)
         self.assertEqual(main._inflight["n"], main.SHED_AT)  # every request let through was counted back out
 
+    def test_busy_writes_what_each_thread_is_doing_once(self):
+        import io, contextlib
+        main._slow["snap"] = 0.0
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.c.get("/robots.txt", headers=BROWSER)
+            self.c.get("/robots.txt", headers=BROWSER)
+        self.assertEqual(out.getvalue().count("busy: "), 1)  # at most every ten minutes
+        self.assertIn("MainThread", out.getvalue())
+
+    def test_slow_requests_are_logged_twenty_a_minute(self):
+        import io, contextlib
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            for _ in range(25):
+                main._note_slow("/c/x/y", 4.2)
+        self.assertLessEqual(out.getvalue().count("slow request: 4.2s /c/x/y"), 20)
+        self.assertGreater(out.getvalue().count("slow request"), 0)
+
     def test_not_busy_serves_everyone(self):
         main._inflight["n"] = 0
         self.assertEqual(self.c.get("/terms", headers=BROWSER).status_code, 200)

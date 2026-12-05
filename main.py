@@ -127,15 +127,51 @@ def _sheddable(request):
     return not (request.client and request.client.host == "127.0.0.1" and not request.headers.get("x-forwarded-for"))
 
 
+# What holds the site up when it slows. Twice on 2026-12-05 (04:40, 06:35) answers fell from ~1,300 a minute to ~150 for
+# three minutes while the CPU was not full; the log said what was answered, not what was waiting. So: a request that takes
+# over 3 seconds is logged (at most 20 a minute), and the first time 60 are in hand, at most every 10 minutes, every
+# thread's top frames are written to the log.
+_slow = {"min": 0, "n": 0, "snap": 0.0}
+
+
+def _note_slow(path, took):
+    m = int(time.time() // 60)
+    if _slow["min"] != m:
+        _slow.update(min=m, n=0)
+    _slow["n"] += 1
+    if _slow["n"] <= 20:
+        print(f"slow request: {took:.1f}s {path[:120]} (in hand: {_inflight['n']})", flush=True)
+
+
+def _busy_snapshot():
+    if time.time() - _slow["snap"] < 600:
+        return
+    _slow["snap"] = time.time()
+    import sys
+    import traceback
+    names = {t.ident: t.name for t in threading.enumerate()}
+    out = [f"busy: {_inflight['n']} in hand, {len(names)} threads"]
+    for ident, frame in sys._current_frames().items():
+        stack = traceback.extract_stack(frame)[-4:]
+        out.append(f"  [{names.get(ident, ident)}] " + " <- ".join(f"{os.path.basename(f.filename)}:{f.lineno} {f.name}" for f in reversed(stack)))
+    print("\n".join(out), flush=True)
+
+
 @app.middleware("http")
 async def count_visit(request: Request, call_next):
     if _inflight["n"] >= SHED_AT and _sheddable(request):
         return PlainTextResponse("Busy, please retry in a minute.", status_code=503, headers={"Retry-After": "120", "Cache-Control": "no-store"})
     _inflight["n"] += 1
+    if _inflight["n"] >= SHED_AT:
+        _busy_snapshot()
+    t0 = time.monotonic()
     try:
         response = await call_next(request)
     finally:
         _inflight["n"] -= 1
+    took = time.monotonic() - t0
+    if took > 3:
+        _note_slow(request.url.path, took)
     # Counting writes to the database. Done here, on the event loop, a write waiting for the lock (a long import, a backup)
     # held up every request on the site (2026-11-29: a minute of timeouts during an import). It runs on a worker thread,
     # and a count that cannot get the lock within a second is dropped: a visit count is not worth a page.
