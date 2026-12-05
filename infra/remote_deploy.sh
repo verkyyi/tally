@@ -131,6 +131,14 @@ fi
 ok && exit 0
 sleep 15
 ok && exit 0
+# Slow is not stuck. Under a flood (2026-12-05 04:41: ~3,000 requests a minute) the check can wait past its 10 seconds
+# while the app is still answering hundreds of others; a restart then costs half a minute of nothing and a cold start.
+# Restart only when the app has also stopped finishing requests.
+done30=$(journalctl -u "tally@$port" --since "-30s" --no-pager -o cat 2>/dev/null | grep -c 'HTTP/1.1" [0-9]')
+if [ "${done30:-0}" -ge 30 ]; then
+  echo "tally-watchdog: tally@$port slow to answer but finished $done30 requests in 30 s, not restarting" | systemd-cat -t tally-watchdog -p notice
+  exit 0
+fi
 echo "tally-watchdog: no answer twice, restarting tally@$port" | systemd-cat -t tally-watchdog -p warning
 systemctl restart "tally@$port"
 WATCH
