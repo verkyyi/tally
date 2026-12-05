@@ -123,6 +123,10 @@ def _sheddable(request):
     p = request.url.path
     if p in ("/", "/robots.txt", "/agents") or p.startswith(("/static/", "/sitemap", "/findings", "/api/", "/logo/")):
         return False
+    # A person typing an address, opening a bookmark or a link from another app sends no referrer either, but the browser marks
+    # a navigation the person started with Sec-Fetch-User: ?1, which a script driving a browser to an address does not get.
+    if request.headers.get("sec-fetch-user") == "?1":
+        return False
     if request.headers.get("referer") or _KEEP.search(request.headers.get("user-agent", "")):
         return False
     return not (request.client and request.client.host == "127.0.0.1" and not request.headers.get("x-forwarded-for"))
