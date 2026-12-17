@@ -61,6 +61,7 @@ app.mount("/static", StaticFiles(directory=os.path.join(HERE, "static")), name="
 
 # ---------- how many people come, and from where: one counter per day, page group and referring site ----------
 # Nothing about the visitor is stored: no IP address, no cookie, no user agent. Crawlers are counted under their own name.
+# (tally_seen, set further down, is the same constant for everyone and plays no part in counting.)
 import re as _re
 from urllib.parse import urlsplit as _urlsplit
 _BOT = _re.compile(r"(oai-searchbot|chatgpt-user|gptbot|claude-searchbot|claude-user|claudebot|anthropic-ai|perplexity-user|perplexitybot|mistralai-user|cohere-ai|"
@@ -162,8 +163,53 @@ def _busy_snapshot():
     print("\n".join(out), flush=True)
 
 
+# A distributed crawler, 2026-12-16: ~2,800 addresses in five minutes, about one page each, a current browser's user agent,
+# Sec-Fetch-User: ?1, and a Referer of a page on this site that the address never loaded. It was ~42% of the bytes the site
+# sent (and most of the day's "visitors"); per-address limits cannot see it. A person reaching a page from another page of
+# this site has loaded that page first, and every page answer sets a first-party cookie (a constant: nothing about the
+# reader is in it). So a page request that names this site as its Referer but carries no such cookie gets no page: it gets
+# a few bytes that set the cookie and send it back to the same address. A browser follows (one round trip, once); a script
+# that keeps no cookies goes round and gets nothing. Never affected: no Referer or another site's Referer (search engines,
+# assistants' links, bookmarks), any crawler that names itself (_bot), static files and data addresses. Not counted as a visit.
+# TALLY_REFERER_GATE=0 turns it off.
+SEEN_COOKIE = "tally_seen"
+_GATE_ON = os.environ.get("TALLY_REFERER_GATE", "1") != "0"
+_OWN_HOSTS = {"tallycatalog.com", "www.tallycatalog.com", "tally.livepage.page"}
+_NOT_PAGES = ("/static/", "/api/", "/logo/", "/badge/", "/sitemap", "/.well-known/", "/mcp", "/embed/", "/ops", "/track", "/robots.txt", "/llms.txt", "/feed.xml")
+
+
+def _is_page(path):
+    return not path.startswith(_NOT_PAGES) and "." not in path.rsplit("/", 1)[-1]
+
+
+def _probe(ua):
+    return ua.startswith("24haowan-probe/")  # our own checks name themselves "...-bot"; they must see the gate a browser sees
+
+
+def _gated(request):
+    """True for a page request with this site as its Referer from a client that has loaded no page here (no SEEN_COOKIE)."""
+    if not _GATE_ON or request.method not in ("GET", "HEAD") or request.cookies.get(SEEN_COOKIE) or not _is_page(request.url.path):
+        return False
+    ref = (_urlsplit(request.headers.get("referer", "")).hostname or "").lower()
+    if not ref or (ref not in _OWN_HOSTS and ref != (request.url.hostname or "").lower()):
+        return False
+    ua = request.headers.get("user-agent", "")
+    return _probe(ua) or not _bot(ua)
+
+
+def _seen_cookie(request, response):
+    https = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+    response.set_cookie(SEEN_COOKIE, "1", max_age=365 * 86400, httponly=True, samesite="lax", secure=https)
+
+
 @app.middleware("http")
 async def count_visit(request: Request, call_next):
+    if _gated(request):
+        here = (request.scope.get("raw_path") or b"").decode("latin-1") or request.url.path  # relative: LangPrefix puts a /zh back
+        q = request.url.query
+        r = RawResponse(status_code=302, headers={"Location": here + ("?" + q if q else ""), "Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+        _seen_cookie(request, r)
+        return r
     if _inflight["n"] >= SHED_AT and _sheddable(request):
         return PlainTextResponse("Busy, please retry in a minute.", status_code=503, headers={"Retry-After": "120", "Cache-Control": "no-store"})
     _inflight["n"] += 1
@@ -175,6 +221,9 @@ async def count_visit(request: Request, call_next):
     finally:
         _inflight["n"] -= 1
     took = time.monotonic() - t0
+    if _GATE_ON and not request.cookies.get(SEEN_COOKIE) and response.status_code == 200 and _is_page(request.url.path) \
+            and response.headers.get("content-type", "").startswith("text/html"):
+        _seen_cookie(request, response)
     if took > 3:
         _note_slow(request.url.path, took)
     # Counting writes to the database. Done here, on the event loop, a write waiting for the lock (a long import, a backup)
